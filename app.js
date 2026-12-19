@@ -572,8 +572,18 @@
   }
   window.ApexArmWatchdog = armWatchdog;
 
+  var DEFAULT_BG = "assets/home-default.jpg";
   function applyBackground(dataUrl) {
-    document.documentElement.style.setProperty("--home-bg", dataUrl ? 'url("' + dataUrl + '")' : 'url("assets/hud-world.jpg")');
+    var value = dataUrl ? 'url("' + dataUrl + '")' : 'url("' + DEFAULT_BG + '")';
+    document.documentElement.style.setProperty("--home-bg", value);
+    // a small picture blown up past 2x shows its pixels: soften it a touch
+    var probe = new Image();
+    probe.onload = function () {
+      var scale = window.innerWidth / probe.naturalWidth;
+      var hero = document.getElementById("hero");
+      if (hero) hero.classList.toggle("is-soft", scale > 2);
+    };
+    probe.src = dataUrl || DEFAULT_BG;
   }
   window.ApexApplyBackground = applyBackground;
 
@@ -588,8 +598,21 @@
       }).catch(function (err) { alert(prettyError(err)); });
     });
   }
+  var resetBtn = document.getElementById("reset-background");
+  if (resetBtn) {
+    if (!window.apexDesktop || !window.apexDesktop.background) resetBtn.hidden = true;
+    resetBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      window.apexDesktop.background.reset().then(function () { applyBackground(null); }).catch(function (err) { alert(prettyError(err)); });
+    });
+  }
   if (window.apexDesktop.background) {
-    window.apexDesktop.background.get().then(function (res) { if (res && res.ok && res.dataUrl) applyBackground(res.dataUrl); }).catch(function () {});
+    window.apexDesktop.background.get().then(function (res) {
+      if (res && res.ok && res.dataUrl) applyBackground(res.dataUrl);
+      else applyBackground(null);
+    }).catch(function () { applyBackground(null); });
+  } else {
+    applyBackground(null);
   }
   if (window.apexDesktop.appVersion) {
     window.apexDesktop.appVersion().then(function (res) {

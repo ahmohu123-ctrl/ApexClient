@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<style id="apex-first-paint">html,body{background:#131317;margin:0}</style>
 <title>Apex Client</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="styles.css">
@@ -526,6 +527,7 @@
           <div class="split">
             <nav class="settings-nav" id="settings-nav" aria-label="Settings sections">
               <button class="settings-tab is-active" type="button" data-settings="general" data-i18n="v.settings.general">General</button>
+              <button class="settings-tab" type="button" data-settings="appearance">Appearance</button>
               <button class="settings-tab" type="button" data-settings="graphics" data-i18n="v.settings.graphics">Graphics</button>
               <button class="settings-tab" type="button" data-settings="java" data-i18n="v.settings.java">Java</button>
               <button class="settings-tab" type="button" data-settings="updates" data-i18n="v.settings.updates">Updates</button>
@@ -558,9 +560,12 @@
                 <div class="setting-copy"><h3>HUD overlay</h3><p>FPS counter, keystrokes and minimap over the launcher.</p></div>
                 <button class="toggle" type="button" data-action="toggle-hud" id="hud-toggle" aria-pressed="true"><span></span></button>
               </div>
-              <div class="setting" data-group="general">
+              <div class="setting" data-group="appearance">
                 <div class="setting-copy"><h3>Home background</h3><p>The picture behind the home screen.</p></div>
-                <button class="btn btn-quiet" id="change-background" type="button">Change background</button>
+                <div class="btn-row">
+                  <button class="btn btn-quiet" id="change-background" type="button">Change background</button>
+                  <button class="btn btn-quiet" id="reset-background" type="button">Reset to default</button>
+                </div>
               </div>
               <div class="setting" data-group="graphics">
                 <div class="setting-copy"><h3 data-i18n="v.settings.fullscreen">Start fullscreen</h3><p data-i18n="v.settings.fullscreen.note">The game opens on the whole screen.</p></div>

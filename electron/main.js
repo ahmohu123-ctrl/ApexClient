@@ -263,6 +263,16 @@ app.whenReady().then(async () => {
     return 'data:' + mime + ';base64,' + fs.readFileSync(f).toString('base64');
   };
   handle('bg:get', () => ({ ok: true, dataUrl: bgDataUrl() }));
+  ipcMain.on('bg:sync', (event) => { try { event.returnValue = bgDataUrl(); } catch (e) { event.returnValue = null; } });
+  handle('bg:reset', () => {
+    try {
+      for (const f of (fs.existsSync(baseDir) ? fs.readdirSync(baseDir) : [])) {
+        if (f.startsWith('background.')) fs.unlinkSync(path.join(baseDir, f));
+      }
+      logLine('INFO ', 'background reset to the default picture');
+      return { ok: true };
+    } catch (err) { return { ok: false, error: { message: err.message } }; }
+  });
   handle('bg:pick', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, {
       title: 'Choose a launcher background',

@@ -1,6 +1,16 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
+// The saved background has to be in place before the first paint, otherwise the
+// window shows the default picture for a frame and then swaps (a visible flash).
+try {
+  const saved = ipcRenderer.sendSync('bg:sync');
+  if (saved) {
+    document.documentElement.style.setProperty('--home-bg', 'url("' + saved + '")');
+    document.documentElement.setAttribute('data-custom-bg', '1');
+  }
+} catch (e) { /* first run, nothing saved */ }
+
 // The page gets exactly these calls. No Node, no filesystem, no tokens.
 contextBridge.exposeInMainWorld('apexDesktop', {
   app: 'Apex Client',
@@ -19,7 +29,8 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   appVersion: () => ipcRenderer.invoke('app:version'),
   background: {
     get: () => ipcRenderer.invoke('bg:get'),
-    pick: () => ipcRenderer.invoke('bg:pick')
+    pick: () => ipcRenderer.invoke('bg:pick'),
+    reset: () => ipcRenderer.invoke('bg:reset')
   },
   log: {
     path: () => ipcRenderer.invoke('log:path'),

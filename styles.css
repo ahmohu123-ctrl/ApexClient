@@ -130,7 +130,7 @@ html, body {
 .hero {
   position: absolute;
   inset: 0 0 72px 0;
-  background: url("assets/hud-world.jpg") center/cover no-repeat;
+  background: url("assets/home-default.jpg") center/cover no-repeat;
 }
 
 /* what's new */
@@ -813,7 +813,7 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
 body[data-route="hud"] .window { display: none; }
 body[data-route="hud"] .hud-standalone {
   display: block; position: fixed; inset: 0; z-index: 1;
-  background: url("assets/hud-world.jpg") center/cover no-repeat;
+  background: url("assets/home-default.jpg") center/cover no-repeat;
 }
 .hud-layer { position: fixed; inset: 0; pointer-events: none; z-index: 960; display: none; }
 body[data-route="hud"] .hud-layer, .hud-layer.is-edit, .hud-layer.is-on { display: block; }
@@ -856,7 +856,7 @@ body[data-route="pause"] .window,
 body[data-route="apex-settings"] .window,
 body[data-route="pause"] .hud-layer { display: none; }
 
-.game-bg { position: absolute; inset: 0; background: url("assets/hud-world.jpg") center/cover no-repeat; }
+.game-bg { position: absolute; inset: 0; background: url("assets/home-default.jpg") center/cover no-repeat; }
 body[data-route="pause"] .game-bg { filter: blur(6px) brightness(.72); transform: scale(1.04); }
 
 /* ------------------------------------------------------------------ pause */
@@ -982,7 +982,7 @@ body[data-route="apex-settings"] .game-bg { filter: brightness(.45) saturate(.9)
   width: 480px; flex: 0 0 480px; align-self: flex-start;
   aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; position: relative;
   border: 1px solid rgba(255,255,255,.16);
-  background: url("assets/hud-world.jpg") center/cover no-repeat;
+  background: url("assets/home-default.jpg") center/cover no-repeat;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.4);
 }
 .ax-preview::after {
@@ -1162,5 +1162,15 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
 [hidden] { display: none !important; }
 
 /* one variable drives the home picture; Settings > Change background rewrites it */
-:root { --home-bg: url("assets/hud-world.jpg"); }
+:root { --home-bg: url("assets/home-default.jpg"); }
 .hero { background-image: var(--home-bg); background-position: center; background-size: cover; background-repeat: no-repeat; }
+
+/* home background: cover, never stretched; a dark wash keeps the cards readable */
+.hero { background-size: cover; background-position: center; }
+.hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(9, 11, 16, .35) 0%, rgba(9, 11, 16, .08) 38%, rgba(9, 11, 16, .55) 100%),
+    radial-gradient(120% 80% at 50% 100%, rgba(9, 11, 16, .45), transparent 60%);
+}
+.hero.is-soft { filter: blur(1.1px) saturate(1.02); transform: scale(1.015); }
