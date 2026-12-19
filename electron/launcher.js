@@ -537,23 +537,26 @@ class Launcher {
   }
 
   // ----------------------------------------------------------------- launch
-  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null }) {
+  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null }) {
     if (this.child) throw new Error('A game is already running');
     try {
-      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server });
+      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile });
     } finally {
       this.stopStallWatch();
     }
   }
 
-  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null }) {
+  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null }) {
     const id = versionId;
     const prep = await this.prepare(id);
     const v = prep.version;
     const java = await this.ensureJava(this.manualJava);
     const p = this.paths;
 
-    const gameDir = path.join(p.base, 'game');
+    // every profile runs in its own folder: its mods, its config, its saves
+    const gameDir = profile && profile.id ? path.join(p.base, 'game', 'profiles', String(profile.id)) : path.join(p.base, 'game');
+    try { fs.mkdirSync(gameDir, { recursive: true }); } catch (e) {}
+    if (profile && profile.name) this.onLog('profile: ' + profile.name + ' (' + (profile.version || id) + (profile.loader ? ' / ' + profile.loader : '') + ') -> ' + gameDir);
     fs.mkdirSync(gameDir, { recursive: true });
     fs.mkdirSync(p.logs, { recursive: true });
 

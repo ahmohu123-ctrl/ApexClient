@@ -119,7 +119,10 @@ class Mods {
     return icon;
   }
 
-  modsDir(gameVersion) {
+  // A profile keeps its mods in its own folder, so a new profile starts clean
+  // and never sees another profile's mods.
+  modsDir(gameVersion, profileId) {
+    if (profileId) return path.join(this.baseDir, 'game', 'profiles', String(profileId), 'mods');
     return path.join(this.baseDir, 'game', 'mods' + (gameVersion ? '-' + gameVersion : ''));
   }
 
@@ -165,7 +168,7 @@ class Mods {
     return getJson(url);
   }
 
-  async install(projectId, { loader = 'fabric', gameVersion = '', onProgress } = {}) {
+  async install(projectId, { loader = 'fabric', gameVersion = '', profileId = null, onProgress } = {}) {
     const versions = await this.versions(projectId, { loader, gameVersion });
     if (!versions || !versions.length) {
       const loose = await this.versions(projectId, { loader, gameVersion: '' });
@@ -175,7 +178,7 @@ class Mods {
     const v = versions[0];
     const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
     if (!file) throw new Error('No file in that version');
-    const dir = this.modsDir(gameVersion);
+    const dir = this.modsDir(gameVersion, profileId);
     const dest = path.join(dir, file.filename);
     const total = file.size || 0;
     let done = 0;
@@ -193,10 +196,10 @@ class Mods {
 
   // Copy .jar files the user picked from their disk into the version's mods
   // folder. No network, no renaming beyond collision-safe suffixes.
-  async importFiles(gameVersion, filePaths) {
+  async importFiles(gameVersion, filePaths, profileId) {
     const list = Array.isArray(filePaths) ? filePaths : [];
     if (!list.length) return { imported: [], skipped: [] };
-    const dir = this.modsDir(gameVersion);
+    const dir = this.modsDir(gameVersion, profileId);
     await fsp.mkdir(dir, { recursive: true });
     const imported = [];
     const skipped = [];
@@ -267,8 +270,8 @@ class Mods {
     }).filter(Boolean);
   }
 
-  async list(gameVersion) {
-    const dir = this.modsDir(gameVersion);
+  async list(gameVersion, profileId) {
+    const dir = this.modsDir(gameVersion, profileId);
     let names = [];
     try { names = await fsp.readdir(dir); } catch { return []; }
     const jars = names.filter((n) => /\.jar(\.disabled)?$/i.test(n));
@@ -311,8 +314,8 @@ class Mods {
     return out;
   }
 
-  async toggle(gameVersion, file) {
-    const dir = this.modsDir(gameVersion);
+  async toggle(gameVersion, file, profileId) {
+    const dir = this.modsDir(gameVersion, profileId);
     const from = path.join(dir, file);
     if (!fs.existsSync(from)) throw new Error('Not found: ' + file);
     const to = /\.disabled$/i.test(file) ? from.replace(/\.disabled$/i, '') : from + '.disabled';
@@ -320,8 +323,8 @@ class Mods {
     return { file: path.basename(to), enabled: !/\.disabled$/i.test(to) };
   }
 
-  async remove(gameVersion, file) {
-    const dir = this.modsDir(gameVersion);
+  async remove(gameVersion, file, profileId) {
+    const dir = this.modsDir(gameVersion, profileId);
     await fsp.rm(path.join(dir, file), { force: true });
     return { removed: file };
   }

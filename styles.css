@@ -1306,3 +1306,15 @@ html, body { overflow-x: hidden; max-width: 100%; }
 }
 .play.is-running .play-label { opacity: 1; font-size: 15px; letter-spacing: 1.6px; }
 .play.is-running .play-fill { display: none; }
+
+/* ---- new profile button next to the version picker ---- */
+.new-profile {
+  position: absolute; left: 190px; top: 34px; width: 26px; height: 30px;
+  border: 1px solid #3a3a46; border-radius: 7px; background: #1f1f29; color: #d8d8e0;
+  font: 600 15px/1 var(--ui-font); cursor: pointer;
+}
+.new-profile:hover { background: #2a2a36; color: #fff; }
+.profile-chip {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px 1px;
+  font: 600 9.5px/1 var(--ui-font); letter-spacing: 1px; color: #8fd79a; text-transform: uppercase;
+}

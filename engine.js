@@ -306,7 +306,7 @@
           ? chosen : fallback;
       }
 
-      if (list) renderVersions(all.slice(0, 24));
+      if (list) renderVersions(all);
       document.documentElement.setAttribute("data-versions", String(all.length));
       document.documentElement.setAttribute("data-latest", releases[0] ? releases[0].id : "");
       document.dispatchEvent(new CustomEvent("apex:versions", { detail: { count: all.length } }));

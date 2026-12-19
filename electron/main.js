@@ -106,7 +106,8 @@ async function runLaunch(opts) {
       uuid: creds.uuid,
       accessToken: creds.accessToken || '0',
       userType: creds.userType || 'legacy',
-      server: opts.server || null
+      server: opts.server || null,
+      profile: opts.profile || null
     });
     logLine('INFO ', 'launch finished in ' + Math.round((Date.now() - startedAt) / 1000) + 's: pid=' + res.pid + ' java=' + res.java);
     sendProgress({ phase: 'launching', label: 'Minecraft ' + opts.versionId + ' is running', percent: 100 });
@@ -458,7 +459,7 @@ app.whenReady().then(async () => {
     });
     if (picked.canceled || !picked.filePaths.length) return { ok: true, canceled: true, imported: [] };
     try {
-      const out = await mods.importFiles((opts || {}).gameVersion, picked.filePaths);
+      const out = await mods.importFiles((opts || {}).gameVersion, picked.filePaths, (opts || {}).profileId);
       logLine('INFO ', 'imported ' + out.imported.length + ' jar(s) into ' + out.dir);
       return { ok: true, ...out };
     } catch (err) {
@@ -468,10 +469,10 @@ app.whenReady().then(async () => {
   handle('mods:create', async (_e, opts) => { const out = await mods.create(opts || {}); logLine('INFO ', 'project created: ' + out.dir); return { ok: true, project: out.project }; });
   handle('mods:projects', async () => ({ ok: true, projects: await mods.projects() }));
   handle('mods:list', async (_e, opts) => {
-    try { return { ok: true, mods: await mods.list(opts.gameVersion) }; } catch (err) { return { ok: false, error: err.message, mods: [] }; }
+    try { return { ok: true, mods: await mods.list(opts.gameVersion, opts.profileId) }; } catch (err) { return { ok: false, error: err.message, mods: [] }; }
   });
   handle('mods:toggle', async (_e, opts) => {
-    try { return { ok: true, ...(await mods.toggle(opts.gameVersion, opts.file)) }; } catch (err) { return { ok: false, error: err.message }; }
+    try { return { ok: true, ...(await mods.toggle(opts.gameVersion, opts.file, opts.profileId)) }; } catch (err) { return { ok: false, error: err.message }; }
   });
   handle('apex:info', () => ({ gameDir: launcher.paths.base, platform: process.platform, versions: process.versions }));
   win.once('ready-to-show', () => win.show());

@@ -826,7 +826,12 @@
       if (!memMb) memMb = 4096;
       var joinTo = window.ApexJoinServer || null;
       window.ApexJoinServer = null;
-      window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: memMb, server: joinTo })
+      var prof = window.ApexProfile && window.ApexProfile.active();
+      window.apexDesktop.launch({
+        versionId: prof ? prof.version : (versionSelect ? versionSelect.value : "1.21.4"),
+        username: name, memoryMb: memMb, server: joinTo,
+        profile: prof ? { id: prof.id, name: prof.name, version: prof.version, loader: prof.loader } : null
+      })
         .then(function (res) {
           if (res && res.ok && res.state === "starting") { armWatchdog(); }
           if (!res || res.ok === false) {
@@ -864,7 +869,15 @@
     projectType: "mod", offset: 0, loading: false, ended: false, cache: {}
   };
 
-  function currentVersion() { return state.gameVersion || (versionSelect ? versionSelect.value : "1.21.4"); }
+  function profileId() {
+    var p = window.ApexProfile && window.ApexProfile.active();
+    return p ? p.id : null;
+  }
+  function currentVersion() {
+    var p = window.ApexProfile && window.ApexProfile.active();
+    if (p) return p.version;
+    return state.gameVersion || (versionSelect ? versionSelect.value : "1.21.4");
+  }
 
   // ---- the Minecraft / loader / sort pills are real selects -----------------
   var dmVersion = document.getElementById("dm-version-select");
@@ -945,7 +958,7 @@
   }
 
   function refreshInstalled() {
-    return window.apexDesktop.mods.list({ gameVersion: currentVersion() }).then(function (res) {
+    return window.apexDesktop.mods.list({ gameVersion: currentVersion(), profileId: profileId() }).then(function (res) {
       state.installed = new Set((res.mods || []).map(function (m) { return m.id; }).filter(Boolean));
       return res.mods || [];
     });
@@ -1172,7 +1185,7 @@
       btn.className = "dc-cta is-busy";
       btn.innerHTML = '<span class="cta-fill"></span><span class="cta-label">DOWNLOADING 0%</span>';
       pendingInstall = { btn: btn, id: id };
-      window.apexDesktop.mods.install({ projectId: id, loader: state.loader, gameVersion: currentVersion() })
+      window.apexDesktop.mods.install({ projectId: id, loader: state.loader, gameVersion: currentVersion(), profileId: profileId() })
         .then(function (res) {
           if (pendingInstall && pendingInstall.btn === btn) pendingInstall = null;
           if (res.ok) {
@@ -1194,7 +1207,7 @@
     if (sw) {
       e.preventDefault();
       var card = sw.closest(".mc");
-      window.apexDesktop.mods.toggle({ gameVersion: currentVersion(), file: card.getAttribute("data-file") })
+      window.apexDesktop.mods.toggle({ gameVersion: currentVersion(), profileId: profileId(), file: card.getAttribute("data-file") })
         .then(function (res) {
           if (res.ok) {
             card.setAttribute("data-state", res.enabled ? "on" : "off");
@@ -1401,6 +1414,13 @@
     pill.textContent = "Enabled" + (on ? " (" + on + ")" : "");
   }
   document.addEventListener("apex:mods-changed", function () { setTimeout(paintInstalledCount, 400); });
+  document.addEventListener("apex:profile-changed", function () {
+    setTimeout(function () {
+      var tab = document.querySelector('.nav-item[data-route="installed-mods"]');
+      if (tab) tab.click();
+      setTimeout(function () { var back = document.querySelector('.nav-item[data-route="home"]'); if (back) back.click(); }, 400);
+    }, 200);
+  });
   document.addEventListener("apex:route", function () { setTimeout(paintInstalledCount, 400); });
   window.addEventListener("load", function () { setTimeout(paintInstalledCount, 1200); });
 
@@ -1666,7 +1686,7 @@
         var desktop = api();
         if (!desktop || !desktop.mods || !desktop.mods.importJars) { toast("Adding mod files needs the desktop app."); return; }
         btn.setAttribute("data-busy", "1");
-        desktop.mods.importJars({ gameVersion: currentVersion() }).then(function (res) {
+        desktop.mods.importJars({ gameVersion: currentVersion(), profileId: (window.ApexProfile && window.ApexProfile.active() || {}).id || null }).then(function (res) {
           btn.removeAttribute("data-busy");
           if (!res || res.canceled) return;
           if (res.ok) {
@@ -1680,4 +1700,164 @@
       });
     }
   );
+})();
+
+/* ============================================================ profiles
+   A profile is a name + a Minecraft version + a loader. It owns its folder, so
+   its mods, config and saves never mix with another profile's. */
+(function () {
+  var desktop = window.apexDesktop;
+  if (!desktop || !desktop.prefs) return;
+
+  var state = { profiles: [], activeId: null };
+  var select = document.getElementById("version-select");
+  var dlg = document.getElementById("profile-dialog");
+  var nameIn = document.getElementById("profile-name");
+  var verIn = document.getElementById("profile-version");
+  var loaderIn = document.getElementById("profile-loader");
+  var errEl = document.getElementById("profile-error");
+
+  function toast(msg) { if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(msg); }
+  function active() {
+    for (var i = 0; i < state.profiles.length; i += 1) if (state.profiles[i].id === state.activeId) return state.profiles[i];
+    return null;
+  }
+  window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); } };
+
+  function save(patch) {
+    return desktop.prefs.set(patch).catch(function () {});
+  }
+
+  function paintChip() {
+    var p = active();
+    var label = document.getElementById("profile-chip");
+    if (!label) {
+      label = document.createElement("div");
+      label.id = "profile-chip";
+      label.className = "profile-chip";
+      var picker = document.getElementById("version-picker");
+      if (picker && picker.parentNode) picker.parentNode.insertBefore(label, picker);
+    }
+    if (p) {
+      label.textContent = p.name + " · " + p.version + (p.loader ? " · " + p.loader : "");
+      label.hidden = false;
+    } else {
+      label.hidden = true;
+    }
+    var title = document.querySelector('.view[data-view="installed-mods"] .v3-title');
+    if (title) title.textContent = p ? "MODS · " + p.name.toUpperCase() : "MODS MANAGER / LIBRARY";
+  }
+
+  function paintSelect(versions) {
+    if (!select) return;
+    var html = "";
+    if (state.profiles.length) {
+      html += '<optgroup label="Profiles">';
+      state.profiles.forEach(function (p) {
+        html += '<option value="profile:' + p.id + '"' + (p.id === state.activeId ? " selected" : "") + ">" +
+          p.name + " — " + p.version + (p.loader ? " (" + p.loader + ")" : "") + "</option>";
+      });
+      html += "</optgroup>";
+    }
+    html += '<optgroup label="Versions">';
+    (versions || []).slice(0, 40).forEach(function (v) {
+      html += '<option value="' + v.id + '">' + (v.type === "release" ? "Release " : "Snapshot ") + v.id + "</option>";
+    });
+    html += "</optgroup>";
+    select.innerHTML = html;
+    if (state.activeId) select.value = "profile:" + state.activeId;
+  }
+
+  function applyActive() {
+    var p = active();
+    if (!p) { paintChip(); return; }
+    var dmVersion = document.getElementById("dm-version-select");
+    var dmLoader = document.getElementById("dm-loader-select");
+    if (dmVersion) dmVersion.value = p.version;
+    if (dmLoader && p.loader) dmLoader.value = p.loader;
+    if (window.ApexSetVersion) window.ApexSetVersion(p.version);
+    paintChip();
+    document.dispatchEvent(new CustomEvent("apex:profile", { detail: p }));
+  }
+
+  function load() {
+    return desktop.prefs.get().then(function (res) {
+      var prefs = (res && res.prefs) || {};
+      state.profiles = Array.isArray(prefs.profiles) ? prefs.profiles : [];
+      state.activeId = prefs.activeProfile || (state.profiles[0] ? state.profiles[0].id : null);
+      return desktop.versionsList().catch(function () { return {}; });
+    }).then(function (data) {
+      paintSelect((data && data.versions) || []);
+      applyActive();
+    });
+  }
+
+  // ---- create a profile -------------------------------------------------
+  var newBtn = document.getElementById("new-profile");
+  if (newBtn) newBtn.addEventListener("click", function () {
+    if (!dlg) return;
+    if (nameIn) nameIn.value = "";
+    if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+    dlg.hidden = false;
+    if (verIn && !verIn.options.length) {
+      desktop.versionsList().then(function (data) {
+        var rel = (data.versions || []).filter(function (v) { return v.type === "release"; }).slice(0, 60);
+        verIn.innerHTML = rel.map(function (v) { return '<option value="' + v.id + '">' + v.id + "</option>"; }).join("");
+      }).catch(function () {});
+    }
+    if (nameIn) nameIn.focus();
+  });
+  var cancelBtn = document.getElementById("profile-cancel");
+  if (cancelBtn) cancelBtn.addEventListener("click", function () { if (dlg) dlg.hidden = true; });
+  var saveBtn = document.getElementById("profile-save");
+  if (saveBtn) saveBtn.addEventListener("click", function () {
+    var name = (nameIn && nameIn.value || "").trim();
+    var version = (verIn && verIn.value || "").trim();
+    var loader = (loaderIn && loaderIn.value || "").trim();
+    if (name.length < 2) {
+      if (errEl) { errEl.textContent = "Give the profile a name (at least 2 characters)."; errEl.hidden = false; }
+      return;
+    }
+    if (!version) {
+      if (errEl) { errEl.textContent = "Pick a Minecraft version."; errEl.hidden = false; }
+      return;
+    }
+    var id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
+    state.profiles.push({ id: id, name: name, version: version, loader: loader, createdAt: Date.now() });
+    state.activeId = id;
+    save({ profiles: state.profiles, activeProfile: id }).then(function () {
+      if (dlg) dlg.hidden = true;
+      return desktop.versionsList().catch(function () { return {}; });
+    }).then(function (data) {
+      paintSelect((data && data.versions) || []);
+      applyActive();
+      toast("Profile " + name + " created - it starts with an empty mods folder.");
+      document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: id } }));
+    });
+  });
+
+  // ---- switching --------------------------------------------------------
+  if (select) {
+    select.addEventListener("change", function () {
+      var value = select.value || "";
+      if (value.indexOf("profile:") === 0) {
+        state.activeId = value.slice(8);
+        save({ activeProfile: state.activeId }).then(function () { applyActive(); });
+        document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: state.activeId } }));
+      } else {
+        state.activeId = null;
+        save({ activeProfile: null }).then(function () { paintChip(); });
+        if (window.ApexSetVersion) window.ApexSetVersion(value);
+      }
+    });
+  }
+
+  document.addEventListener("apex:profile", function (e) {
+    var p = e.detail;
+    var sel = document.getElementById("version-select");
+    if (sel && p && sel.value !== "profile:" + p.id) sel.value = "profile:" + p.id;
+  });
+
+  window.ApexProfileBoot = load;
+  load();
 })();

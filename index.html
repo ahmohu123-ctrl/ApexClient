@@ -531,8 +531,9 @@
     <footer class="bottombar" id="bottombar">
       
 
+      <button class="new-profile" id="new-profile" type="button" title="New profile">+</button>
       <div class="version-picker" id="version-picker">
-        <label class="version-label" for="version-select" data-i18n="versions.label">VERSIONS</label>
+        <label class="version-label" for="version-select" data-i18n="versions.label">PROFILE</label>
         <div class="select-wrap">
           <select id="version-select" class="select" data-action="select-version">
             <option value="1.21.4" selected>Release 1.21.4</option>
@@ -566,6 +567,29 @@
         <button class="btn btn-quiet" id="account-cancel" type="button" data-i18n="account.cancel">Cancel</button>
         <button class="btn btn-quiet" id="ms-signin" type="button" data-i18n="account.ms">Sign in with Microsoft</button>
         <button class="btn" id="offline-signin" type="button" data-i18n="account.offline">Use offline account</button>
+      </div>
+    </div>
+  </div>
+  <div class="dialog-backdrop" id="profile-dialog" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <h2 class="dialog-title" id="profile-title">New profile</h2>
+      <p class="dialog-note">A profile has its own mods, config and saves. Nothing is shared with other profiles.</p>
+      <label class="dialog-label" for="profile-name">Name</label>
+      <input class="search" id="profile-name" maxlength="40" placeholder="My survival world" autocomplete="off">
+      <label class="dialog-label" for="profile-version">Minecraft version</label>
+      <select class="select" id="profile-version"></select>
+      <label class="dialog-label" for="profile-loader">Loader</label>
+      <select class="select" id="profile-loader">
+        <option value="fabric">Fabric</option>
+        <option value="forge">Forge</option>
+        <option value="neoforge">NeoForge</option>
+        <option value="quilt">Quilt</option>
+        <option value="">Vanilla (no mods)</option>
+      </select>
+      <p class="dialog-error" id="profile-error" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn btn-quiet" id="profile-cancel" type="button">Cancel</button>
+        <button class="btn" id="profile-save" type="button">Create profile</button>
       </div>
     </div>
   </div>
