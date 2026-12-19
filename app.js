@@ -735,6 +735,8 @@
   };
 
   function setStatus(text, state) {
+    // the status pill is gone: PLAY itself carries the state now
+    window.ApexStatusText = text;
     if (statusText) statusText.textContent = text;
     var pill = document.getElementById("status-pill");
     if (pill && state) pill.setAttribute("data-state", state);
