@@ -22,6 +22,11 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   info: () => ipcRenderer.invoke('apex:info'),
   versionsList: () => ipcRenderer.invoke('apex:versions'),
   installedVersions: () => ipcRenderer.invoke('apex:installed-versions'),
+  java: {
+    detect: () => ipcRenderer.invoke('java:detect'),
+    choose: () => ipcRenderer.invoke('java:choose'),
+    auto: () => ipcRenderer.invoke('java:auto')
+  },
   prefs: {
     get: () => ipcRenderer.invoke('prefs:get'),
     set: (patch) => ipcRenderer.invoke('prefs:set', patch)

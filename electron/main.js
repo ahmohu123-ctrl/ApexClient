@@ -79,6 +79,7 @@ function sendProgress(p) {
 
 let launchJob = null;
 let auth = null;
+let javaPref = null;   // Settings > Java path, wins over detection
 let installJob = null;
 
 async function runLaunch(opts) {
@@ -97,6 +98,7 @@ async function runLaunch(opts) {
     } catch (e) {
       logLine('WARN ', 'no Microsoft account was used (' + e.message + ') - starting with the offline identity');
     }
+    launcher.manualJava = javaPref;
     const res = await launcher.launch({
       versionId: opts.versionId,
       username: creds.username || opts.username || 'Player',
@@ -250,6 +252,35 @@ app.whenReady().then(async () => {
   function readPrefs() {
     try { return JSON.parse(fs.readFileSync(prefsFile, 'utf8')) || {}; } catch (e) { return {}; }
   }
+  // Java: what is on this machine, and letting the user point at their own.
+  handle('java:detect', async () => {
+    const found = await launcher.findJava(javaPref);
+    return { ok: true, java: found, path: found ? found.path : null, major: found ? found.major : null, manual: javaPref };
+  });
+  handle('java:choose', async () => {
+    const picked = await dialog.showOpenDialog(win, {
+      title: 'Pick the Java executable',
+      properties: ['openFile'],
+      filters: process.platform === 'win32' ? [{ name: 'Java', extensions: ['exe'] }] : []
+    });
+    if (picked.canceled || !picked.filePaths.length) return { ok: true, canceled: true };
+    const exe = picked.filePaths[0];
+    const probe = await launcher.probeJava(exe, 'chosen in Settings');
+    if (!probe.ok) return { ok: false, error: { message: 'That file is not a usable Java 17+ (' + probe.why + ')' } };
+    javaPref = probe.path;
+    const next = Object.assign(readPrefs(), { javaPath: probe.path });
+    try { fs.writeFileSync(prefsFile, JSON.stringify(next, null, 2)); } catch (e) {}
+    logLine('INFO ', 'java chosen in Settings: ' + probe.path + ' (' + probe.why + ')');
+    return { ok: true, path: probe.path, major: probe.major };
+  });
+  handle('java:auto', async () => {
+    javaPref = null;
+    const next = Object.assign(readPrefs(), { javaPath: null });
+    try { fs.writeFileSync(prefsFile, JSON.stringify(next, null, 2)); } catch (e) {}
+    const found = await launcher.findJava(null);
+    return { ok: true, path: found ? found.path : null, major: found ? found.major : null };
+  });
+  javaPref = readPrefs().javaPath || null;
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {
     const next = Object.assign(readPrefs(), patch || {});

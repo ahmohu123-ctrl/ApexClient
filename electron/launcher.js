@@ -337,38 +337,124 @@ class Launcher {
   }
 
   // ------------------------------------------------------------------- java
-  async findJava() {
-    const candidates = [];
-    if (process.env.JAVA_HOME) candidates.push(path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java'));
-    const own = path.join(this.paths.java, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
-    candidates.push(own);
+  // A Java this launcher can actually run the game with. Windows: javaw has no
+  // console, so the version check runs java.exe from the same bin folder.
+  javaNames() {
+    return process.platform === 'win32' ? ['javaw.exe', 'java.exe'] : ['java'];
+  }
+
+  async probeJava(dirOrExe, why) {
+    let exe = dirOrExe;
+    if (!/\.exe$/i.test(exe) && !/\/java$/.test(exe)) exe = path.join(exe, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+    else if (process.platform === 'win32' && !/java\.exe$/i.test(exe)) exe = path.join(path.dirname(exe), 'java.exe');
+    const info = { path: exe, why: why || '', ok: false, major: null };
+    if (!exe || !fs.existsSync(exe)) { info.why = (why || '') + ': not there'; return info; }
+    const major = await this.javaMajor(exe);
+    info.major = major;
+    if (!major) { info.why = (why || '') + ': could not read a version'; return info; }
+    if (major < 17) { info.why = (why || '') + ': Java ' + major + ' is too old'; return info; }
+    // launch with javaw on Windows so no console window flashes up
+    let launchPath = exe;
     if (process.platform === 'win32') {
-      const roots = [process.env['ProgramFiles'], process.env['ProgramFiles(x86)'], process.env['LOCALAPPDATA']].filter(Boolean);
-      for (const root of roots) {
-        for (const vendor of ['Eclipse Adoptium', 'Java', 'Microsoft', 'Amazon Corretto', 'Zulu', 'BellSoft']) {
-          const dir = path.join(root, vendor);
-          if (!fs.existsSync(dir)) continue;
-          for (const sub of fs.readdirSync(dir)) {
-            const exe = path.join(dir, sub, 'bin', 'java.exe');
-            if (fs.existsSync(exe)) candidates.push(exe);
-          }
+      const w = path.join(path.dirname(exe), 'javaw.exe');
+      if (fs.existsSync(w)) launchPath = w;
+    }
+    info.ok = true;
+    info.path = launchPath;
+    info.why = (why || '') + ': Java ' + major;
+    return info;
+  }
+
+  // Every place a Minecraft player's Java usually hides, before we ever think
+  // about downloading one.
+  javaSearchRoots() {
+    const out = [];
+    const env = process.env;
+    const add = (p, depth, why) => { if (p && fs.existsSync(p)) out.push({ dir: p, depth: depth || 3, why: why }); };
+    if (process.platform === 'win32') {
+      for (const root of [env['ProgramFiles'], env['ProgramFiles(x86)'], env['LOCALAPPDATA']].filter(Boolean)) {
+        for (const vendor of ['Java', 'Eclipse Adoptium', 'Eclipse Foundation', 'Microsoft', 'Amazon Corretto', 'Zulu', 'BellSoft', 'Semeru', 'JetBrains']) {
+          add(path.join(root, vendor), 3, 'vendor folder');
         }
       }
+      add(path.join(env['LOCALAPPDATA'] || '', 'Programs', 'Eclipse Adoptium'), 3, 'Adoptium');
+      const appData = env['APPDATA'] || '';
+      const roaming = env['APPDATA'] || '';
+      add(path.join(appData, '.minecraft', 'runtime'), 4, 'Minecraft runtime');
+      add(path.join(appData, '.minecraft'), 2, '.minecraft');
+      for (const l of ['.tlauncher', 'TLauncher', '.minecraft-launcher', 'PrismLauncher', 'MultiMC', '.technic', 'GDLauncher', 'ATLauncher', 'curseforge']) {
+        add(path.join(appData, l), 4, 'launcher folder');
+        add(path.join(roaming, l), 4, 'launcher folder');
+      }
+      add(path.join(env['LOCALAPPDATA'] || '', 'Programs'), 3, 'Programs');
+      add(path.join(env['USERPROFILE'] || '', 'scoop', 'apps'), 3, 'scoop');
+      add('C:\\Program Files\\Java', 3, 'Java');
     } else {
-      for (const c of ['/usr/bin/java', '/usr/local/bin/java']) if (fs.existsSync(c)) candidates.push(c);
+      for (const p of ['/usr/lib/jvm', '/usr/java', '/opt/java', '/opt', '/usr/local', '/Library/Java/JavaVirtualMachines']) add(p, 3, 'system java');
     }
-    for (const c of candidates) {
-      const major = await this.javaMajor(c);
-      if (major && major >= 21) return { path: c, major, downloaded: false };
+    return out;
+  }
+
+  // find bin/java(.exe) under a root, bounded so a huge folder cannot hang us
+  findJavaExes(root, depth) {
+    const found = [];
+    const walk = (dir, left) => {
+      let entries = [];
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+      for (const e of entries) {
+        const full = path.join(dir, e.name);
+        if (e.isFile()) {
+          if (/^java(w)?(\.exe)?$/i.test(e.name) && path.basename(dir).toLowerCase() === 'bin') found.push(full);
+        } else if (e.isDirectory() && left > 0) {
+          walk(full, left - 1);
+        }
+      }
+    };
+    walk(root, depth);
+    return found;
+  }
+
+  async findJava(manualPath) {
+    const tried = [];
+    const good = [];
+    const seen = new Set();
+    const tryOne = async (p, why) => {
+      const info = await this.probeJava(p, why);
+      if (seen.has(info.path)) return;
+      seen.add(info.path);
+      tried.push(info);
+      if (info.ok) good.push(info);
+    };
+
+    if (manualPath) await tryOne(manualPath, 'chosen in Settings');
+    if (process.env.JAVA_HOME) await tryOne(path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java'), 'JAVA_HOME');
+    for (const dir of String(process.env.PATH || process.env.Path || '').split(path.delimiter)) {
+      if (!dir) continue;
+      const exe = path.join(dir, process.platform === 'win32' ? 'java.exe' : 'java');
+      if (fs.existsSync(exe)) await tryOne(exe, 'PATH');
     }
-    return null;
+    for (const root of this.javaSearchRoots()) {
+      for (const exe of this.findJavaExes(root.dir, root.depth)) await tryOne(exe, root.why);
+      if (good.length && good.some((g) => g.major >= 21)) break;
+    }
+    // a JRE this launcher downloaded earlier is still a valid answer, but only
+    // after everything the user already had
+    for (const name of fs.existsSync(this.paths.java) ? fs.readdirSync(this.paths.java) : []) {
+      const exe = path.join(this.paths.java, name, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+      if (fs.existsSync(exe)) await tryOne(exe, 'downloaded by Apex earlier');
+    }
+
+    this.onLog('java search: ' + (tried.length ? tried.map((t) => t.path + ' -> ' + t.why).join(' | ') : 'nothing found'));
+    if (!good.length) return null;
+    good.sort((a, b) => (b.major === 21 ? 1 : 0) - (a.major === 21 ? 1 : 0) || b.major - a.major);
+    return { path: good[0].path, major: good[0].major, downloaded: false, why: good[0].why };
   }
 
   javaMajor(exe) {
     return new Promise((resolve) => {
       execFile(exe, ['-version'], { timeout: 8000 }, (err, stdout, stderr) => {
         const out = String(stderr || '') + String(stdout || '');
-        const m = out.match(/version "(\d+)(?:\.(\d+))?/);
+        const m = out.match(/version "?(\d+)(?:\.(\d+))?/);
         if (!m) return resolve(null);
         const major = parseInt(m[1], 10) === 1 ? parseInt(m[2] || '0', 10) : parseInt(m[1], 10);
         resolve(major);
@@ -404,11 +490,14 @@ class Launcher {
     }
   }
 
-  async ensureJava() {
-    const found = await this.findJava();
-    if (found) return found;
-    this.step('No Java on this machine - downloading Java 21');
-    this.onProgress({ phase: 'java', label: 'Downloading Java 21', percent: 0 });
+  async ensureJava(manualPath) {
+    const found = await this.findJava(manualPath);
+    if (found) {
+      this.onLog('java: using ' + found.path + ' (' + found.why + ')');
+      return found;
+    }
+    this.step('No Java found anywhere - downloading Java 21');
+    this.onProgress({ phase: 'java', label: 'Downloading Java (none found)', percent: 0 });
     const data = await getJson(ADOPTIUM());
     const pkg = data && data[0] && data[0].binary && data[0].binary.package;
     if (!pkg || !pkg.link) throw new Error('No Java 21 build available for this platform');
@@ -419,7 +508,7 @@ class Launcher {
       got += n;
       this._lastEmit = Date.now();
       this._step = 'downloading Java 21 (' + Math.round(got / 1048576) + ' MB)';
-      this.onProgress({ phase: 'java', label: 'Downloading Java 21', done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
+      this.onProgress({ phase: 'java', label: 'Downloading Java (none found)', done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
     });
     this.step('Unpacking Java 21');
     await this.unpackArchive(archive, this.paths.java);
@@ -449,7 +538,7 @@ class Launcher {
     const id = versionId;
     const prep = await this.prepare(id);
     const v = prep.version;
-    const java = await this.ensureJava();
+    const java = await this.ensureJava(this.manualJava);
     const p = this.paths;
 
     const gameDir = path.join(p.base, 'game');

@@ -1398,6 +1398,42 @@
   document.addEventListener("apex:route", function () { setTimeout(paintInstalledCount, 400); });
   window.addEventListener("load", function () { setTimeout(paintInstalledCount, 1200); });
 
+  // ------------------------------------------------------- Java on this PC
+  (function () {
+    var note = document.getElementById("java-note");
+    if (!note) return;
+    var desktop = window.apexDesktop;
+    if (!desktop || !desktop.java) { note.textContent = "Java detection needs the desktop app."; return; }
+    function paint(res, prefix) {
+      if (res && res.path) {
+        var short = String(res.path).replace(/^.*[\\\/]([^\\\/]+[\\\/][^\\\/]+)$/, "...$1");
+        note.removeAttribute("data-warn");
+        note.textContent = (prefix || "Using") + " Java " + (res.major || "?") + " - " + short;
+      } else {
+        note.setAttribute("data-warn", "1");
+        note.textContent = "No Java found on this PC. PLAY will download Java 21 (about 45 MB) the first time.";
+      }
+    }
+    desktop.java.detect().then(function (res) { paint(res); }).catch(function () {
+      note.textContent = "Could not check for Java.";
+    });
+    var browse = document.getElementById("java-browse");
+    if (browse) browse.addEventListener("click", function () {
+      desktop.java.choose().then(function (res) {
+        if (!res || res.canceled) return;
+        if (res.ok) { paint(res, "Using"); if (window.ApexEngine) window.ApexEngine.toast("Java path saved."); }
+        else {
+          note.setAttribute("data-warn", "1");
+          note.textContent = (res.error && (res.error.message || res.error)) || "That file is not a usable Java.";
+        }
+      }).catch(function (err) { note.textContent = err && err.message ? err.message : "Could not use that file."; });
+    });
+    var auto = document.getElementById("java-auto");
+    if (auto) auto.addEventListener("click", function () {
+      desktop.java.auto().then(function (res) { paint(res, "Detected"); if (window.ApexEngine) window.ApexEngine.toast("Java detection reset."); }).catch(function () {});
+    });
+  })();
+
   // -------------------------------------- Microsoft sign-in configuration
   (function () {
     var note = document.getElementById("ms-config-note");

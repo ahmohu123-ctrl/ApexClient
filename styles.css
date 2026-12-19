@@ -1287,3 +1287,7 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; padding: 30px; text-align: center; }
 .empty-state .panel-title { margin: 0; }
 .empty-state .panel-note { max-width: 420px; margin: 0; }
+
+/* ---- Java path row: buttons sit on the right like the other settings ---- */
+.setting-actions { display: flex; gap: 8px; align-items: center; }
+#java-note[data-warn], #ms-config-note[data-warn] { color: #e0b072; }
