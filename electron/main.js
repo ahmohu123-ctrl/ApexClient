@@ -98,6 +98,9 @@ async function runLaunch(opts) {
     } catch (e) {
       logLine('WARN ', 'no Microsoft account was used (' + e.message + ') - starting with the offline identity');
     }
+    if (opts.profile && opts.profile.id) {
+      try { await mods.ensureBundledMods(opts.profile.version, opts.profile.loader, opts.profile.id); } catch (e) { logLine('WARN ', 'bundled mod: ' + e.message); }
+    }
     launcher.manualJava = javaPref;
     const res = await launcher.launch({
       versionId: opts.versionId,
@@ -477,7 +480,13 @@ app.whenReady().then(async () => {
   handle('mods:create', async (_e, opts) => { const out = await mods.create(opts || {}); logLine('INFO ', 'project created: ' + out.dir); return { ok: true, project: out.project }; });
   handle('mods:projects', async () => ({ ok: true, projects: await mods.projects() }));
   handle('mods:list', async (_e, opts) => {
-    try { return { ok: true, mods: await mods.list(opts.gameVersion, opts.profileId) }; } catch (err) { return { ok: false, error: err.message, mods: [] }; }
+    try {
+      // the bundled mod shows up in Installed Mods without waiting for PLAY
+      if (opts.profileId) {
+        try { await mods.ensureBundledMods(opts.gameVersion, opts.loader, opts.profileId); } catch (e) { logLine('WARN ', 'bundled mod: ' + e.message); }
+      }
+      return { ok: true, mods: await mods.list(opts.gameVersion, opts.profileId) };
+    } catch (err) { return { ok: false, error: err.message, mods: [] }; }
   });
   handle('mods:toggle', async (_e, opts) => {
     try { return { ok: true, ...(await mods.toggle(opts.gameVersion, opts.file, opts.profileId)) }; } catch (err) { return { ok: false, error: err.message }; }

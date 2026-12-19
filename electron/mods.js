@@ -7,6 +7,7 @@ const fsp = require('fs/promises');
 const path = require('path');
 const https = require('https');
 const yauzl = require('yauzl');
+const crypto = require('crypto');
 
 const API = 'https://api.modrinth.com/v2';
 const UA = 'ApexClient/1.1.0 (github.com/ahmohu123-ctrl/ApexClient)';
@@ -96,6 +97,7 @@ class Mods {
   constructor(opts) {
     this.baseDir = opts.baseDir;
     this.onProgress = opts.onProgress || (() => {});
+    this.onLog = opts.onLog || (() => {});
     this.iconCache = new Map();
   }
 
@@ -117,6 +119,44 @@ class Mods {
     }
     this.iconCache.set(key, icon);
     return icon;
+  }
+
+  // Mods that ship with the launcher (assets/mods/index.json): for a matching
+  // profile the jar is copied in once, and an existing or disabled copy is left
+  // exactly as it is. A missing or broken jar never blocks the game.
+  bundledIndex() {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'mods', 'index.json'), 'utf8'));
+    } catch (e) { return {}; }
+  }
+
+  async ensureBundledMods(gameVersion, loader, profileId) {
+    const out = { added: [], skipped: [] };
+    const index = this.bundledIndex();
+    const entry = index[gameVersion] && index[gameVersion][(loader || 'fabric')];
+    if (!entry || !entry.file) return out;
+    const dir = this.modsDir(gameVersion, profileId);
+    try { await fsp.mkdir(dir, { recursive: true }); } catch (e) { /* reported below */ }
+    const target = path.join(dir, entry.file);
+    if (fs.existsSync(target) || fs.existsSync(target + '.disabled')) {
+      out.skipped.push(entry.file);
+      return out;
+    }
+    try {
+      const src = path.join(__dirname, '..', 'assets', 'mods', entry.file);
+      const buf = fs.readFileSync(src);
+      if (entry.sha1) {
+        const got = crypto.createHash('sha1').update(buf).digest('hex');
+        if (got !== entry.sha1) throw new Error('sha1 mismatch (' + got.slice(0, 8) + ')');
+      }
+      fs.writeFileSync(target, buf);
+      out.added.push(entry.file);
+      this.onLog('bundled mod installed: ' + entry.file + ' -> ' + target);
+    } catch (e) {
+      this.onLog('bundled mod skipped (' + entry.file + '): ' + (e && e.message ? e.message : e));
+      out.skipped.push(entry.file + ': ' + (e && e.message ? e.message : e));
+    }
+    return out;
   }
 
   // A profile keeps its mods in its own folder, so a new profile starts clean
