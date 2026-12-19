@@ -1,0 +1,484 @@
+/* Apex Launcher UI layer.
+   Every control is a real element with an id or data-route / data-action,
+   so the launcher engine can be wired in later without touching the markup. */
+
+(function () {
+  "use strict";
+
+  var STRINGS = {
+    en: {
+      "nav.home": "HOME", "nav.versions": "VERSIONS", "nav.mods": "MODS", "nav.skins": "SKINS",
+      "nav.servers": "SERVERS", "v.servers.title": "SERVER BROWSER", "nav.settings": "SETTINGS",
+      "news.title": "WHAT'S NEW",
+      "news.body": "Update artwork for most update version 1.21/1.22",
+      "news.third": "Patch Notes", "news.third.body": "Patch notes and known issues",
+      "account.online": "Online", "versions.label": "VERSIONS", "status.ready": "Ready to play",
+      "play": "PLAY"
+    },
+    ar: {
+      "nav.home": "الرئيسية", "nav.versions": "الإصدارات", "nav.mods": "المودات", "nav.skins": "الجلود",
+      "nav.servers": "السيرفرات", "v.servers.title": "متصفح السيرفرات", "nav.settings": "الإعدادات",
+      "news.title": "الجديد",
+      "news.body": "صور التحديث لأغلب نسخة 1.21/1.22",
+      "news.third": "ملاحظات الإصدار", "news.third.body": "ملاحظات ومشاكل معروفة",
+      "account.online": "متصل", "versions.label": "الإصدارات", "status.ready": "جاهز للعب",
+      "play": "العب"
+    }
+  };
+
+  var SLIDES = {
+    en: [
+      { body: "Update artwork for most update version 1.21/1.22" },
+      { body: "Mod library: search, filters and real download counts" },
+      { body: "Patch notes for 1.21.4 and the fixes in this build" }
+    ],
+    ar: [
+      { body: "صور التحديث لأغلب نسخة 1.21/1.22" },
+      { body: "مكتبة المودات: بحث وفلاتر وأرقام تحميل حقيقية" },
+      { body: "ملاحظات إصدار 1.21.4 والإصلاحات في هذا البناء" }
+    ]
+  };
+
+  var state = { lang: "en", slide: 0, route: "mods", version: "1.21.4" };
+
+  function $(id) { return document.getElementById(id); }
+
+  function applyLanguage(lang) {
+    state.lang = lang;
+    var html = document.documentElement;
+    html.lang = lang;
+    html.dir = lang === "ar" ? "rtl" : "ltr";
+    var table = STRINGS[lang];
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (table[key]) el.textContent = table[key];
+    });
+    var langBtn = $("lang-toggle");
+    if (langBtn) langBtn.textContent = lang === "ar" ? "English" : "العربية";
+    var sel = document.getElementById("settings-language");
+    if (sel) sel.value = lang;
+    renderSlide(state.slide);
+    document.dispatchEvent(new CustomEvent("apex:language", { detail: { lang: lang } }));
+  }
+
+  function renderSlide(index) {
+    var list = SLIDES[state.lang];
+    state.slide = (index + list.length) % list.length;
+    $("news-card").setAttribute("data-slide", String(state.slide));
+    $("news-text").textContent = list[state.slide].body;
+    Array.prototype.forEach.call(document.querySelectorAll(".thumb"), function (thumb) {
+      var on = Number(thumb.getAttribute("data-slide")) === state.slide;
+      thumb.classList.toggle("is-active", on);
+      thumb.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  function setRoute(route) {
+    state.route = route;
+    document.body.setAttribute("data-route", route);
+    $("stage").setAttribute("data-screen", route);
+    Array.prototype.forEach.call(document.querySelectorAll(".view"), function (view) {
+      view.hidden = view.getAttribute("data-view") !== route;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".nav-item"), function (item) {
+      var on = item.getAttribute("data-route") === route;
+      item.classList.toggle("is-active", on);
+      if (on) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    var STATUS = {
+      "installed-mods": "Ready to play (24 mods loaded)",
+      "download-mods": "Ready to play • Browse 5,000+ Mods",
+      "downloads": "Downloading 2 files (42.1 MB/s) • 68%"
+    };
+    if (STATUS[route]) setStatus(STATUS[route]);
+    document.dispatchEvent(new CustomEvent("apex:route", { detail: { route: route } }));
+  }
+
+  function setStatus(text, state_) {
+    $("status-text").textContent = text;
+    $("status-pill").setAttribute("data-state", state_ || "ready");
+  }
+
+  // ------------------------------------------------------------------- HUD
+  function hudOn() { return localStorage.getItem("apex.hud") === "1"; }
+  function applyHud() {
+    var layer = document.getElementById("hud-layer");
+    var btn = document.getElementById("hud-toggle");
+    if (layer) layer.classList.toggle("is-on", hudOn());
+    if (btn) btn.setAttribute("aria-pressed", hudOn() ? "true" : "false");
+  }
+  document.addEventListener("DOMContentLoaded", applyHud);
+  if (document.readyState !== "loading") applyHud();
+
+  document.addEventListener("click", function (event) {
+    var hudBtn = event.target.closest('[data-action="toggle-hud"]');
+    if (hudBtn) {
+      localStorage.setItem("apex.hud", hudOn() ? "0" : "1");
+      applyHud();
+      return;
+    }
+
+    var nav = event.target.closest("[data-route]");
+    if (nav) { setRoute(nav.getAttribute("data-route")); return; }
+
+    var seg = event.target.closest(".seg");
+    if (seg) {
+      Array.prototype.forEach.call(seg.parentNode.children, function (b) { b.classList.remove("is-active"); });
+      seg.classList.add("is-active");
+      filterMods();
+      return;
+    }
+
+    var tab = event.target.closest(".settings-tab");
+    if (tab) {
+      Array.prototype.forEach.call(document.querySelectorAll(".settings-tab"), function (b) { b.classList.remove("is-active"); });
+      tab.classList.add("is-active");
+      showSettingsGroup(tab.getAttribute("data-settings"));
+      return;
+    }
+
+    var toggle = event.target.closest(".toggle");
+    if (toggle) {
+      var on = !toggle.classList.contains("is-on");
+      toggle.classList.toggle("is-on", on);
+      toggle.setAttribute("aria-pressed", on ? "true" : "false");
+      return;
+    }
+
+    var thumb = event.target.closest(".thumb");
+    if (thumb) { renderSlide(Number(thumb.getAttribute("data-slide"))); return; }
+
+    var action = event.target.closest("[data-action]");
+    if (!action) return;
+    switch (action.getAttribute("data-action")) {
+      case "toggle-language": applyLanguage(state.lang === "ar" ? "en" : "ar"); break;
+      case "news-prev": renderSlide(state.slide - 1); break;
+      case "news-next": renderSlide(state.slide + 1); break;
+      case "play":
+        if (window.ApexEngine) window.ApexEngine.play();
+        break;
+      case "account":
+        if (window.ApexEngine) window.ApexEngine.openAccount();
+        break;
+    }
+  });
+
+  function filterMods() {
+    var seg = document.querySelector("#mods-filter .seg.is-active");
+    var mode = seg ? seg.getAttribute("data-filter") : "all";
+    Array.prototype.forEach.call(document.querySelectorAll(".mod-card"), function (card) {
+      var on = card.getAttribute("data-state") !== "off";
+      card.hidden = !(mode === "all" || (mode === "on" && on) || (mode === "off" && !on));
+    });
+  }
+
+  function showSettingsGroup(group) {
+    Array.prototype.forEach.call(document.querySelectorAll(".setting"), function (row) {
+      row.hidden = row.getAttribute("data-group") !== group;
+    });
+  }
+
+  var langSelect = document.getElementById("settings-language");
+  if (langSelect) {
+    langSelect.addEventListener("change", function (e) { applyLanguage(e.target.value); });
+  }
+
+  $("version-select").addEventListener("change", function (event) {
+    state.version = event.target.value;
+    document.dispatchEvent(new CustomEvent("apex:version", { detail: { version: state.version } }));
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.altKey && (event.key === "l" || event.key === "L")) {
+      applyLanguage(state.lang === "ar" ? "en" : "ar");
+    }
+  });
+
+  window.ApexUI = {
+    state: state,
+    setRoute: setRoute,
+    setLanguage: applyLanguage,
+    setStatus: setStatus,
+    setSlide: renderSlide
+  };
+
+  document.addEventListener("apex:ready", function () {});
+
+  var wanted = /[?&]lang=ar\b/.test(window.location.search) ? "ar" : "en";
+  applyLanguage(wanted);
+  var screen = (window.location.search.match(/[?&]screen=([a-z-]+)/) || [])[1];
+  showSettingsGroup("general");
+  filterMods();
+  var ROUTE_ALIAS = { mods: "installed-mods", servers: "servers", "download-mods": "download-mods" };
+  if (screen) setRoute(ROUTE_ALIAS[screen] || screen);
+
+  // ---------------------------------------------------------- engine wiring
+  var dialog = document.getElementById("account-dialog");
+  if (dialog && window.ApexEngine) {
+    document.getElementById("account-cancel").addEventListener("click", function () {
+      window.ApexEngine.closeAccount();
+    });
+    document.getElementById("offline-signin").addEventListener("click", function () {
+      var result = window.ApexEngine.signInOffline(document.getElementById("offline-name").value);
+      var err = document.getElementById("offline-error");
+      if (result.ok) {
+        err.hidden = true;
+        window.ApexEngine.closeAccount();
+        window.ApexEngine.toast((state.lang === "ar" ? "دخلت باسم " : "Signed in as ") + result.account.name);
+      } else {
+        err.textContent = result.error;
+        err.hidden = false;
+      }
+    });
+    document.getElementById("ms-signin").addEventListener("click", function () {
+      window.ApexEngine.signInMicrosoft().then(function () {
+        window.ApexEngine.closeAccount();
+      }).catch(function (e) {
+        var err = document.getElementById("offline-error");
+        err.textContent = e.message;
+        err.hidden = false;
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") window.ApexEngine.closeAccount();
+    });
+  }
+
+  var mem = document.getElementById("settings-memory");
+  if (mem && window.ApexEngine) {
+    mem.value = window.ApexEngine.state.settings.memory;
+    mem.addEventListener("change", function () {
+      window.ApexEngine.state.settings.memory = mem.value;
+      window.ApexEngine.save();
+    });
+  }
+
+
+  // ============================================================ game screens
+  var HUD_CFG_KEY = "apex.hud.cfg";
+  var HUD_DEFAULTS = {
+    fps:     { on: true, size: 100, opacity: 100, x: null, y: null },
+    keys:    { on: true, size: 62,  opacity: 100, x: null, y: null },
+    minimap: { on: true, size: 100, opacity: 100, x: null, y: null }
+  };
+  var hudCfg = (function () {
+    try { return Object.assign({}, HUD_DEFAULTS, JSON.parse(localStorage.getItem(HUD_CFG_KEY) || "{}")); }
+    catch (e) { return JSON.parse(JSON.stringify(HUD_DEFAULTS)); }
+  })();
+  function hudEls() {
+    return {
+      fps: document.querySelector(".hud-fps"),
+      keys: document.querySelector(".hud-keys"),
+      minimap: document.querySelector(".hud-minimap")
+    };
+  }
+  function applyHudCfg() {
+    var els = hudEls();
+    Object.keys(els).forEach(function (k) {
+      var el = els[k], cfg = hudCfg[k] || HUD_DEFAULTS[k];
+      if (!el) return;
+      el.style.display = cfg.on ? "" : "none";
+      el.style.opacity = cfg.opacity / 100;
+      var scale = k === "keys" ? cfg.size / 62 : cfg.size / 100;
+      el.style.transform = "scale(" + scale + ")";
+      el.style.transformOrigin = k === "minimap" ? "top right" : "top left";
+      if (cfg.x !== null && cfg.y !== null) {
+        el.style.left = cfg.x + "px"; el.style.top = cfg.y + "px";
+        el.style.right = "auto";
+      }
+    });
+  }
+  function saveHudCfg() { localStorage.setItem(HUD_CFG_KEY, JSON.stringify(hudCfg)); }
+
+  var MOD_NAMES = [
+    ["Just Enough Items", "12.1.0"], ["OptiFine HD", "1.21.4 HD U I1"], ["JourneyMap", "5.9.18"],
+    ["Alex's Mobs", "1.22.1"], ["Biomes O' Plenty", "18.0.2"], ["Create Mod", "0.5.1"],
+    ["Sodium", "0.5.8"], ["Chisel", "1.5.0"], ["Iris Shaders", "1.7.0"],
+    ["Fabric API", "0.92.2"], ["AppleSkin", "2.5.1"], ["Cloth Config", "11.1.106"],
+    ["Mod Menu", "7.2.2"], ["Xaero's World Map", "1.37.8"], ["Zoomify", "2.11.0"],
+    ["Roughly Enough Items", "12.0.684"], ["Indium", "1.0.34"], ["Lithium", "0.14.3"],
+    ["Ferrite Core", "6.0.1"], ["Krypton", "0.2.5"], ["Entity Culling", "1.6.6"],
+    ["Memory Leak Fix", "1.1.5"], ["Dynamic FPS", "3.4.3"], ["Bobby", "5.1.1"]
+  ];
+  var modsState = MOD_NAMES.map(function (m, i) {
+    return { name: m[0], version: m[1], on: i !== 6 && i !== 14 };
+  });
+
+  function renderApexMods() {
+    var list = document.getElementById("ax-modlist");
+    if (!list) return;
+    var q = (document.getElementById("ax-mod-search").value || "").toLowerCase();
+    var filterEl = document.querySelector("#ax-mod-filters .ax-filter.is-active");
+    var filter = filterEl ? filterEl.getAttribute("data-filter") : "all";
+    list.innerHTML = "";
+    var shown = 0, onCount = 0;
+    modsState.forEach(function (m) {
+      if (m.on) onCount++;
+      if (q && m.name.toLowerCase().indexOf(q) === -1) return;
+      if (filter === "on" && !m.on) return;
+      if (filter === "off" && m.on) return;
+      shown++;
+      var li = document.createElement("li");
+      li.className = "ax-mod";
+      li.innerHTML = '<img class="ax-mod-icon" alt="" src="assets/m' + ((shown % 9) + 1) + '.jpg">' +
+        '<span class="ax-mod-name"></span><span class="ax-mod-meta"></span>' +
+        '<button class="toggle" type="button" aria-pressed="' + m.on + '"><span></span></button>';
+      li.querySelector(".ax-mod-name").textContent = m.name;
+      li.querySelector(".ax-mod-meta").textContent = "v" + m.version;
+      li.querySelector(".toggle").addEventListener("click", function () {
+        m.on = !m.on;
+        this.setAttribute("aria-pressed", m.on);
+        renderApexMods();
+      });
+      list.appendChild(li);
+    });
+    var count = document.getElementById("ax-mod-count");
+    if (count) count.textContent = shown + " of " + modsState.length + " mods · " + onCount + " enabled";
+  }
+
+  function renderHudRows() {
+    var host = document.getElementById("ax-hud-rows");
+    if (!host) return;
+    var labels = { keys: "Keystrokes", fps: "FPS counter", minimap: "Minimap & radar" };
+    host.innerHTML = "";
+    Object.keys(labels).forEach(function (k) {
+      var cfg = hudCfg[k];
+      var row = document.createElement("div");
+      row.className = "ax-row";
+      row.innerHTML = '<span class="ax-row-name"></span>' +
+        '<label class="ax-slider">Size <input type="range" min="40" max="160" value="' + cfg.size + '"><b></b></label>' +
+        '<label class="ax-slider">Opacity <input type="range" min="20" max="100" value="' + cfg.opacity + '"><b></b></label>' +
+        '<button class="toggle" type="button" aria-pressed="' + cfg.on + '"><span></span></button>';
+      row.querySelector(".ax-row-name").textContent = labels[k];
+      var ranges = row.querySelectorAll("input[type=range]");
+      var vals = row.querySelectorAll(".ax-slider b");
+      vals[0].textContent = cfg.size + "%"; vals[1].textContent = cfg.opacity + "%";
+      ranges[0].addEventListener("input", function () {
+        cfg.size = +this.value; vals[0].textContent = cfg.size + "%"; applyHudCfg();
+      });
+      ranges[1].addEventListener("input", function () {
+        cfg.opacity = +this.value; vals[1].textContent = cfg.opacity + "%"; applyHudCfg();
+      });
+      row.querySelector(".toggle").addEventListener("click", function () {
+        cfg.on = !cfg.on; this.setAttribute("aria-pressed", cfg.on); applyHudCfg(); syncHudTiles();
+      });
+      host.appendChild(row);
+    });
+    syncHudTiles();
+  }
+  function syncHudTiles() {
+    syncPreview();
+    Array.prototype.forEach.call(document.querySelectorAll("#ax-hud-tiles .ax-tile"), function (t) {
+      var k = t.getAttribute("data-el");
+      t.classList.toggle("is-on", !!(hudCfg[k] && hudCfg[k].on));
+    });
+  }
+
+  function setAxTab(name) {
+    Array.prototype.forEach.call(document.querySelectorAll(".ax-tab"), function (t) {
+      t.classList.toggle("is-active", t.getAttribute("data-ax-tab") === name);
+    });
+    var mods = document.getElementById("ax-body-mods"), hud = document.getElementById("ax-body-hud");
+    if (mods) mods.hidden = name !== "mods";
+    if (hud) hud.hidden = name !== "hud";
+    syncPreview();
+  }
+
+  // dragging inside the preview box
+  function syncPreview() {
+    Array.prototype.forEach.call(document.querySelectorAll(".pv-el"), function (el) {
+      var k = el.getAttribute("data-el"), cfg = hudCfg[k];
+      if (!cfg) return;
+      el.style.display = cfg.on ? "" : "none";
+      el.style.opacity = cfg.opacity / 100;
+    });
+    var keys = document.querySelector(".pv-keys");
+    if (keys) keys.style.transform = "scale(" + (0.42 * (hudCfg.keys.size / 62)) + ")";
+  }
+  (function () {
+    var drag = null;
+    document.addEventListener("pointerdown", function (e) {
+      var el = e.target.closest(".pv-el");
+      if (!el) return;
+      var box = document.getElementById("ax-preview-stage").getBoundingClientRect();
+      var r = el.getBoundingClientRect();
+      drag = { key: el.getAttribute("data-el"), el: el, dx: e.clientX - r.left, dy: e.clientY - r.top, box: box };
+      el.setPointerCapture && el.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var b = drag.box;
+      var x = Math.max(0, Math.min(b.width - 30, e.clientX - drag.dx - b.left));
+      var y = Math.max(0, Math.min(b.height - 20, e.clientY - drag.dy - b.top));
+      drag.el.style.left = x + "px"; drag.el.style.top = y + "px";
+      drag.el.style.right = "auto";
+      // map preview coordinates to the real viewport
+      var sx = window.innerWidth / b.width, sy = window.innerHeight / b.height;
+      hudCfg[drag.key].x = Math.round(x * sx);
+      hudCfg[drag.key].y = Math.round(y * sy);
+      applyHudCfg();
+    });
+    document.addEventListener("pointerup", function () { if (drag) { saveHudCfg(); drag = null; } });
+  })();
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var r = document.body.getAttribute("data-route");
+    if (r === "pause") { setRoute("hud"); }
+    else if (r === "apex-settings") { setRoute("pause"); }
+    else { setRoute("pause"); }
+  });
+
+  document.addEventListener("click", function (e) {
+    var tab = e.target.closest(".ax-tab");
+    if (tab) { setAxTab(tab.getAttribute("data-ax-tab")); return; }
+    var tile = e.target.closest("#ax-hud-tiles .ax-tile");
+    if (tile) {
+      var k = tile.getAttribute("data-el");
+      hudCfg[k].on = !hudCfg[k].on;
+      applyHudCfg(); renderHudRows(); return;
+    }
+    var f = e.target.closest("#ax-mod-filters .ax-filter");
+    if (f) {
+      Array.prototype.forEach.call(document.querySelectorAll("#ax-mod-filters .ax-filter"), function (b) { b.classList.remove("is-active"); });
+      f.classList.add("is-active"); renderApexMods(); return;
+    }
+    var act = e.target.closest("[data-action]");
+    if (!act) return;
+    switch (act.getAttribute("data-action")) {
+      case "resume": setRoute("hud"); break;
+      case "open-apex-settings": setRoute("apex-settings"); setAxTab("hud"); break;
+      case "back-to-menu": setRoute("pause"); break;
+      case "hud-save": saveHudCfg(); break;
+      case "hud-reset":
+        hudCfg = JSON.parse(JSON.stringify(HUD_DEFAULTS));
+        Object.keys(hudCfg).forEach(function (k) {
+          var el = hudEls()[k];
+          if (el) { el.style.left = ""; el.style.top = ""; el.style.right = ""; }
+        });
+        applyHudCfg(); renderHudRows(); saveHudCfg(); break;
+      case "noop": break;
+    }
+  });
+
+  document.getElementById("ax-mod-search") && document.getElementById("ax-mod-search").addEventListener("input", renderApexMods);
+
+  document.addEventListener("apex:route", function (ev) {
+    var r = ev.detail.route;
+    if (r === "apex-settings") { renderApexMods(); renderHudRows(); }
+    if (r === "pause" || r === "apex-settings" || r === "hud") { applyHudCfg(); }
+  });
+
+  function bootGameScreens() {
+    applyHudCfg();
+    renderApexMods();
+    renderHudRows();
+    setAxTab("hud");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootGameScreens);
+  else bootGameScreens();
+
+  if (window.ApexEngine) window.ApexEngine.boot();
+})();

@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Apex Launcher</title>
+<link rel="stylesheet" href="styles.css">
+<script>window.addEventListener("error",function(e){document.documentElement.setAttribute("data-error",(e.message||"")+" @"+String(e.filename||"").split("/").pop()+":"+(e.lineno||0));});window.addEventListener("unhandledrejection",function(e){document.documentElement.setAttribute("data-reject",String(e.reason&&e.reason.message||e.reason));});</script>
+</head>
+<body>
+<div class="screen" id="screen">
+
+  <!-- the launcher window: everything below is real DOM, wired by id and data-route -->
+  <div class="window" id="launcher-window" data-window="launcher">
+
+    <header class="titlebar" id="titlebar" data-drag-handle="true">
+      <span class="lights" id="window-lights" aria-hidden="true">
+        <i class="light close"></i><i class="light min"></i><i class="light zoom"></i>
+      </span>
+    </header>
+
+    <div class="workspace">
+      <nav class="sidebar" id="sidebar" aria-label="Main">
+        <button class="nav-item" id="nav-home" type="button" data-route="home" style="top:47px">
+          <img class="nav-icon" src="assets/icon-home.png" alt=""><span class="nav-label" data-i18n="nav.home">HOME</span>
+        </button>
+        <button class="nav-item" id="nav-versions" type="button" data-route="versions" style="top:96px">
+          <img class="nav-icon" src="assets/icon-versions.png" alt=""><span class="nav-label" data-i18n="nav.versions">VERSIONS</span>
+        </button>
+        <button class="nav-item" id="nav-download-mods" type="button" data-route="download-mods" style="top:145px">
+          <img class="nav-icon" src="assets/icon-download-mods.png" alt=""><span class="nav-label">DOWNLOAD MODS</span>
+        </button>
+        <button class="nav-item" id="nav-installed-mods" type="button" data-route="installed-mods" style="top:194px">
+          <img class="nav-icon" src="assets/icon-installed-mods.png" alt=""><span class="nav-label">INSTALLED MODS</span>
+        </button>
+        <button class="nav-item" id="nav-downloads" type="button" data-route="downloads" style="top:243px">
+          <img class="nav-icon" src="assets/icon-downloads.png" alt=""><span class="nav-label">DOWNLOADS</span>
+        </button>
+        <button class="nav-item" id="nav-skins" type="button" data-route="skins" style="top:292px">
+          <img class="nav-icon" src="assets/icon-skins.png" alt=""><span class="nav-label" data-i18n="nav.skins">SKINS</span>
+        </button>
+        <button class="nav-item" id="nav-servers" type="button" data-route="servers" style="top:341px">
+          <img class="nav-icon" src="assets/icon-servers.png" alt=""><span class="nav-label" data-i18n="nav.servers">SERVERS</span>
+        </button>
+        <button class="nav-item" id="nav-settings" type="button" data-route="settings" style="top:390px">
+          <img class="nav-icon" src="assets/icon-settings.png" alt=""><span class="nav-label" data-i18n="nav.settings">SETTINGS</span>
+        </button>
+        <button class="account" id="account-chip" type="button" data-action="account">
+          <img class="account-avatar" src="assets/avatar.jpg" alt="">
+          <span class="account-copy">
+            <span class="account-name" id="account-name">Steve</span>
+            <span class="account-state" id="account-state" data-i18n="account.online">Online</span>
+          </span>
+          <span class="account-chevron" aria-hidden="true"></span>
+        </button>
+      </nav>
+
+      <main class="stage" id="stage" data-screen="home">
+        <div class="hero" id="hero" role="img" aria-label="Minecraft Java and Bedrock Edition"></div>
+
+        <section class="news" id="whats-new" aria-label="What's new">
+          <button class="news-arrow prev" id="news-prev" type="button" data-action="news-prev" aria-label="Previous"></button>
+
+          <article class="news-card" id="news-card" data-slide="0">
+            <img class="news-art" id="news-art" src="assets/card-art.jpg" alt="">
+            <div class="news-copy">
+              <h2 class="news-title" id="news-title" data-i18n="news.title">WHAT'S NEW</h2>
+              <p class="news-text" id="news-text" data-i18n="news.body">Update artwork for most update version 1.21/1.22</p>
+              <div class="news-thumbs" id="news-thumbs" role="tablist">
+                <button class="thumb is-active" type="button" role="tab" data-slide="0" aria-selected="true">
+                  <img src="assets/thumb1.jpg" alt=""></button>
+                <button class="thumb" type="button" role="tab" data-slide="1" aria-selected="false">
+                  <img src="assets/thumb2.jpg" alt=""></button>
+                <button class="thumb thumb-text" type="button" role="tab" data-slide="2" aria-selected="false">
+                  <span class="thumb-head" data-i18n="news.third">Patch Notes</span>
+                  <span class="thumb-body" data-i18n="news.third.body">Patch notes and known issues</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <button class="news-arrow next" id="news-next" type="button" data-action="news-next" aria-label="Next"></button>
+        </section>
+
+        <!-- ============================================================ versions -->
+        <section class="view" data-view="versions" id="view-versions" hidden>
+          <header class="view-head">
+            <p class="view-kicker" data-i18n="v.versions.kicker">INSTALLATIONS</p>
+            <h1 class="view-title" data-i18n="nav.versions">VERSIONS</h1>
+            <p class="view-sub" data-i18n="v.versions.sub">Every build Minecraft publishes, and the ones installed here.</p>
+          </header>
+          <div class="toolbar">
+            <input class="search" id="versions-search" type="search" data-action="search-versions"
+                   placeholder="Search versions" aria-label="Search versions">
+            <button class="btn" id="create-installation" type="button" data-action="create-installation"
+                    data-i18n="v.versions.create">Create new installation</button>
+          </div>
+          <ul class="rows" id="version-list">
+            <li class="row" data-version="1.21.4">
+              <span class="row-main"><span class="row-name">1.21.4</span><span class="badge badge-release" data-i18n="v.release">Release</span></span>
+              <span class="row-meta">2026-12-17</span>
+              <span class="row-action"><button class="btn btn-quiet" type="button" data-action="install-version">Installed</button></span>
+            </li>
+            <li class="row" data-version="1.21.3">
+              <span class="row-main"><span class="row-name">1.21.3</span><span class="badge badge-release" data-i18n="v.release">Release</span></span>
+              <span class="row-meta">2026-12-10</span>
+              <span class="row-action"><button class="btn btn-quiet" type="button" data-action="install-version">Install</button></span>
+            </li>
+            <li class="row" data-version="1.21.2">
+              <span class="row-main"><span class="row-name">1.21.2</span><span class="badge badge-release" data-i18n="v.release">Release</span></span>
+              <span class="row-meta">2026-12-04</span>
+              <span class="row-action"><button class="btn btn-quiet" type="button" data-action="install-version">Install</button></span>
+            </li>
+            <li class="row" data-version="24w44a">
+              <span class="row-main"><span class="row-name">24w44a</span><span class="badge badge-snapshot" data-i18n="v.snapshot">Snapshot</span></span>
+              <span class="row-meta">2026-11-27</span>
+              <span class="row-action"><button class="btn btn-quiet" type="button" data-action="install-version">Install</button></span>
+            </li>
+            <li class="row" data-version="1.20.6">
+              <span class="row-main"><span class="row-name">1.20.6</span><span class="badge badge-release" data-i18n="v.release">Release</span></span>
+              <span class="row-meta">2026-06-13</span>
+              <span class="row-action"><button class="btn btn-quiet" type="button" data-action="install-version">Install</button></span>
+            </li>
+            <li class="row" data-version="1.20.1">
+              <span class="row-main"><span class="row-name">1.20.1</span><span class="badge badge-release" data-i18n="v.release">Release</span></span>
+              <span class="row-meta">2025-06-12</span>
+              <span class="row-action"><button class="btn btn-quiet" type="button" data-action="install-version">Install</button></span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- ================================================= installed mods -->
+        <section class="view v3" data-view="installed-mods" id="view-installed-mods" hidden>
+          <header class="v3-head">
+            <div class="v3-head-copy">
+              <h1 class="v3-title">MODS MANAGER / LIBRARY</h1>
+            </div>
+            <button class="v3-btn" type="button" data-action="add-mod-file">
+              <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
+              Add Mod (.jar)
+            </button>
+          </header>
+          <div class="v3-body">
+            <div class="v3-row1">
+              <label class="v3-search">
+                <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 10l3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <input id="installed-search" type="search" placeholder="Search mods...">
+              </label>
+              <button class="v3-select" type="button">Filter: All Versions
+                <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <div class="v3-pills" id="mods-filter">
+              <button class="seg v3-pill is-active" type="button" data-filter="all">All</button>
+              <button class="seg v3-pill" type="button" data-filter="on">Installed (24)</button>
+              <button class="seg v3-pill" type="button" data-filter="off">Installed Updates</button>
+              <button class="seg v3-pill" type="button" data-filter="explore">Explore New</button>
+              <button class="seg v3-pill" type="button" data-filter="packs">Resource Packs</button>
+            </div>
+            <div class="mc-grid" id="installed-grid">
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m1.jpg" alt="">
+              <h3 class="mc-title">Just Enough Items</h3>
+              <p class="mc-meta">v12.1.0 <svg class="mc-dlicon" viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" stroke="#8f8f9a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span class="mc-dl">124M</span></p>
+              
+              <p class="mc-desc">View items, recipes, and crafting guides in-game.</p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m2.jpg" alt="">
+              <h3 class="mc-title">OptiFine HD</h3>
+              <p class="mc-meta">v1.21.4 HD U I1</p>
+              <p class="mc-author">sp614x</p>
+              <p class="mc-desc">Minecraft optimization, HD textures, and shader support.</p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m3.jpg" alt="">
+              <h3 class="mc-title">JourneyMap</h3>
+              <p class="mc-meta">v5.9.18</p>
+              
+              <p class="mc-desc">Real-time in-game mapping and world radar.</p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m4.jpg" alt="">
+              <h3 class="mc-title">Alex's Mobs</h3>
+              <p class="mc-meta">v1.22.1</p>
+              
+              <p class="mc-desc">Adds 85+ unique new creatures with custom AI.</p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m5.jpg" alt="">
+              <h3 class="mc-title">Biomes O' Plenty</h3>
+              <p class="mc-meta">v18.0.2</p>
+              
+              <p class="mc-desc">Expands world generation with dozens of new biomes.</p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m6.jpg" alt="">
+              <h3 class="mc-title">Create Mod</h3>
+              <p class="mc-meta">v0.5.1</p>
+              
+              <p class="mc-desc">Mechanical engineering, automation, and moving contraptions.</p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m7.jpg" alt="">
+              <h3 class="mc-title">Sodium</h3>
+              <p class="mc-meta">v0.5.8<span class="mc-badge">UPDATE AVAILABLE</span></p>
+              
+              <p class="mc-desc"></p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="on">
+              <img class="mc-thumb" src="assets/m8.jpg" alt="">
+              <h3 class="mc-title">Chisel</h3>
+              <p class="mc-meta">v1.5.0</p>
+              
+              <p class="mc-desc"></p>
+              <span class="mc-state">ENABLED</span>
+              <button class="sw is-on" type="button" data-action="toggle-mod" aria-pressed="true"><i></i></button>
+            </article>
+            <article class="mc mod-card" data-state="off">
+              <img class="mc-thumb" src="assets/m9.jpg" alt="">
+              <h3 class="mc-title">Chisel</h3>
+              <p class="mc-meta">v3.1.2</p>
+              
+              <p class="mc-desc"></p>
+              <span class="mc-state">DISABLED</span>
+              <button class="sw" type="button" data-action="toggle-mod" aria-pressed="false"><i></i></button>
+            </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= download mods -->
+        <section class="view v3" data-view="download-mods" id="view-download-mods" hidden>
+          <header class="v3-head">
+            <div class="v3-head-copy">
+              <h1 class="v3-title">DOWNLOAD MODS / MODS BROWSER</h1>
+              <p class="v3-sub">Explore, download, and install mods directly to your game</p>
+            </div>
+            <button class="v3-btn" type="button" data-action="import-mod">
+              <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
+              Import Mod File (.jar)
+            </button>
+          </header>
+          <div class="v3-body">
+            <div class="v3-row1">
+              <label class="v3-search">
+                <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 10l3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <input id="mods-search" type="search" placeholder="Search mods (e.g., Create, OptiFine, JEI)...">
+              </label>
+              <button class="v3-select v3-select-mc" type="button">Minecraft: <b>1.21.4</b>
+                <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+              </button>
+              <button class="v3-select v3-select-loader" type="button">Mod Loader: <b>Fabric / Forge</b>
+                <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <div class="v3-pills" id="dm-pills">
+              <button class="seg v3-pill is-active" type="button">All Mods</button>
+              <button class="seg v3-pill" type="button">Trending</button>
+              <button class="seg v3-pill" type="button">Performance</button>
+              <button class="seg v3-pill" type="button">Tech &amp; Automation</button>
+              <button class="seg v3-pill" type="button">Adventure &amp; Biomes</button>
+              <button class="seg v3-pill" type="button">Magic</button>
+              <button class="seg v3-pill" type="button">UI &amp; Tweaks</button>
+              <button class="v3-select v3-select-sort" type="button">Sort: <b>Most Downloaded</b>
+                <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <div class="dm-grid" id="dm-grid">
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d1.jpg" alt=""></span>
+              <h3 class="dc-title">Create Mod</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v0.5.1</span><span class="dc-author">Simibubi</span></p>
+              <p class="dc-line dc-line2">112M Downloads</p>
+              <p class="dc-line dc-line3">Fabric / Forge • 1.21.4</p>
+              <button class="dc-cta is-get" type="button" data-action="mod-cta"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0v6.5M3 4.3L6 7.3l3-3M1.4 10h9.2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>GET</button>
+              <p class="dc-desc">Mechanical engineering, machinery, and automation contraptions.</p>
+            </article>
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d2.jpg" alt=""></span>
+              <h3 class="dc-title">Just Enough Items</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v12.1.0</span><span class="dc-author">mezz</span></p>
+              <p class="dc-line dc-line2">148M Downloads</p>
+              <p class="dc-line dc-line3">Fabric / Forge • 1.21.4</p>
+              <button class="dc-cta is-install" type="button" data-action="mod-cta"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0v6.5M3 4.3L6 7.3l3-3M1.4 10h9.2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>INSTALL</button>
+              <p class="dc-desc">View items, crafting recipes, and block guides.</p>
+            </article>
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d3.jpg" alt=""></span>
+              <h3 class="dc-title">Sodium</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v0.5.8</span><span class="dc-author">CaffeineMC</span></p>
+              <p class="dc-line dc-line2">68M Downloads</p>
+              <p class="dc-line dc-line3">Fabric • 1.21.4</p>
+              <button class="dc-cta is-update" type="button" data-action="mod-cta">UPDATE AVAILABLE (v0.5.9)</button>
+              <p class="dc-desc">Modern rendering engine for major FPS boost.</p>
+            </article>
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d4.jpg" alt=""></span>
+              <h3 class="dc-title">Alex's Mobs</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v1.22.1</span><span class="dc-author">Caracal</span></p>
+              <p class="dc-line dc-line2">42M Downloads</p>
+              <p class="dc-line dc-line3">Forge • 1.21.4</p>
+              <button class="dc-cta is-install" type="button" data-action="mod-cta"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0v6.5M3 4.3L6 7.3l3-3M1.4 10h9.2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>INSTALL</button>
+              <p class="dc-desc">Adds 85+ unique new creatures with custom drops.</p>
+            </article>
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d5.jpg" alt=""></span>
+              <h3 class="dc-title">JourneyMap</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v5.9.18</span><span class="dc-author">techbrew</span></p>
+              <p class="dc-line dc-line2">89M Downloads</p>
+              <p class="dc-line dc-line3">Fabric / Forge • 1.21.4</p>
+              <button class="dc-cta is-installed" type="button" data-action="mod-cta">✓ INSTALLED</button>
+              <p class="dc-desc">Real-time minimap, world map, and waypoint system.</p>
+            </article>
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d6.jpg" alt=""></span>
+              <h3 class="dc-title">Biomes O' Plenty</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v18.0.2</span><span class="dc-author">Glitchfiend</span></p>
+              <p class="dc-line dc-line2">94M Downloads</p>
+              <p class="dc-line dc-line3">Fabric / Forge • 1.21.4</p>
+              <button class="dc-cta is-install" type="button" data-action="mod-cta"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0v6.5M3 4.3L6 7.3l3-3M1.4 10h9.2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>INSTALL</button>
+              <p class="dc-desc">Expands world generation with 80+ diverse biomes.</p>
+            </article>
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d7.jpg" alt=""></span>
+              <h3 class="dc-title">Clumps</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v12.0.0</span><span class="dc-author">Jaredlll08</span></p>
+              <p class="dc-line dc-line2">74M Downloads</p>
+              <p class="dc-line dc-line3">Fabric • 1.21.4</p>
+              <button class="dc-cta is-install" type="button" data-action="mod-cta"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0v6.5M3 4.3L6 7.3l3-3M1.4 10h9.2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>INSTALL</button>
+              <p class="dc-desc">Groups XP orbs together to reduce lag.</p>
+            </article>
+            <article class="dc">
+              <span class="dc-plate"><img class="dc-thumb" src="assets/d8.jpg" alt=""></span>
+              <h3 class="dc-title">Waystones</h3>
+              <p class="dc-line dc-line1"><span class="dc-ver">v14.1.0</span><span class="dc-author">BlayTheNinth</span></p>
+              <p class="dc-line dc-line2">65M Downloads</p>
+              <p class="dc-line dc-line3">Forge • 1.21.4</p>
+              <button class="dc-cta is-install" type="button" data-action="mod-cta"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0v6.5M3 4.3L6 7.3l3-3M1.4 10h9.2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>INSTALL</button>
+              <p class="dc-desc">Craftable teleportation stones to travel between bases.</p>
+            </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================= downloads -->
+        <section class="view v3" data-view="downloads" id="view-downloads" hidden>
+          <header class="v3-head">
+            <div class="v3-head-copy">
+              <h1 class="v3-title">DOWNLOADS &amp; UPDATES</h1>
+              <p class="v3-sub">Manage game versions, assets, and downloads</p>
+            </div>
+            <button class="v3-btn" type="button" data-action="install-new-version">
+              <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
+              Install New Version
+            </button>
+          </header>
+          <div class="v3-body">
+            <div class="v3-row1">
+              <label class="v3-search">
+                <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 10l3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <input id="downloads-search" type="search" placeholder="Search downloads...">
+              </label>
+              <button class="v3-btn v3-btn-right" type="button" data-action="pause-all">
+                <svg width="10" height="12" viewBox="0 0 10 12"><rect x="0" y="0" width="3" height="12" rx="1" fill="currentColor"/><rect x="7" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+                Pause All
+              </button>
+              <button class="v3-btn v3-btn-right" type="button" data-action="clear-finished">
+                <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 3h10M4 3V1.5h4V3M2.5 3l.6 8h5.8l.6-8" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>
+                Clear Finished
+              </button>
+            </div>
+            <div class="v3-pills" id="dl-pills">
+              <button class="seg v3-pill is-active" type="button">All</button>
+              <button class="seg v3-pill" type="button">Downloading (2)</button>
+              <button class="seg v3-pill" type="button">Queued (1)</button>
+              <button class="seg v3-pill" type="button">Completed (12)</button>
+            </div>
+            <div class="dl-big" id="dl-big">
+              <span class="dl-big-thumb"><img src="assets/dl-big.jpg" alt=""><i class="dl-big-badge"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v6.5M2.6 4.2L5.5 7l2.9-2.8M1 9.5h9" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span>
+              <h3 class="dl-big-title">Minecraft Java Edition 1.21.4</h3>
+              <span class="dl-big-pct">68%</span>
+              <span class="dl-big-track"><i style="width:68%"></i></span>
+              <span class="dl-big-meta">42.1 MB/s • 1.2 GB / 1.8 GB</span>
+              <span class="dl-big-eta">14 seconds remaining</span>
+              <button class="dl-big-btn" type="button" data-action="pause-download">
+                <svg width="9" height="11" viewBox="0 0 10 12"><rect x="0" y="0" width="3" height="12" rx="1" fill="currentColor"/><rect x="7" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+                PAUSE
+              </button>
+              <button class="dl-big-btn is-quiet" type="button" data-action="cancel-download">CANCEL</button>
+            </div>
+            <ul class="dl-list" id="dl-list">
+            <li class="dl-row">
+              <img class="dl-ico" src="assets/dl-i-fabric.jpg" alt="">
+              <span class="dl-name">Fabric Loader v0.15.11 (1.21.4)</span>
+              <span class="dl-status is-down"><i class="dl-dot"></i>Downloading... 24%</span>
+              <span class="dl-detail">(12.4 MB / 51.2 MB) - 2.1 MB/s</span>
+              <span class="dl-mini"><i style="width:22%"></i></span><button class="dl-icon-btn" type="button" aria-label="Pause"><svg width="10" height="12" viewBox="0 0 10 12"><rect x="0" y="0" width="3" height="12" rx="1" fill="currentColor"/><rect x="7" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg></button>
+            </li>
+            <li class="dl-row">
+              <img class="dl-ico" src="assets/dl-i-grass.jpg" alt="">
+              <span class="dl-name">Minecraft 1.21.1 Assets &amp; Sounds</span>
+              <span class="dl-status is-queued"><i class="dl-dot"></i>Queued</span>
+              <span class="dl-detail">142 MB - Waiting...</span>
+              
+            </li>
+            <li class="dl-row">
+              <img class="dl-ico" src="assets/dl-i-of.jpg" alt="">
+              <span class="dl-name">OptiFine HD U I1 patch</span>
+              <span class="dl-status is-queued"><i class="dl-dot"></i>Queued</span>
+              <span class="dl-detail">28 MB</span>
+              
+            </li>
+            <li class="dl-row">
+              <img class="dl-ico" src="assets/dl-i-grass.jpg" alt="">
+              <span class="dl-name">Minecraft Release 1.20.6</span>
+              <span class="dl-status is-done"><i class="dl-dot"></i>Completed</span>
+              <span class="dl-detail">1.4 GB • 2 days ago</span>
+              <button class="dl-play" type="button">PLAY</button>
+            </li>
+            <li class="dl-row">
+              <img class="dl-ico" src="assets/dl-i-grass.jpg" alt="">
+              <span class="dl-name">Minecraft Snapshot 24w14a</span>
+              <span class="dl-status is-done"><i class="dl-dot"></i>Completed</span>
+              <span class="dl-detail">1.1 GB • 5 days ago</span>
+              <button class="dl-play" type="button">PLAY</button>
+            </li>
+            <li class="dl-row">
+              <img class="dl-ico" src="assets/dl-i-grass.jpg" alt="">
+              <span class="dl-name">Resource Pack: Faithful 32x</span>
+              <span class="dl-status is-done"><i class="dl-dot"></i>Completed</span>
+              <span class="dl-detail">1.4 GB • 1 week ago</span>
+              <button class="dl-play" type="button">PLAY</button>
+            </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- =============================================================== skins -->
+        <section class="view" data-view="skins" id="view-skins" hidden>
+          <header class="view-head">
+            <p class="view-kicker" data-i18n="v.skins.kicker">CHARACTER</p>
+            <h1 class="view-title" data-i18n="nav.skins">SKINS</h1>
+            <p class="view-sub" data-i18n="v.skins.sub">Your skin, your capes, and the ones you have saved.</p>
+          </header>
+          <div class="split">
+            <div class="panel skin-stage" id="skin-stage" aria-label="Skin preview">
+              <div class="skin-figure" id="skin-figure"></div>
+              <p class="panel-note" data-i18n="v.skins.preview">Preview</p>
+            </div>
+            <div class="skin-side">
+              <div class="panel">
+                <h2 class="panel-title" data-i18n="v.skins.current">Current skin</h2>
+                <p class="panel-line">Steve · Classic</p>
+                <div class="btn-row">
+                  <button class="btn" type="button" data-action="import-skin" data-i18n="v.skins.import">Import skin</button>
+                  <button class="btn btn-quiet" type="button" data-action="open-skin-library" data-i18n="v.skins.library">Skin library</button>
+                </div>
+              </div>
+              <div class="panel">
+                <h2 class="panel-title" data-i18n="v.skins.capes">Capes</h2>
+                <ul class="rows rows-compact">
+                  <li class="row"><span class="row-main"><span class="row-name">Migrator</span></span><span class="row-meta">2019</span></li>
+                  <li class="row"><span class="row-main"><span class="row-name">Vanilla</span></span><span class="row-meta">2021</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ====================================================== server browser -->
+        <section class="view" data-view="servers" id="view-servers" hidden>
+          <header class="view-head">
+            <p class="view-kicker" data-i18n="v.servers.kicker">MULTIPLAYER</p>
+            <h1 class="view-title" data-i18n="v.servers.title">SERVER BROWSER</h1>
+            <p class="view-sub" data-i18n="v.servers.sub">Saved servers and the ones your friends are on.</p>
+          </header>
+          <div class="toolbar">
+            <input class="search" id="servers-search" type="search" data-action="search-servers"
+                   placeholder="Search servers" aria-label="Search servers">
+            <button class="btn" id="add-server" type="button" data-action="add-server" data-i18n="v.servers.add">Add server</button>
+          </div>
+          <ul class="rows" id="server-list">
+            <li class="row" data-server="hypixel">
+              <span class="row-main"><span class="row-name">Hypixel</span><span class="row-sub">mc.hypixel.net</span></span>
+              <span class="row-meta">42,318 / 200,000</span>
+              <span class="ping" data-ping="5" aria-label="5 bars"></span>
+            </li>
+            <li class="row" data-server="survival">
+              <span class="row-main"><span class="row-name">Survival Network</span><span class="row-sub">play.survival.net</span></span>
+              <span class="row-meta">1,240 / 5,000</span>
+              <span class="ping" data-ping="4" aria-label="4 bars"></span>
+            </li>
+            <li class="row" data-server="skyblock">
+              <span class="row-main"><span class="row-name">Skyblock</span><span class="row-sub">sky.example.net</span></span>
+              <span class="row-meta">318 / 1,000</span>
+              <span class="ping" data-ping="3" aria-label="3 bars"></span>
+            </li>
+            <li class="row" data-server="creative">
+              <span class="row-main"><span class="row-name">Creative Hub</span><span class="row-sub">creative.example.net</span></span>
+              <span class="row-meta">Offline</span>
+              <span class="ping" data-ping="0" aria-label="offline"></span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ settings -->
+        <section class="view" data-view="settings" id="view-settings" hidden>
+          <header class="view-head">
+            <p class="view-kicker" data-i18n="v.settings.kicker">LAUNCHER</p>
+            <h1 class="view-title" data-i18n="nav.settings">SETTINGS</h1>
+            <p class="view-sub" data-i18n="v.settings.sub">Language, memory, Java and updates.</p>
+          </header>
+          <div class="split">
+            <nav class="settings-nav" id="settings-nav" aria-label="Settings sections">
+              <button class="settings-tab is-active" type="button" data-settings="general" data-i18n="v.settings.general">General</button>
+              <button class="settings-tab" type="button" data-settings="graphics" data-i18n="v.settings.graphics">Graphics</button>
+              <button class="settings-tab" type="button" data-settings="java" data-i18n="v.settings.java">Java</button>
+              <button class="settings-tab" type="button" data-settings="updates" data-i18n="v.settings.updates">Updates</button>
+              <button class="settings-tab" type="button" data-settings="about" data-i18n="v.settings.about">About</button>
+            </nav>
+            <div class="settings-body" id="settings-body">
+              <div class="setting" data-group="general">
+                <div class="setting-copy"><h3 data-i18n="v.settings.language">Language</h3><p data-i18n="v.settings.language.note">Applies to the launcher and the game.</p></div>
+                <select class="select" id="settings-language" data-action="set-language">
+                  <option value="en">English</option>
+                  <option value="ar">العربية</option>
+                </select>
+              </div>
+              <div class="setting" data-group="general">
+                <div class="setting-copy"><h3 data-i18n="v.settings.memory">Memory</h3><p data-i18n="v.settings.memory.note">Allocated to the game.</p></div>
+                <select class="select" id="settings-memory" data-action="set-memory">
+                  <option>2 GB</option><option selected>4 GB</option><option>6 GB</option><option>8 GB</option>
+                </select>
+              </div>
+              <div class="setting" data-group="general">
+                <div class="setting-copy"><h3>HUD overlay</h3><p>FPS counter, keystrokes and minimap over the launcher.</p></div>
+                <button class="toggle" type="button" data-action="toggle-hud" id="hud-toggle" aria-pressed="true"><span></span></button>
+              </div>
+              <div class="setting" data-group="graphics">
+                <div class="setting-copy"><h3 data-i18n="v.settings.fullscreen">Start fullscreen</h3><p data-i18n="v.settings.fullscreen.note">The game opens on the whole screen.</p></div>
+                <button class="toggle" type="button" data-action="toggle-setting" aria-pressed="false"><span></span></button>
+              </div>
+              <div class="setting" data-group="java">
+                <div class="setting-copy"><h3 data-i18n="v.settings.javaruntime">Java runtime</h3><p id="java-path">Auto · Java 21</p></div>
+                <button class="btn btn-quiet" type="button" data-action="pick-java" data-i18n="v.settings.browse">Browse</button>
+              </div>
+              <div class="setting" data-group="updates">
+                <div class="setting-copy"><h3 data-i18n="v.settings.updates">Check for updates</h3><p data-i18n="v.settings.updates.note">On start, and every hour.</p></div>
+                <select class="select" id="settings-updates" data-action="set-updates">
+                  <option selected data-i18n="v.settings.auto">Automatically</option>
+                  <option data-i18n="v.settings.ask">Ask me first</option>
+                  <option data-i18n="v.settings.never">Never</option>
+                </select>
+              </div>
+              <div class="setting" data-group="about">
+                <div class="setting-copy"><h3 data-i18n="v.settings.version">Version</h3><p>2.2.3 · web</p></div>
+                <button class="btn btn-quiet" type="button" data-action="open-folder" data-i18n="v.settings.folder">Open folder</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="bottombar" id="bottombar">
+      
+
+      <div class="version-picker" id="version-picker">
+        <label class="version-label" for="version-select" data-i18n="versions.label">VERSIONS</label>
+        <div class="select-wrap">
+          <select id="version-select" class="select" data-action="select-version">
+            <option value="1.21.4" selected>Release 1.21.4</option>
+            <option value="1.21.3">Release 1.21.3</option>
+            <option value="1.20.6">Release 1.20.6</option>
+            <option value="latest-snapshot">Snapshot 24w44a</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="play" id="play-button" type="button" data-action="play" aria-label="Play"></button>
+
+      <div class="status-pill" id="status-pill" data-state="ready">
+        <span class="status-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" stroke="#8f8f9a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></span>
+        <span class="status-text" id="status-text" data-i18n="status.ready">Ready to play</span>
+        <span class="status-track" aria-hidden="true"><i class="status-fill"></i></span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+  <!-- account dialog: new UI, sits over the launcher, hidden until the chip is clicked -->
+  <div class="dialog-backdrop" id="account-dialog" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <h2 class="dialog-title" id="account-title" data-i18n="account.title">Sign in</h2>
+      <p class="dialog-note" data-i18n="account.note">An offline account works here right away. Microsoft sign-in needs the desktop shell, which holds the client id and the token exchange.</p>
+      <label class="dialog-label" for="offline-name" data-i18n="account.name">Offline name</label>
+      <input class="search" id="offline-name" maxlength="16" placeholder="Steve" autocomplete="off">
+      <p class="dialog-error" id="offline-error" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn btn-quiet" id="account-cancel" type="button" data-i18n="account.cancel">Cancel</button>
+        <button class="btn btn-quiet" id="ms-signin" type="button" data-i18n="account.ms">Sign in with Microsoft</button>
+        <button class="btn" id="offline-signin" type="button" data-i18n="account.offline">Use offline account</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+
+  <!-- ================================================================ HUD overlay -->
+  <div class="hud-standalone" id="hud-standalone" aria-hidden="true"></div>
+  <div class="hud-layer" id="hud-layer" aria-hidden="true">
+    <div class="hud-fps">FPS: 133</div>
+    <img class="hud-minimap" src="assets/minimap.png" alt="">
+    <div class="hud-keys">
+      <div class="hud-row"><span class="hud-key">W</span></div>
+      <div class="hud-row"><span class="hud-key">A</span><span class="hud-key">S</span><span class="hud-key">D</span></div>
+      <div class="hud-row"><span class="hud-mouse is-lmb">LMB</span><span class="hud-mouse">RMB</span></div>
+      <div class="hud-row"><span class="hud-space"></span></div>
+    </div>
+  </div>
+
+  <!-- ============================================================ game screens -->
+  <div class="game-shell" id="game-shell" aria-hidden="true">
+    <div class="game-bg" id="game-bg"></div>
+
+    <!-- ---------------------------------------------------------- pause menu -->
+    <section class="pause" id="pause-menu">
+      <div class="pause-panel">
+        <div class="apex-brand">
+          <span class="apex-mark" aria-hidden="true"></span>
+          <span class="apex-name">APEX <b>CLIENT</b></span>
+        </div>
+        <p class="apex-ver">v2.4.0</p>
+        <button class="pg-btn" type="button" data-action="resume">BACK TO GAME</button>
+        <button class="pg-btn is-green" type="button" data-action="open-apex-settings">
+          <svg class="gear" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>APEX CLIENT SETTINGS
+        </button>
+        <div class="pg-row">
+          <button class="pg-btn" type="button" data-action="noop">ADVANCEMENTS</button>
+          <button class="pg-btn" type="button" data-action="noop">STATISTICS</button>
+        </div>
+        <button class="pg-btn" type="button" data-action="noop">OPTIONS...</button>
+        <button class="pg-btn" type="button" data-action="noop">OPEN TO LAN</button>
+        <button class="pg-btn is-red" type="button" data-action="noop">DISCONNECT / QUIT TO TITLE</button>
+        <p class="pause-foot">Apex Client v2.4.0 &nbsp;|&nbsp; Connected to Survival Server</p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------ apex settings -->
+    <section class="apex-settings" id="apex-settings">
+      <header class="ax-head">
+        <span class="apex-mark small" aria-hidden="true"></span>
+        <h1>APEX CLIENT SETTINGS</h1>
+      </header>
+      <nav class="ax-tabs" id="ax-tabs">
+        <button class="ax-tab" type="button" data-ax-tab="mods">MODS</button>
+        <button class="ax-tab is-active" type="button" data-ax-tab="hud">HUD OVERLAYS</button>
+      </nav>
+
+      <div class="ax-body" id="ax-body-mods" hidden>
+        <div class="ax-toolbar">
+          <input class="ax-search" id="ax-mod-search" type="search" placeholder="Search mods...">
+          <div class="ax-filters" id="ax-mod-filters">
+            <button class="ax-filter is-active" type="button" data-filter="all">All</button>
+            <button class="ax-filter" type="button" data-filter="on">Enabled</button>
+            <button class="ax-filter" type="button" data-filter="off">Disabled</button>
+          </div>
+          <span class="ax-count" id="ax-mod-count">24 mods</span>
+        </div>
+        <ul class="ax-modlist" id="ax-modlist"></ul>
+      </div>
+
+      <div class="ax-body ax-hud" id="ax-body-hud">
+        <div class="ax-hud-left" id="ax-hud-tiles">
+          <button class="ax-tile" type="button" data-el="keys">
+            <span class="ax-tile-name">Keystrokes (WASD)</span>
+            <span class="ax-tile-art ax-art-keys"><i>W</i><i>A</i><i>S</i><i>D</i></span>
+          </button>
+          <button class="ax-tile" type="button" data-el="fps">
+            <span class="ax-tile-name">FPS &amp; Ping Counter</span>
+            <span class="ax-tile-art ax-art-fps">FPS: 133</span>
+          </button>
+          <button class="ax-tile" type="button" data-el="minimap">
+            <span class="ax-tile-name">Minimap &amp; Radar</span>
+            <span class="ax-tile-art ax-art-map"></span>
+          </button>
+        </div>
+        <div class="ax-preview" id="ax-preview" aria-label="HUD preview">
+          <div class="ax-preview-stage" id="ax-preview-stage">
+            <div class="pv-el pv-fps" data-el="fps">FPS: 133</div>
+            <div class="pv-el pv-keys" data-el="keys">
+              <div class="pv-row"><span class="pv-key">W</span></div>
+              <div class="pv-row"><span class="pv-key">A</span><span class="pv-key">S</span><span class="pv-key">D</span></div>
+              <div class="pv-row"><span class="pv-mouse">LMB</span><span class="pv-mouse">RMB</span></div>
+              <div class="pv-row"><span class="pv-space"></span></div>
+            </div>
+            <img class="pv-el pv-minimap" data-el="minimap" src="assets/minimap.png" alt="">
+          </div>
+        </div>
+        <div class="ax-hud-right" id="ax-hud-rows"></div>
+      </div>
+
+      <footer class="ax-foot">
+        <button class="ax-btn" type="button" data-action="hud-reset">Reset to Default</button>
+        <button class="ax-btn is-green" type="button" data-action="hud-save">SAVE &amp; APPLY</button>
+        <button class="ax-btn" type="button" data-action="back-to-menu">BACK TO MENU</button>
+      </footer>
+    </section>
+  </div>
+</body>
+</html>
