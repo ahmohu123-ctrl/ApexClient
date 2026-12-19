@@ -482,3 +482,122 @@
 
   if (window.ApexEngine) window.ApexEngine.boot();
 })();
+
+/* ============================================================ desktop bridge
+   In the Electron app window.apexDesktop exists; in a plain browser it does not,
+   and everything below is skipped so the web build keeps its static screens. */
+(function () {
+  if (!window.apexDesktop) return;
+
+  var files = new Map();      // label -> {state, percent, bytes}
+  var listEl = document.getElementById("dl-list");
+  var bigPct = document.querySelector(".dl-big-pct");
+  var bigFill = document.querySelector(".dl-big-track i");
+  var bigMeta = document.querySelector(".dl-big-meta");
+  var bigEta = document.querySelector(".dl-big-eta");
+  var bigTitle = document.querySelector(".dl-big-title");
+  var statusText = document.getElementById("status-text");
+  var playBtn = document.getElementById("play-button");
+  var versionSelect = document.getElementById("version-select");
+  var running = false;
+
+  function fmtBytes(b) {
+    if (!b) return "0 MB";
+    if (b > 1073741824) return (b / 1073741824).toFixed(1) + " GB";
+    return Math.round(b / 1048576) + " MB";
+  }
+  function fmtEta(s) {
+    if (!s || !isFinite(s)) return "";
+    if (s > 3600) return Math.round(s / 3600) + " hours remaining";
+    if (s > 60) return Math.round(s / 60) + " minutes remaining";
+    return Math.round(s) + " seconds remaining";
+  }
+
+  var ICON = "assets/dl-i-grass.jpg";
+  function rowHtml(f) {
+    var done = f.state === "done";
+    var ico = done
+      ? '<svg class="dl-st-ico" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6.3" fill="#3fae4a"/><path d="M4.1 7.2l2 2 3.7-4.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg class="dl-st-ico" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.9" stroke="#8a8a96" stroke-width="1.5" fill="none" opacity=".45"/><path d="M7 1.1a5.9 5.9 0 0 1 5.9 5.9" stroke="#d5d5de" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>';
+    var status = done ? "Completed" : "Downloading... " + Math.round(f.percent || 0) + "%";
+    var detail = done ? "done" : (f.speed ? Math.round(f.speed / 1024) + " KB/s" : "");
+    return '<li class="dl-row"><img class="dl-ico" src="' + ICON + '" alt="">' +
+      '<span class="dl-name">' + f.label + '</span>' +
+      '<span class="dl-status ' + (done ? "is-done" : "is-down") + '">' + ico + status + '</span>' +
+      '<span class="dl-detail">' + detail + '</span>' +
+      (done ? '<button class="dl-play" type="button">PLAY</button>' : '') + '</li>';
+  }
+
+  function renderList() {
+    if (!listEl) return;
+    var arr = Array.from(files.values()).slice(-14).reverse();
+    listEl.innerHTML = arr.map(rowHtml).join("");
+  }
+
+  function setStatus(text, state) {
+    if (statusText) statusText.textContent = text;
+    var pill = document.getElementById("status-pill");
+    if (pill && state) pill.setAttribute("data-state", state);
+  }
+
+  window.apexDesktop.onProgress(function (p) {
+    if (p.phase === "download") {
+      if (p.label && p.label !== "starting" && p.label !== "done") {
+        var f = files.get(p.label) || { label: p.label };
+        f.state = "downloading";
+        f.percent = p.percent;
+        f.speed = p.speed;
+        files.set(p.label, f);
+        renderList();
+      }
+      if (p.label === "done") {
+        files.forEach(function (f) { f.state = "done"; });
+        renderList();
+      }
+      if (bigFill) bigFill.style.width = Math.min(100, p.percent || 0) + "%";
+      if (bigPct) bigPct.textContent = Math.round(p.percent || 0) + "%";
+      if (bigTitle) bigTitle.textContent = "Minecraft " + (versionSelect ? versionSelect.value : "");
+      if (bigMeta) bigMeta.textContent = (p.speed ? Math.round(p.speed / 1048576 * 10) / 10 + " MB/s • " : "") + fmtBytes(p.done) + " / " + fmtBytes(p.total);
+      if (bigEta) bigEta.textContent = fmtEta(p.eta);
+      setStatus("Downloading " + (p.files || 0) + " files (" + Math.round((p.speed || 0) / 1048576 * 10) / 10 + " MB/s) • " + Math.round(p.percent || 0) + "%", "downloading");
+    } else if (p.phase === "java") {
+      setStatus("Preparing Java 21...", "downloading");
+    } else if (p.phase === "launching") {
+      setStatus("Running Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
+    } else if (p.phase === "exited") {
+      running = false;
+      setStatus("Ready to play", "ready");
+    } else if (p.phase === "error") {
+      running = false;
+      setStatus("Launch failed: " + p.label, "error");
+    }
+  });
+
+  window.apexDesktop.versionsList().then(function (data) {
+    if (!versionSelect || !data || !data.versions) return;
+    var releases = data.versions.filter(function (v) { return v.type === "release"; }).slice(0, 25);
+    versionSelect.innerHTML = releases.map(function (v) {
+      return '<option value="' + v.id + '"' + (v.id === data.latest.release ? " selected" : "") + ">Release " + v.id + "</option>";
+    }).join("");
+  }).catch(function () {});
+
+  if (playBtn) {
+    playBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (running) return;
+      var name = "Player";
+      try {
+        var raw = localStorage.getItem("apex.launcher.v1");
+        if (raw) { var st = JSON.parse(raw); if (st && st.account && st.account.name) name = st.account.name; }
+      } catch (err) {}
+      running = true;
+      setStatus("Starting...", "running");
+      window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: 2048 })
+        .then(function (res) {
+          if (!res.ok) { running = false; setStatus("Launch failed: " + res.error, "error"); }
+        })
+        .catch(function (err) { running = false; setStatus("Launch failed: " + err.message, "error"); });
+    }, true);
+  }
+})();
