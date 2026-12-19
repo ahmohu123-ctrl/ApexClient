@@ -501,6 +501,71 @@ app.whenReady().then(async () => {
   handle('mods:toggle', async (_e, opts) => {
     try { return { ok: true, ...(await mods.toggle(opts.gameVersion, opts.file, opts.profileId)) }; } catch (err) { return { ok: false, error: err.message }; }
   });
+
+  // ---- performance mods, optimize, update all, export / import ----------
+  handle('perf:status', async (_e, opts) => {
+    try { return { ok: true, ...(await mods.perfStatus(opts || {})) }; } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('perf:install', async (_e, opts) => {
+    try {
+      const out = await mods.installPerf(opts || {});
+      logLine('INFO ', 'perf mods: installed ' + out.installed.length + ', skipped ' + out.skipped.length + ', failed ' + out.failed.length +
+        ' -> ' + out.status.installedRequired + '/' + out.status.requiredTotal + ' (profile ' + ((opts || {}).profileId || 'none') + ')');
+      return { ok: true, ...out };
+    } catch (err) {
+      logLine('ERROR', 'perf install failed: ' + err.message);
+      return { ok: false, error: err.message };
+    }
+  });
+  handle('profile:optimize', async (_e, opts) => {
+    try {
+      const out = await mods.optimizeOptions((opts || {}).profileId);
+      return { ok: true, ...out };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('mods:check-updates', async (_e, opts) => {
+    try { return { ok: true, ...(await mods.checkUpdates(opts || {})) }; } catch (err) { return { ok: false, error: err.message, updates: [] }; }
+  });
+  handle('mods:apply-updates', async (_e, opts) => {
+    try { return { ok: true, ...(await mods.applyUpdates(opts || {})) }; } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('profile:export', async (_e, opts) => {
+    const p = (opts || {}).profile || {};
+    const suggested = (p.name || 'apex-profile').replace(/[^a-z0-9._-]+/gi, '-') + '.apexprofile.zip';
+    const picked = await dialog.showSaveDialog(win, {
+      title: 'Export profile',
+      defaultPath: path.join(app.getPath('downloads'), suggested),
+      filters: [{ name: 'Apex profile', extensions: ['zip'] }]
+    });
+    if (picked.canceled || !picked.filePath) return { ok: true, canceled: true };
+    try {
+      const out = await mods.exportProfile(p.id, p, picked.filePath);
+      return { ok: true, ...out };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('profile:import', async () => {
+    const picked = await dialog.showOpenDialog(win, {
+      title: 'Import profile',
+      properties: ['openFile'],
+      filters: [{ name: 'Apex profile', extensions: ['zip'] }]
+    });
+    if (picked.canceled || !picked.filePaths.length) return { ok: true, canceled: true };
+    try {
+      const newId = 'imported-' + Date.now().toString(36);
+      const out = await mods.importProfile(picked.filePaths[0], newId);
+      const meta = (out.meta && out.meta.profile) || {};
+      return {
+        ok: true,
+        profile: {
+          id: newId,
+          name: (meta.name ? meta.name + ' (imported)' : 'Imported profile'),
+          version: meta.version || '',
+          loader: meta.loader || 'fabric',
+          createdAt: Date.now()
+        }
+      };
+    } catch (err) { return { ok: false, error: err.message }; }
+  });
   handle('apex:info', () => ({ gameDir: launcher.paths.base, platform: process.platform, versions: process.versions }));
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url: target }) => {

@@ -667,7 +667,11 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
 .sidebar .account-name { font: 600 13px/1 var(--ui-font); }
 .sidebar .account-state { font: 400 11px/1 var(--ui-font); color: #9a9aa6; }
 .sidebar .account-chevron { margin-left: auto; width: 8px; height: 8px; border-right: 1.5px solid #9a9aa6; border-bottom: 1.5px solid #9a9aa6; transform: rotate(45deg); }
-.sidebar .lang-toggle { position: absolute; left: 14px; bottom: 74px; height: 18px; padding: 0 6px; font-size: 9px; opacity: .45; }
+.sidebar .lang-toggle { position: absolute; left: 13px; bottom: 72px; width: 177px; height: 30px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: #22222c; border: 1px solid #34344a; border-radius: 9px;
+  color: #d7d7e0; font: 600 12px/1 var(--ui-font); cursor: pointer; opacity: 1; }
+.sidebar .lang-toggle:hover { color: #fff; border-color: #4a4a56; background: #2a2a36; }
 
 /* ---------------------------------------------------------------- stage */
 .stage { position: absolute; left: 205px; top: 31px; right: 0; bottom: 0; }
@@ -1318,3 +1322,46 @@ html, body { overflow-x: hidden; max-width: 100%; }
   display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px 1px;
   font: 600 9.5px/1 var(--ui-font); letter-spacing: 1px; color: #8fd79a; text-transform: uppercase;
 }
+
+/* ------------------------------------------------- profile tools (perf/optimize/export) */
+.v3-tools { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; margin: 0 0 12px;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 2px; }
+.v3-tools > * { flex: 0 0 auto; }
+.v3-tools .v3-btn { margin-left: 0; }
+.perf-line {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 11px;
+  background: #1b1b23; border: 1px solid #2b2b36; border-radius: 8px;
+  font: 500 12.5px/1 var(--ui-font); color: #cfcfd8;
+}
+.perf-count { color: #7ee787; font-weight: 700; }
+.perf-line[data-state="partial"] .perf-count { color: #f0b429; }
+.perf-line[data-state="none"] .perf-count { color: #ff7b72; }
+.perf-names { color: #8f8f9c; font-weight: 400; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- RTL (Arabic) */
+html[dir="rtl"] .sidebar { left: auto; right: 0; border-radius: 0 12px 12px 0; box-shadow: inset 1px 0 0 rgba(255,255,255,.045); }
+html[dir="rtl"] .stage { left: 0; right: 205px; }
+html[dir="rtl"] .nav-item { left: auto; right: 14px; padding: 0 19px 0 0; text-align: right; }
+html[dir="rtl"] .sidebar .account { left: auto; right: 13px; text-align: right; }
+html[dir="rtl"] .sidebar .lang-toggle { left: auto; right: 14px; }
+html[dir="rtl"] .account-chevron { margin-left: 0; margin-right: auto; transform: rotate(-45deg); }
+html[dir="rtl"] .v3-head { padding: 32px 16px 0 19px; }
+html[dir="rtl"] .v3-btn { margin-left: 0; margin-right: 12px; }
+html[dir="rtl"] .v3-head > .v3-btn:first-of-type { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .v3-row1 .v3-select:first-of-type { margin-left: 0; margin-right: auto; }
+
+/* RTL: the bottom bar is mirrored too, and its buttons keep their own order */
+html[dir="rtl"] .bottombar { left: 0; right: 205px; }
+html[dir="rtl"] .bottombar .version-picker { left: auto; right: 17px; }
+html[dir="rtl"] .bottombar .play { left: auto; right: 369px; }
+html[dir="rtl"] .bottombar .status-pill { left: auto; right: 763px; }
+
+/* the toolbar keeps every button on one row: the mod-name list gives way first */
+@media (max-width: 1340px) { .perf-names { display: none; } }
+.v3-tools::-webkit-scrollbar { height: 0; }
+html[dir="rtl"] .bottombar .play { left: 0; right: 0; margin: 0 auto; }
+
+/* the bottom bar floats over the stage: every scrolling view keeps its last row
+   clear of it so the final button is always clickable */
+.view { padding-bottom: 90px; }
+.v3.view { padding-bottom: 0; }

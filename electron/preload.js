@@ -67,6 +67,13 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     projects: () => ipcRenderer.invoke('mods:projects'),
     toggle: (opts) => ipcRenderer.invoke('mods:toggle', opts),
     importJars: (opts) => ipcRenderer.invoke('mods:import', opts),
-    installBundled: (opts) => ipcRenderer.invoke('mods:install-bundled', opts)
+    installBundled: (opts) => ipcRenderer.invoke('mods:install-bundled', opts),
+    perfStatus: (opts) => ipcRenderer.invoke('perf:status', opts),
+    perfInstall: (opts) => ipcRenderer.invoke('perf:install', opts),
+    optimize: (opts) => ipcRenderer.invoke('profile:optimize', opts),
+    checkUpdates: (opts) => ipcRenderer.invoke('mods:check-updates', opts),
+    applyUpdates: (opts) => ipcRenderer.invoke('mods:apply-updates', opts),
+    exportProfile: (opts) => ipcRenderer.invoke('profile:export', opts),
+    importProfile: () => ipcRenderer.invoke('profile:import')
   }
 });

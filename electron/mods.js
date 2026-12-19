@@ -8,6 +8,7 @@ const path = require('path');
 const https = require('https');
 const yauzl = require('yauzl');
 const crypto = require('crypto');
+const { buildZip } = require('./zip');
 
 const API = 'https://api.modrinth.com/v2';
 const UA = 'ApexClient/1.1.0 (github.com/ahmohu123-ctrl/ApexClient)';
@@ -385,6 +386,261 @@ class Mods {
     await fsp.rm(path.join(dir, file), { force: true });
     return { removed: file };
   }
+
+  // ---------------------------------------------- performance mod set
+  // The four that carry most of the frame-rate win on Fabric, plus three
+  // optional ones. Every file comes from Modrinth for this exact profile
+  // version; when no build exists for it the entry says so instead of
+  // pretending, and a failed download never blocks the game.
+  perfManifestPath(profileId) {
+    return path.join(this.modsDir('', profileId), '.apex-perf.json');
+  }
+
+  readPerfManifest(profileId) {
+    try { return JSON.parse(fs.readFileSync(this.perfManifestPath(profileId), 'utf8')); } catch (e) { return {}; }
+  }
+
+  writePerfManifest(profileId, data) {
+    try {
+      const p = this.perfManifestPath(profileId);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, JSON.stringify(data, null, 2));
+    } catch (e) { this.onLog('PERF manifest write failed: ' + (e && e.message ? e.message : e)); }
+  }
+
+  async perfStatus({ profileId } = {}) {
+    const dir = this.modsDir('', profileId);
+    const man = this.readPerfManifest(profileId);
+    const items = PERF_PROJECTS.map((p) => {
+      const rec = man[p.slug] || {};
+      const installed = !!(rec.file && fs.existsSync(path.join(dir, rec.file)));
+      return {
+        slug: p.slug, name: p.name, required: p.required, installed,
+        file: installed ? rec.file : null, version: installed ? rec.version : null
+      };
+    });
+    const required = items.filter((i) => i.required);
+    return {
+      items,
+      dir,
+      installedRequired: required.filter((i) => i.installed).length,
+      requiredTotal: required.length,
+      installedOptional: items.filter((i) => !i.required && i.installed).length,
+      optionalTotal: items.filter((i) => !i.required).length
+    };
+  }
+
+  // An exact build for the profile version wins. A build for the same minor
+  // line (26.4 for 26.4.1) is the fallback, and it is labelled as such in the
+  // log so a mismatch is never silent.
+  async pickPerfVersion(slug, loader, gameVersion) {
+    let list = [];
+    try { list = await this.versions(slug, { loader, gameVersion }); } catch (e) { list = []; }
+    list = (list || []).filter((v) => (v.game_versions || []).indexOf(gameVersion) !== -1);
+    if (list.length) return { version: list[0], match: 'exact' };
+    const minor = String(gameVersion).replace(/\.\d+$/, '');
+    try { list = await this.versions(slug, { loader }); } catch (e) { list = []; }
+    const same = (list || []).filter((v) => (v.game_versions || []).some((g) => g === minor || String(g).indexOf(minor + '.') === 0));
+    return same.length ? { version: same[0], match: 'minor-line' } : null;
+  }
+
+  async installPerf({ gameVersion, loader = 'fabric', profileId, includeOptional = false } = {}) {
+    const dir = this.modsDir('', profileId);
+    await fsp.mkdir(dir, { recursive: true });
+    const man = this.readPerfManifest(profileId);
+    const out = { installed: [], skipped: [], failed: [] };
+    for (const p of PERF_PROJECTS) {
+      if (!p.required && !includeOptional) continue;
+      const rec = man[p.slug] || {};
+      if (rec.file && fs.existsSync(path.join(dir, rec.file))) {
+        out.skipped.push({ slug: p.slug, file: rec.file });
+        this.onLog('PERF slug=' + p.slug + ' result=skipped file=' + rec.file);
+        continue;
+      }
+      try {
+        const picked = await this.pickPerfVersion(p.slug, loader, gameVersion);
+        if (!picked) {
+          out.failed.push({ slug: p.slug, reason: 'no ' + loader + ' build for ' + gameVersion });
+          this.onLog('PERF slug=' + p.slug + ' result=no-build for=' + gameVersion + ' loader=' + loader);
+          continue;
+        }
+        const v = picked.version;
+        const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
+        if (!file) throw new Error('that version has no file');
+        const dest = path.join(dir, file.filename);
+        if (!fs.existsSync(dest)) await download(file.url, dest, null);
+        if (rec.file && rec.file !== file.filename) {
+          try { fs.rmSync(path.join(dir, rec.file), { force: true }); } catch (e) {}
+        }
+        man[p.slug] = { file: file.filename, version: v.version_number, match: picked.match };
+        this.writePerfManifest(profileId, man);
+        out.installed.push({ slug: p.slug, file: file.filename, version: v.version_number, match: picked.match });
+        this.onLog('PERF slug=' + p.slug + ' result=installed file=' + file.filename + ' version=' + v.version_number + ' match=' + picked.match);
+      } catch (e) {
+        out.failed.push({ slug: p.slug, reason: e && e.message ? e.message : String(e) });
+        this.onLog('PERF slug=' + p.slug + ' result=error:' + (e && e.message ? e.message : e));
+      }
+    }
+    const status = await this.perfStatus({ profileId });
+    return Object.assign({ status }, out);
+  }
+
+  // ------------------------------------------------------------- optimize
+  // Writes the frame-rate settings into the profile's own options.txt and
+  // keeps the previous file, so one click is always undoable.
+  profileDir(profileId) {
+    return path.join(this.baseDir, 'game', 'profiles', String(profileId));
+  }
+
+  async optimizeOptions(profileId) {
+    const dir = this.profileDir(profileId);
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'options.txt');
+    const wanted = {
+      graphicsMode: 'fast',
+      renderDistance: '8',
+      simulationDistance: '8',
+      particles: 'minimal',
+      enableVsync: 'false',
+      maxFps: '260',
+      ao: 'false',
+      entityShadows: 'false',
+      biomeBlendRadius: '1',
+      mipmapLevels: '4',
+      cloudStatus: '0',
+      entityDistanceScaling: '0.5'
+    };
+    let backup = null;
+    const lines = [];
+    if (fs.existsSync(file)) {
+      const before = fs.readFileSync(file, 'utf8');
+      backup = file + '.apex-backup-' + new Date().toISOString().replace(/[:.]/g, '-');
+      fs.writeFileSync(backup, before);
+      const seen = {};
+      for (const raw of before.split(/\r?\n/)) {
+        if (!raw.trim()) continue;
+        const i = raw.indexOf(':');
+        const key = i === -1 ? raw : raw.slice(0, i);
+        if (Object.prototype.hasOwnProperty.call(wanted, key)) {
+          if (!seen[key]) { lines.push(key + ':' + wanted[key]); seen[key] = 1; }
+          continue;
+        }
+        lines.push(raw);
+      }
+      Object.keys(wanted).forEach((k) => { if (!seen[k]) lines.push(k + ':' + wanted[k]); });
+    } else {
+      Object.keys(wanted).forEach((k) => lines.push(k + ':' + wanted[k]));
+    }
+    fs.writeFileSync(file, lines.join('\n') + '\n');
+    this.onLog('OPTIMIZE options=' + file + ' keys=' + Object.keys(wanted).length + ' backup=' + (backup || 'none (file was new)'));
+    return { file, backup, keys: Object.keys(wanted) };
+  }
+
+  // --------------------------------------------------------- update all mods
+  // Every installed jar is identified by its own sha1 through Modrinth, so the
+  // match is the real project, not a guessed name.
+  async checkUpdates({ gameVersion, loader = 'fabric', profileId } = {}) {
+    const dir = this.modsDir('', profileId);
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { return { updates: [], checked: 0, dir }; }
+    const jars = names.filter((n) => /\.jar$/i.test(n));
+    const updates = [];
+    let checked = 0;
+    for (const jar of jars) {
+      const full = path.join(dir, jar);
+      try {
+        const sha1 = crypto.createHash('sha1').update(fs.readFileSync(full)).digest('hex');
+        checked += 1;
+        let v = null;
+        try { v = await getJson(API + '/version_file/' + sha1 + '?algorithm=sha1'); } catch (e) { continue; }
+        if (!v || !v.project_id) continue;
+        const list = await this.versions(v.project_id, { loader, gameVersion });
+        const latest = (list || [])[0];
+        if (!latest || latest.id === v.id) continue;
+        const file = (latest.files || []).find((f) => f.primary) || (latest.files || [])[0];
+        if (!file || file.filename === jar) continue;
+        updates.push({
+          file: jar, project: v.project_id, from: v.version_number, to: latest.version_number,
+          target: file.filename, url: file.url, name: v.name || jar
+        });
+      } catch (e) { /* one unreadable jar must not stop the scan */ }
+    }
+    this.onLog('UPDATES checked=' + checked + ' newer=' + updates.length + ' profile=' + (profileId || 'none'));
+    return { updates, checked, dir };
+  }
+
+  async applyUpdates({ profileId, updates } = {}) {
+    const dir = this.modsDir('', profileId);
+    const done = [];
+    const failed = [];
+    for (const u of updates || []) {
+      if (!u || !u.url || !u.target) continue;
+      try {
+        await download(u.url, path.join(dir, u.target), null);
+        if (u.target !== u.file) { try { fs.rmSync(path.join(dir, u.file), { force: true }); } catch (e) {} }
+        done.push(u);
+        this.onLog('UPDATED ' + u.file + ' -> ' + u.target);
+      } catch (e) {
+        failed.push({ file: u.file, reason: e && e.message ? e.message : String(e) });
+        this.onLog('UPDATE failed ' + u.file + ': ' + (e && e.message ? e.message : e));
+      }
+    }
+    return { done, failed };
+  }
+
+  // ------------------------------------------------------ export / import
+  async exportProfile(profileId, profile, destPath) {
+    const dir = this.profileDir(profileId);
+    const files = [];
+    const walk = (rel) => {
+      const full = path.join(dir, rel);
+      let entries = [];
+      try { entries = fs.readdirSync(full, { withFileTypes: true }); } catch (e) { return; }
+      for (const ent of entries) {
+        const childRel = rel ? rel + '/' + ent.name : ent.name;
+        if (ent.isDirectory()) {
+          if (ent.name === 'logs' || ent.name === 'saves' || ent.name === 'screenshots' || ent.name === 'crash-reports') continue;
+          walk(childRel);
+        } else {
+          const abs = path.join(dir, childRel);
+          try {
+            const st = fs.statSync(abs);
+            if (st.size > 64 * 1024 * 1024) continue;
+            files.push({ name: childRel, data: fs.readFileSync(abs) });
+          } catch (e) { /* a locked file is skipped, not fatal */ }
+        }
+      }
+    };
+    walk('');
+    const meta = { apexProfile: 1, profile: profile || { id: profileId }, exportedAt: new Date().toISOString(), files: files.length };
+    files.push({ name: 'apex-profile.json', data: Buffer.from(JSON.stringify(meta, null, 2)) });
+    const zip = buildZip(files);
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    fs.writeFileSync(destPath, zip);
+    this.onLog('EXPORT profile=' + profileId + ' files=' + files.length + ' bytes=' + zip.length + ' to=' + destPath);
+    return { path: destPath, files: files.length, bytes: zip.length };
+  }
+
+  async importProfile(zipPath, newId) {
+    const dir = this.profileDir(newId);
+    fs.mkdirSync(dir, { recursive: true });
+    const AdmZipLike = require('extract-zip');
+    await AdmZipLike(zipPath, { dir: dir });
+    let meta = null;
+    try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'apex-profile.json'), 'utf8')); } catch (e) { meta = null; }
+    this.onLog('IMPORT profile=' + newId + ' from=' + zipPath + ' meta=' + (meta && meta.profile ? meta.profile.name : 'none'));
+    return { dir, meta };
+  }
 }
+
+const PERF_PROJECTS = [
+  { slug: 'sodium', name: 'Sodium', required: true },
+  { slug: 'lithium', name: 'Lithium', required: true },
+  { slug: 'ferrite-core', name: 'Ferrite Core', required: true },
+  { slug: 'immediatelyfast', name: 'ImmediatelyFast', required: true },
+  { slug: 'iris', name: 'Iris Shaders', required: false },
+  { slug: 'entityculling', name: 'Entity Culling', required: false },
+  { slug: 'krypton', name: 'Krypton', required: false }
+];
 
 module.exports = { Mods };

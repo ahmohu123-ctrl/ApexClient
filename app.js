@@ -8,21 +8,33 @@
   var STRINGS = {
     en: {
       "nav.home": "HOME", "nav.versions": "VERSIONS", "nav.mods": "MODS", "nav.skins": "SKINS",
+      "nav.download": "DOWNLOAD MODS", "nav.installed": "INSTALLED MODS", "nav.downloads": "DOWNLOADS",
       "nav.servers": "SERVERS", "v.servers.title": "SERVER BROWSER", "nav.settings": "SETTINGS",
       "news.title": "WHAT'S NEW",
       "news.body": "Update artwork for most update version 1.21/1.22",
       "news.third": "Patch Notes", "news.third.body": "Patch notes and known issues",
       "account.online": "Online", "versions.label": "VERSIONS", "status.ready": "Ready to play",
-      "play": "PLAY"
+      "play": "PLAY",
+      "mods.installApex": "Install APEX Menu", "mods.addJar": "Add Mod (.jar)",
+      "mods.all": "All", "mods.enabled": "Enabled", "mods.disabled": "Disabled",
+      "perf.label": "Performance mods", "perf.install": "Install missing",
+      "opt.run": "Optimize", "upd.all": "Update all mods",
+      "prof.export": "Export profile", "prof.import": "Import profile"
     },
     ar: {
       "nav.home": "الرئيسية", "nav.versions": "الإصدارات", "nav.mods": "المودات", "nav.skins": "الجلود",
+      "nav.download": "تنزيل مودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات",
       "nav.servers": "السيرفرات", "v.servers.title": "متصفح السيرفرات", "nav.settings": "الإعدادات",
       "news.title": "الجديد",
       "news.body": "صور التحديث لأغلب نسخة 1.21/1.22",
       "news.third": "ملاحظات الإصدار", "news.third.body": "ملاحظات ومشاكل معروفة",
       "account.online": "متصل", "versions.label": "الإصدارات", "status.ready": "جاهز للعب",
-      "play": "العب"
+      "play": "العب",
+      "mods.installApex": "تثبيت APEX Menu", "mods.addJar": "إضافة مود (.jar)",
+      "mods.all": "الكل", "mods.enabled": "مُفعّل", "mods.disabled": "معطّل",
+      "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
+      "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
+      "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل"
     }
   };
 
@@ -51,8 +63,21 @@
     var table = STRINGS[lang];
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
       var key = el.getAttribute("data-i18n");
-      if (table[key]) el.textContent = table[key];
+      if (!table[key]) return;
+      // A button can hold an icon next to its label: swap only the text so the
+      // svg stays where it is.
+      var hasElement = false;
+      for (var i = 0; i < el.childNodes.length; i += 1) {
+        if (el.childNodes[i].nodeType === 1) { hasElement = true; break; }
+      }
+      if (!hasElement) { el.textContent = table[key]; return; }
+      for (var j = el.childNodes.length - 1; j >= 0; j -= 1) {
+        var node = el.childNodes[j];
+        if (node.nodeType === 3 && node.nodeValue.trim()) { node.nodeValue = " " + table[key]; return; }
+      }
+      el.appendChild(document.createTextNode(table[key]));
     });
+    try { localStorage.setItem("apex.lang", lang); } catch (e) {}
     var langBtn = $("lang-toggle");
     if (langBtn) langBtn.textContent = lang === "ar" ? "English" : "العربية";
     var sel = document.getElementById("settings-language");
@@ -208,7 +233,9 @@
 
   document.addEventListener("apex:ready", function () {});
 
-  var wanted = /[?&]lang=ar\b/.test(window.location.search) ? "ar" : "en";
+  var savedLang = null;
+  try { savedLang = localStorage.getItem("apex.lang"); } catch (e) {}
+  var wanted = savedLang === "ar" || savedLang === "en" ? savedLang : (/[?&]lang=ar\b/.test(window.location.search) ? "ar" : "en");
   applyLanguage(wanted);
   var screen = (window.location.search.match(/[?&]screen=([a-z-]+)/) || [])[1];
   showSettingsGroup("general");
@@ -1904,4 +1931,194 @@
 
   window.ApexProfileBoot = load;
   load();
+})();
+
+/* ================================================ profile tools
+   Performance mods, Optimize, Update all, Export / Import. Every number on
+   this bar is read back from the mods folder on disk or from Modrinth, and a
+   failed network call reports itself instead of blocking the game. */
+(function () {
+  var desktop = window.apexDesktop;
+  var line = document.getElementById("perf-line");
+  var count = document.getElementById("perf-count");
+  var names = document.getElementById("perf-names");
+  if (!line || !count) return;
+
+  function toast(msg) { if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(msg); }
+  function activeProfile() { return window.ApexProfile && window.ApexProfile.active(); }
+  function api() { return desktop && desktop.mods ? desktop.mods : null; }
+
+  function paint(status) {
+    if (!status) return;
+    var done = status.installedRequired || 0;
+    var total = status.requiredTotal || 0;
+    count.textContent = done + "/" + total;
+    line.setAttribute("data-state", done === total ? "ok" : (done === 0 ? "none" : "partial"));
+    var missing = (status.items || []).filter(function (i) { return i.required && !i.installed; }).map(function (i) { return i.name; });
+    names.textContent = missing.length ? "missing: " + missing.join(", ") : "Sodium, Lithium, Ferrite Core, ImmediatelyFast";
+    window.ApexPerfStatus = status;
+  }
+
+  function refresh() {
+    var m = api();
+    var p = activeProfile();
+    if (!m || !m.perfStatus) { count.textContent = "-/-"; names.textContent = "desktop app only"; return Promise.resolve(null); }
+    if (!p) { count.textContent = "0/0"; names.textContent = "pick a profile first"; return Promise.resolve(null); }
+    return m.perfStatus({ profileId: p.id }).then(function (res) {
+      if (res && res.ok) { paint(res); return res; }
+      count.textContent = "-/-";
+      names.textContent = (res && (res.error && res.error.message || res.error)) || "could not read the mods folder";
+      return null;
+    }).catch(function (err) {
+      names.textContent = err && err.message ? err.message : "could not read the mods folder";
+      return null;
+    });
+  }
+
+  var installBtn = document.getElementById("perf-install");
+  if (installBtn) {
+    installBtn.addEventListener("click", function () {
+      var m = api();
+      var p = activeProfile();
+      if (!m || !m.perfInstall) { toast("Needs the desktop app."); return; }
+      if (!p) { toast("Pick a profile first."); return; }
+      installBtn.disabled = true;
+      installBtn.textContent = "Installing…";
+      m.perfInstall({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id, includeOptional: false })
+        .then(function (res) {
+          installBtn.disabled = false;
+          installBtn.textContent = "Install missing";
+          if (!res || !res.ok) { toast("Could not install: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+          paint(res.status);
+          var got = (res.installed || []).length;
+          var failed = (res.failed || []).length;
+          toast(got ? "Installed " + got + " performance mod" + (got === 1 ? "" : "s") + (failed ? ", " + failed + " not available for " + p.version : "") : "Nothing new to install.");
+          document.dispatchEvent(new CustomEvent("apex:mods-changed"));
+        })
+        .catch(function (err) {
+          installBtn.disabled = false;
+          installBtn.textContent = "Install missing";
+          toast("Could not install: " + (err && err.message ? err.message : err));
+        });
+    });
+  }
+
+  var optBtn = document.getElementById("optimize-btn");
+  if (optBtn) {
+    optBtn.addEventListener("click", function () {
+      var m = api();
+      var p = activeProfile();
+      if (!m || !m.optimize) { toast("Needs the desktop app."); return; }
+      if (!p) { toast("Pick a profile first."); return; }
+      optBtn.disabled = true;
+      m.optimize({ profileId: p.id }).then(function (res) {
+        optBtn.disabled = false;
+        if (!res || !res.ok) { toast("Could not optimize: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        toast(res.backup ? "Graphics set for FPS. Old options.txt saved as " + String(res.backup).split(/[\\/]/).pop() : "Graphics set for FPS in a new options.txt.");
+      }).catch(function (err) { optBtn.disabled = false; toast("Could not optimize: " + (err && err.message ? err.message : err)); });
+    });
+  }
+
+  var updBtn = document.getElementById("update-all-btn");
+  if (updBtn) {
+    updBtn.addEventListener("click", function () {
+      var m = api();
+      var p = activeProfile();
+      if (!m || !m.checkUpdates) { toast("Needs the desktop app."); return; }
+      if (!p) { toast("Pick a profile first."); return; }
+      updBtn.disabled = true;
+      updBtn.textContent = "Checking…";
+      m.checkUpdates({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id }).then(function (res) {
+        updBtn.disabled = false;
+        updBtn.textContent = "Update all mods";
+        if (!res || !res.ok) { toast("Could not check: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        var list = res.updates || [];
+        if (!list.length) { toast("Every installed mod is already the newest build for " + p.version + " (" + res.checked + " checked)."); return; }
+        var lines = list.map(function (u) { return "• " + u.file + "  " + u.from + " → " + u.to; }).join("\n");
+        if (!window.confirm("Update " + list.length + " mod" + (list.length === 1 ? "" : "s") + "?\n\n" + lines)) { toast("Update cancelled."); return; }
+        updBtn.disabled = true;
+        updBtn.textContent = "Updating…";
+        m.applyUpdates({ profileId: p.id, updates: list }).then(function (out) {
+          updBtn.disabled = false;
+          updBtn.textContent = "Update all mods";
+          var done = (out && out.done || []).length;
+          var failed = (out && out.failed || []).length;
+          toast(done ? "Updated " + done + " mod" + (done === 1 ? "" : "s") + (failed ? ", " + failed + " failed" : "") + "." : "Nothing was updated.");
+          document.dispatchEvent(new CustomEvent("apex:mods-changed"));
+        }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Update failed: " + (err && err.message ? err.message : err)); });
+      }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Could not check: " + (err && err.message ? err.message : err)); });
+    });
+  }
+
+  var expBtn = document.getElementById("export-profile");
+  if (expBtn) {
+    expBtn.addEventListener("click", function () {
+      var m = api();
+      var p = activeProfile();
+      if (!m || !m.exportProfile) { toast("Needs the desktop app."); return; }
+      if (!p) { toast("Pick a profile first."); return; }
+      expBtn.disabled = true;
+      m.exportProfile({ profile: p }).then(function (res) {
+        expBtn.disabled = false;
+        if (!res || res.canceled) return;
+        if (!res.ok) { toast("Export failed: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        toast("Exported " + res.files + " files (" + Math.round(res.bytes / 1048576) + " MB) to " + res.path);
+      }).catch(function (err) { expBtn.disabled = false; toast("Export failed: " + (err && err.message ? err.message : err)); });
+    });
+  }
+
+  var impBtn = document.getElementById("import-profile");
+  if (impBtn) {
+    impBtn.addEventListener("click", function () {
+      var m = api();
+      if (!m || !m.importProfile) { toast("Needs the desktop app."); return; }
+      impBtn.disabled = true;
+      m.importProfile().then(function (res) {
+        impBtn.disabled = false;
+        if (!res || res.canceled) return;
+        if (!res.ok) { toast("Import failed: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        var p = res.profile;
+        var list = (window.ApexProfile && window.ApexProfile.list()) || [];
+        list.push(p);
+        window.apexDesktop.prefs.set({ profiles: list, activeProfile: p.id }).then(function () {
+          toast("Imported " + p.name + " - reloading the profile list.");
+          setTimeout(function () { window.location.reload(); }, 900);
+        });
+      }).catch(function (err) { impBtn.disabled = false; toast("Import failed: " + (err && err.message ? err.message : err)); });
+    });
+  }
+
+  // First time a profile opens (or its first PLAY) the four required mods are
+  // fetched once, in the background, and never again unless it is asked for.
+  function autoInstall(p) {
+    var m = api();
+    if (!m || !m.perfInstall || !p) return;
+    var key = "apex.perfAuto." + p.id;
+    if (localStorage.getItem(key) === "1") return;
+    localStorage.setItem(key, "1");
+    m.perfStatus({ profileId: p.id }).then(function (st) {
+      if (st && st.ok && st.installedRequired >= st.requiredTotal) { paint(st); return; }
+      m.perfInstall({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id, includeOptional: false }).then(function (res) {
+        if (res && res.ok) {
+          paint(res.status);
+          var got = (res.installed || []).length;
+          if (got) {
+            toast("Added " + got + " performance mod" + (got === 1 ? "" : "s") + " to " + p.name + ".");
+            document.dispatchEvent(new CustomEvent("apex:mods-changed"));
+          }
+        }
+      }).catch(function () {});
+    }).catch(function () {});
+  }
+
+  document.addEventListener("apex:profile", function (e) {
+    refresh();
+    autoInstall(e.detail);
+  });
+  document.addEventListener("apex:mods-changed", function () { refresh(); });
+
+  var playBtn = document.querySelector('[data-action="play"]');
+  if (playBtn) playBtn.addEventListener("click", function () { autoInstall(activeProfile()); });
+
+  refresh();
 })();

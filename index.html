@@ -27,13 +27,13 @@
           <img class="nav-icon" src="assets/icon-versions.png" alt=""><span class="nav-label" data-i18n="nav.versions">VERSIONS</span>
         </button>
         <button class="nav-item" id="nav-download-mods" type="button" data-route="download-mods" style="top:176px">
-          <img class="nav-icon" src="assets/icon-download-mods.png" alt=""><span class="nav-label">DOWNLOAD MODS</span>
+          <img class="nav-icon" src="assets/icon-download-mods.png" alt=""><span class="nav-label" data-i18n="nav.download">DOWNLOAD MODS</span>
         </button>
         <button class="nav-item" id="nav-installed-mods" type="button" data-route="installed-mods" style="top:225px">
-          <img class="nav-icon" src="assets/icon-installed-mods.png" alt=""><span class="nav-label">INSTALLED MODS</span>
+          <img class="nav-icon" src="assets/icon-installed-mods.png" alt=""><span class="nav-label" data-i18n="nav.installed">INSTALLED MODS</span>
         </button>
         <button class="nav-item" id="nav-downloads" type="button" data-route="downloads" style="top:274px">
-          <img class="nav-icon" src="assets/icon-downloads.png" alt=""><span class="nav-label">DOWNLOADS</span>
+          <img class="nav-icon" src="assets/icon-downloads.png" alt=""><span class="nav-label" data-i18n="nav.downloads">DOWNLOADS</span>
         </button>
         <button class="nav-item" id="nav-skins" type="button" data-route="skins" style="top:323px">
           <img class="nav-icon" src="assets/icon-skins.png" alt=""><span class="nav-label" data-i18n="nav.skins">SKINS</span>
@@ -44,6 +44,7 @@
         <button class="nav-item" id="nav-settings" type="button" data-route="settings" style="top:421px">
           <img class="nav-icon" src="assets/icon-settings.png" alt=""><span class="nav-label" data-i18n="nav.settings">SETTINGS</span>
         </button>
+        <button class="lang-toggle" id="lang-toggle" type="button" data-action="toggle-language" aria-label="Switch language">العربية</button>
         <button class="account" id="account-chip" type="button" data-action="account">
           <img class="account-avatar" src="assets/avatar.jpg" alt="">
           <span class="account-copy">
@@ -102,13 +103,25 @@
             <div class="v3-head-copy">
               <h1 class="v3-title">MODS MANAGER / LIBRARY</h1>
             </div>
-            <button class="v3-btn" type="button" id="install-apex-menu">Install APEX Menu</button>
-            <button class="v3-btn" type="button" data-action="add-mod-file">
+            <button class="v3-btn" type="button" id="install-apex-menu" data-i18n="mods.installApex">Install APEX Menu</button>
+            <button class="v3-btn" type="button" data-action="add-mod-file" data-i18n="mods.addJar">
               <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
               Add Mod (.jar)
             </button>
           </header>
           <div class="v3-body">
+            <div class="v3-tools" id="profile-tools">
+              <span class="perf-line" id="perf-line">
+                <span class="perf-label" data-i18n="perf.label">Performance mods</span>
+                <span class="perf-count" id="perf-count">0/4</span>
+                <span class="perf-names" id="perf-names"></span>
+              </span>
+              <button class="v3-btn" type="button" id="perf-install" data-i18n="perf.install">Install missing</button>
+              <button class="v3-btn" type="button" id="optimize-btn" data-i18n="opt.run">Optimize</button>
+              <button class="v3-btn" type="button" id="update-all-btn" data-i18n="upd.all">Update all mods</button>
+              <button class="v3-btn" type="button" id="export-profile" data-i18n="prof.export">Export profile</button>
+              <button class="v3-btn" type="button" id="import-profile" data-i18n="prof.import">Import profile</button>
+            </div>
             <div class="v3-row1">
               <label class="v3-search">
                 <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 10l3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -116,9 +129,9 @@
               </label>
             </div>
             <div class="v3-pills" id="mods-filter">
-              <button class="seg v3-pill is-active" type="button" data-filter="all">All</button>
-              <button class="seg v3-pill" type="button" data-filter="on">Enabled</button>
-              <button class="seg v3-pill" type="button" data-filter="off">Disabled</button>
+              <button class="seg v3-pill is-active" type="button" data-filter="all" data-i18n="mods.all">All</button>
+              <button class="seg v3-pill" type="button" data-filter="on" data-i18n="mods.enabled">Enabled</button>
+              <button class="seg v3-pill" type="button" data-filter="off" data-i18n="mods.disabled">Disabled</button>
             </div>
             <div class="mc-grid" id="installed-grid">
             <article class="mc mod-card" data-state="on">
