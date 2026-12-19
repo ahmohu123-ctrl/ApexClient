@@ -878,6 +878,11 @@
     if (p) return p.version;
     return state.gameVersion || (versionSelect ? versionSelect.value : "1.21.4");
   }
+  function currentLoader() {
+    var p = window.ApexProfile && window.ApexProfile.active();
+    if (p && p.loader) return p.loader;
+    return state.loader || "fabric";
+  }
 
   // ---- the Minecraft / loader / sort pills are real selects -----------------
   var dmVersion = document.getElementById("dm-version-select");
@@ -988,7 +993,7 @@
     var key = cacheKey(offset);
     if (state.cache[key]) return Promise.resolve(state.cache[key]);
     return window.apexDesktop.mods.search({
-      query: state.query, loader: state.loader, gameVersion: currentVersion(),
+      query: state.query, loader: currentLoader(), gameVersion: currentVersion(),
       category: state.category, sort: state.sort, limit: PAGE, offset: offset,
       projectType: state.projectType
     }).then(function (res) {
@@ -1130,11 +1135,10 @@
     }).catch(function () {});
     createBtn.addEventListener("click", function (e) {
       e.preventDefault();
-      document.getElementById("create-error").hidden = true;
-      document.getElementById("new-mod-name").value = "";
-      document.getElementById("new-mod-desc").value = "";
+      // same dialog as the + next to the version picker: a new profile, not a mod project
+      var plus = document.getElementById("new-profile");
+      if (plus) { plus.click(); return; }
       createDialog.hidden = false;
-      document.getElementById("new-mod-name").focus();
     });
     document.getElementById("create-cancel").addEventListener("click", function () { createDialog.hidden = true; });
     document.getElementById("create-confirm").addEventListener("click", function () {
@@ -1185,7 +1189,7 @@
       btn.className = "dc-cta is-busy";
       btn.innerHTML = '<span class="cta-fill"></span><span class="cta-label">DOWNLOADING 0%</span>';
       pendingInstall = { btn: btn, id: id };
-      window.apexDesktop.mods.install({ projectId: id, loader: state.loader, gameVersion: currentVersion(), profileId: profileId() })
+      window.apexDesktop.mods.install({ projectId: id, loader: currentLoader(), gameVersion: currentVersion(), profileId: profileId() })
         .then(function (res) {
           if (pendingInstall && pendingInstall.btn === btn) pendingInstall = null;
           if (res.ok) {
@@ -1199,6 +1203,9 @@
           } else {
             btn.className = "dc-cta is-update";
             btn.textContent = "FAILED";
+            var why = res && (res.error && (res.error.message || res.error) || res.message) || "unknown reason";
+            if (window.ApexEngine) window.ApexEngine.toast("Install failed: " + why);
+            if (window.apexDesktop.log && window.apexDesktop.log.note) window.apexDesktop.log.note("mod install failed: " + id + " :: " + why);
           }
         });
       return;
@@ -1416,6 +1423,7 @@
   document.addEventListener("apex:mods-changed", function () { setTimeout(paintInstalledCount, 400); });
   document.addEventListener("apex:profile-changed", function () {
     setTimeout(function () {
+      document.dispatchEvent(new CustomEvent("apex:mods-changed"));
       var tab = document.querySelector('.nav-item[data-route="installed-mods"]');
       if (tab) tab.click();
       setTimeout(function () { var back = document.querySelector('.nav-item[data-route="home"]'); if (back) back.click(); }, 400);

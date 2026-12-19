@@ -449,7 +449,15 @@ app.whenReady().then(async () => {
     try { return { ok: true, tags: await mods.tags() }; } catch (err) { return { ok: false, error: err.message, tags: [] }; }
   });
   handle('mods:install', async (_e, opts) => {
-    try { return { ok: true, ...(await mods.install(opts.projectId, opts)) }; } catch (err) { return { ok: false, error: err.message }; }
+    try {
+      const out = await mods.install(opts.projectId, opts);
+      // one line per install: what, which file, and exactly where it landed
+      logLine('INFO ', 'mod installed: ' + opts.projectId + ' ' + out.version + ' -> ' + out.path + ' (profile ' + (opts.profileId || 'none') + ')');
+      return { ok: true, ...out };
+    } catch (err) {
+      logLine('ERROR', 'mod install failed: ' + opts.projectId + ' (' + (opts.gameVersion || '?') + ' / ' + (opts.loader || '?') + '): ' + err.message);
+      return { ok: false, error: err.message };
+    }
   });
   handle('mods:import', async (_e, opts) => {
     const picked = await dialog.showOpenDialog(win, {
