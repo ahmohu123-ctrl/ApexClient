@@ -1223,3 +1223,19 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
 }
 .dm-more.is-loading .dm-spinner { display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* sticky header must be opaque: cards were showing through it */
+.v3-body { overflow-x: hidden; }
+.v3-tabs, .v3-row1, .v3-pills { background: #131217; }
+.v3-tabs { box-shadow: 0 1px 0 #24242e, 0 8px 12px -8px rgba(0, 0, 0, .9); }
+.v3-row1 { z-index: 6; }
+.v3-pills { z-index: 5; box-shadow: 0 10px 12px -10px rgba(0, 0, 0, .9); }
+.v3-head { position: relative; z-index: 7; }
+.dm-grid { padding-top: 6px; }
+.dm-grid > * { min-width: 0; }
+@media (max-width: 1050px) {
+  .dm-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+@media (max-width: 780px) {
+  .dm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
