@@ -1,0 +1,19 @@
+{
+  "name": "apex-client",
+  "productName": "Apex Client",
+  "version": "1.0.0",
+  "description": "Apex Client launcher UI",
+  "main": "electron/main.js",
+  "author": "ahmohu123-ctrl",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "package:win": "electron-packager . \"Apex Client\" --platform=win32 --arch=x64 --out=dist --overwrite --app-version=1.0.0 --ignore=\"^/dist\" --ignore=\"^/node_modules\" --ignore=\"\\.mjs$\" --prune=true"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^45.8.2",
+    "puppeteer-core": "^23.11.1"
+  }
+}
