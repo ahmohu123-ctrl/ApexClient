@@ -1212,8 +1212,11 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
 }
 .v3-tab:hover { color: #d8d8de; }
 .v3-tab.is-active { color: #fff; border-bottom-color: #3fae4a; }
-.v3-row1 { top: 42px; }
-.v3-pills { top: 88px; }
+/* sticky offsets depend on whether the view still has a project-tab row */
+.v3-row1 { top: 0; }
+.v3-pills { top: 41px; }
+.v3-tabs + .v3-row1 { top: 42px; }
+.v3-tabs + .v3-row1 + .v3-pills { top: 88px; }
 .dm-more { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 22px 0 8px; font: 500 12px/1 var(--ui-font); color: #8f8f9c; }
 .dm-more[hidden] { display: none; }
 .dm-more.is-end { color: #6f6f7a; }

@@ -1324,6 +1324,31 @@
     }
   });
 
+  // ------------------------------------- installed mods: real count on the pill
+  function paintInstalledCount() {
+    var pill = document.querySelector('#mods-filter [data-filter="on"]');
+    if (!pill) return;
+    var cards = Array.prototype.slice.call(document.querySelectorAll(".mc-grid > *"));
+    var on = cards.filter(function (c) { return c.getAttribute("data-state") !== "off" && !c.querySelector(".is-disabled"); }).length;
+    pill.textContent = "Enabled" + (on ? " (" + on + ")" : "");
+  }
+  document.addEventListener("apex:mods-changed", function () { setTimeout(paintInstalledCount, 400); });
+  document.addEventListener("apex:route", function () { setTimeout(paintInstalledCount, 400); });
+  window.addEventListener("load", function () { setTimeout(paintInstalledCount, 1200); });
+
+  // ------------------------------------------------- downloads search box
+  var dlSearch = document.getElementById("downloads-search");
+  if (dlSearch) {
+    dlSearch.addEventListener("input", function () {
+      var q = dlSearch.value.trim().toLowerCase();
+      var list = document.getElementById("dl-list");
+      if (!list) return;
+      Array.prototype.forEach.call(list.querySelectorAll(".dl-row"), function (row) {
+        row.hidden = !!q && row.textContent.toLowerCase().indexOf(q) === -1;
+      });
+    });
+  }
+
   // ---------------------------------------------------------------- servers
   var serverList = document.getElementById("server-list");
   if (serverList) {
