@@ -23,12 +23,15 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Apply the Microsoft client id (only when the repo has one)
-        if: ${{ secrets.MS_CLIENT_ID != '' }}
         shell: pwsh
+        env:
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
         run: |
+          # the secrets context is not allowed in a step "if", so the check is here
+          if (-not $env:MS_CLIENT_ID) { Write-Host "no MS_CLIENT_ID secret - keeping the placeholder"; exit 0 }
           $f = "electron/config.json"
           $j = Get-Content $f -Raw | ConvertFrom-Json
-          $j.microsoftClientId = "${{ secrets.MS_CLIENT_ID }}"
+          $j.microsoftClientId = $env:MS_CLIENT_ID
           $j | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $f
           Write-Host "client id written into electron/config.json from the repo secret"
 
