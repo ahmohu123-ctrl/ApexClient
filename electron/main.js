@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
 const { Launcher } = require('./launcher');
 const { Mods } = require('./mods');
 const { Auth } = require('./auth');
@@ -58,6 +58,63 @@ app.setName('Apex Client');
 let log = null;
 const LOG_FALLBACK = path.join(require('os').tmpdir(), 'apex-client-launcher.log');
 
+/* Progress is pushed at most ten times a second. A multi-minute download used
+   to fire thousands of events, each one rebuilding the whole list in the page:
+   that is what made the window stop answering while a launch was in flight. */
+let lastProgressAt = 0;
+let pendingProgress = null;
+let progressTimer = null;
+function sendProgress(p) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  pendingProgress = p;
+  const now = Date.now();
+  const flush = () => {
+    if (pendingProgress && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', pendingProgress);
+    lastProgressAt = Date.now();
+    progressTimer = null;
+  };
+  if (now - lastProgressAt >= 100) { flush(); return; }
+  if (!progressTimer) progressTimer = setTimeout(flush, 100);
+}
+
+let launchJob = null;
+
+async function runLaunch(opts) {
+  const startedAt = Date.now();
+  logLine('INFO ', 'launch requested: version=' + opts.versionId + ' user=' + (opts.username || 'Player'));
+  try {
+    let creds = {};
+    try {
+      if (auth.account) {
+        const t = await auth.token();
+        creds = { accessToken: t.accessToken, uuid: t.uuid, userType: 'msa', username: t.name };
+        logLine('INFO ', 'account: Microsoft ' + t.name);
+      } else {
+        logLine('INFO ', 'account: offline ' + (opts.username || 'Player'));
+      }
+    } catch (e) {
+      logLine('WARN ', 'account token unavailable, using the offline identity: ' + e.message);
+    }
+    const res = await launcher.launch({
+      versionId: opts.versionId,
+      username: creds.username || opts.username || 'Player',
+      memoryMb: opts.memoryMb || 2048,
+      uuid: creds.uuid,
+      accessToken: creds.accessToken || '0',
+      userType: creds.userType || 'legacy'
+    });
+    logLine('INFO ', 'launch finished in ' + Math.round((Date.now() - startedAt) / 1000) + 's: pid=' + res.pid + ' java=' + res.java);
+    sendProgress({ phase: 'launching', label: 'Minecraft ' + opts.versionId + ' is running', percent: 100 });
+    return res;
+  } catch (err) {
+    logLine('ERROR', 'launch failed after ' + Math.round((Date.now() - startedAt) / 1000) + 's: ' + (err.stack || err.message));
+    sendProgress({ phase: 'error', label: err && err.message ? err.message : String(err) });
+    return null;
+  } finally {
+    launchJob = null;
+  }
+}
+
 function logLine(tag, msg) {
   if (log) return log.line(tag, msg);
   try { require('fs').appendFileSync(LOG_FALLBACK, '[' + new Date().toISOString() + '] ' + tag + ' ' + msg + '\n'); } catch (e) {}
@@ -92,8 +149,33 @@ function handle(channel, fn) {
   });
 }
 
+const SELFTEST = (process.argv.find((a) => a.startsWith('--selftest-launch=')) || '').slice('--selftest-launch='.length);
+
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
+  if (SELFTEST) {
+    // headless end-to-end launch: manifest -> libraries -> assets -> java -> spawn
+    const stBase = path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient');
+    log = new Log(stBase);
+    log.info('SELFTEST launch of ' + SELFTEST + ' on ' + process.platform);
+    const stLauncher = new Launcher({
+      baseDir: stBase,
+      logger: log,
+      onProgress: (p) => { if (p && p.phase === 'download' && p.label === 'done') log.info('selftest: downloads finished'); },
+      onLog: (line) => { log.line('GAME ', String(line).trim()); }
+    });
+    let code = 0;
+    try {
+      const res = await stLauncher.launch({ versionId: SELFTEST, username: 'SelfTest', memoryMb: 2048 });
+      log.info('SELFTEST OK pid=' + res.pid + ' java=' + res.java);
+      stLauncher.stop();
+    } catch (err) {
+      log.error('SELFTEST FAILED: ' + err.message);
+      code = 1;
+    }
+    app.exit(code);
+    return;
+  }
   server = await startServer();
   const port = server.address().port;
   const screen = requestedScreen();
@@ -131,7 +213,7 @@ app.whenReady().then(async () => {
   launcher = new Launcher({
     baseDir,
     logger: log,
-    onProgress: (p) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', p); },
+    onProgress: sendProgress,
     onLog: (line) => {
       logLine('GAME ', String(line).trim());
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:log', line);
@@ -142,26 +224,16 @@ app.whenReady().then(async () => {
     return { latest: m.latest, versions: m.versions.map((v) => ({ id: v.id, type: v.type, releaseTime: v.releaseTime })) };
   });
   handle('apex:launch', async (_e, opts) => {
-    try {
-      let creds = {};
-      try {
-        if (auth.account) {
-          const t = await auth.token();
-          creds = { accessToken: t.accessToken, uuid: t.uuid, userType: 'msa', username: t.name };
-        }
-      } catch (e) { /* fall back to the offline identity, which always works */ }
-      const res = await launcher.launch({
-        versionId: opts.versionId,
-        username: creds.username || opts.username || 'Player',
-        memoryMb: opts.memoryMb || 2048,
-        uuid: creds.uuid,
-        accessToken: creds.accessToken || '0',
-        userType: creds.userType || 'legacy'
-      });
-      return { ok: true, ...res, gameDir: launcher.paths.base };
-    } catch (err) {
-      return { ok: false, error: err.message };
-    }
+    // Answer at once: preparing can take minutes (java, assets, libraries) and
+    // the page must never sit on a pending invoke. Progress arrives on
+    // 'apex:progress' and every step is written to launcher.log.
+    if (launchJob) return { ok: true, state: 'already-starting' };
+    const job = Object.assign({}, opts || {});
+    if (!job.versionId) return { ok: false, error: { message: 'No Minecraft version was chosen.' } };
+    launchJob = job;
+    logLine('INFO ', 'PLAY pressed: version=' + job.versionId);
+    setImmediate(() => { runLaunch(job); });
+    return { ok: true, state: 'starting', version: job.versionId };
   });
   handle('apex:stop', () => ({ stopped: launcher.stop() }));
   handle('app:uninstall', async () => {
@@ -176,6 +248,41 @@ app.whenReady().then(async () => {
     setTimeout(() => app.quit(), 400);
     return { ok: true, uninstaller: uninstaller };
   });
+  const BG_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
+  const bgFile = () => {
+    try {
+      const hit = fs.readdirSync(baseDir).find((n) => n.startsWith('background.') && BG_EXT.includes(path.extname(n).toLowerCase()));
+      return hit ? path.join(baseDir, hit) : null;
+    } catch (e) { return null; }
+  };
+  const bgDataUrl = () => {
+    const f = bgFile();
+    if (!f) return null;
+    const ext = path.extname(f).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+    return 'data:' + mime + ';base64,' + fs.readFileSync(f).toString('base64');
+  };
+  handle('bg:get', () => ({ ok: true, dataUrl: bgDataUrl() }));
+  handle('bg:pick', async () => {
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose a launcher background',
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'] }]
+    });
+    if (picked.canceled || !picked.filePaths.length) return { ok: false, canceled: true };
+    const src = picked.filePaths[0];
+    const ext = path.extname(src).toLowerCase();
+    fs.mkdirSync(baseDir, { recursive: true });
+    for (const f of (fs.existsSync(baseDir) ? fs.readdirSync(baseDir) : [])) {
+      if (f.startsWith('background.')) { try { fs.unlinkSync(path.join(baseDir, f)); } catch (e) {} }
+    }
+    const dest = path.join(baseDir, 'background' + ext);
+    fs.copyFileSync(src, dest);
+    logLine('INFO ', 'background image set: ' + dest);
+    return { ok: true, dataUrl: bgDataUrl(), path: dest };
+  });
+  handle('app:version', () => ({ ok: true, version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome }));
+  handle('log:note', (_e, text) => { logLine('NOTE ', String(text || '').slice(0, 500)); return { ok: true }; });
   handle('log:path', () => ({ ok: true, path: log ? log.path : LOG_FALLBACK }));
   handle('log:open', async () => {
     const target = log ? log.path : LOG_FALLBACK;
@@ -208,7 +315,7 @@ app.whenReady().then(async () => {
 
   const mods = new Mods({
     baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient'),
-    onProgress: (p) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', p); }
+    onProgress: sendProgress
   });
   handle('mods:search', async (_e, opts) => {
     try { return { ok: true, ...(await mods.search(opts)) }; } catch (err) { return { ok: false, error: err.message }; }

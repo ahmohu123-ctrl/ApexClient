@@ -559,6 +559,48 @@
     });
   }
 
+  // PLAY answers at once now; this only speaks up if nothing happens for a minute
+  var watchdog = null;
+  function armWatchdog() {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(function () {
+      setStatus("Still preparing - open LOG for the steps", "downloading");
+      if (window.apexDesktop.log && window.apexDesktop.log.note) {
+        window.apexDesktop.log.note("60s with no progress event after PLAY on version " + (versionSelect ? versionSelect.value : "?"));
+      }
+    }, 60000);
+  }
+  window.ApexArmWatchdog = armWatchdog;
+
+  function applyBackground(dataUrl) {
+    document.documentElement.style.setProperty("--home-bg", dataUrl ? 'url("' + dataUrl + '")' : 'url("assets/hud-world.jpg")');
+  }
+  window.ApexApplyBackground = applyBackground;
+
+  var bgBtn = document.getElementById("change-background");
+  if (bgBtn) {
+    if (!window.apexDesktop || !window.apexDesktop.background) bgBtn.hidden = true;
+    bgBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      window.apexDesktop.background.pick().then(function (res) {
+        if (res && res.ok) { applyBackground(res.dataUrl); }
+        else if (res && !res.canceled) { alert(prettyError(res.error)); }
+      }).catch(function (err) { alert(prettyError(err)); });
+    });
+  }
+  if (window.apexDesktop.background) {
+    window.apexDesktop.background.get().then(function (res) { if (res && res.ok && res.dataUrl) applyBackground(res.dataUrl); }).catch(function () {});
+  }
+  if (window.apexDesktop.appVersion) {
+    window.apexDesktop.appVersion().then(function (res) {
+      if (!res || !res.ok) return;
+      var v = document.getElementById("about-version");
+      if (v) v.textContent = res.version;
+      var r = document.getElementById("about-runtime");
+      if (r) r.textContent = "Electron " + res.electron + " · Chromium " + res.chrome;
+    }).catch(function () {});
+  }
+
   var logBtn = document.getElementById("open-log");
   if (logBtn) {
     logBtn.addEventListener("click", function (e) {
@@ -597,6 +639,7 @@
 
   window.apexDesktop.onProgress(function (p) {
     if (p.phase === "download") {
+      if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       if (p.label && p.label !== "starting" && p.label !== "done") {
         var f = files.get(p.label) || { label: p.label };
         f.state = "downloading";
@@ -618,12 +661,14 @@
     } else if (p.phase === "java") {
       setStatus("Preparing Java 21...", "downloading");
     } else if (p.phase === "launching") {
+      if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Running Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
     } else if (p.phase === "exited") {
       running = false;
       setStatus("Ready to play", "ready");
     } else if (p.phase === "error") {
       running = false;
+      if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Launch failed: " + p.label, "error");
     }
   });
@@ -648,8 +693,10 @@
       } catch (err) {}
       running = true;
       setStatus("Starting...", "running");
+      armWatchdog();
       window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: 2048 })
         .then(function (res) {
+          if (res && res.ok && res.state === "starting") { armWatchdog(); }
           if (!res || res.ok === false) {
             running = false;
             var msg = res && res.error ? prettyError(res.error) : "The launcher did not report a reason.";

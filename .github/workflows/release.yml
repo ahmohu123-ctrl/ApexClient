@@ -80,6 +80,25 @@ jobs:
           }
           Write-Host "UPGRADE + CLEANUP OK: one entry, old copy gone, logs and .minecraft kept"
 
+      - name: Launch pipeline self-test (real java + real download, headless)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = "dist\win-unpacked\Apex Client.exe"
+          if (-not (Test-Path $exe)) { Write-Host "no unpacked build"; exit 0 }
+          Write-Host "running the launch pipeline for Minecraft 1.21.4 ..."
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest-launch=1.21.4" -PassThru -NoNewWindow
+          $done = $p.WaitForExit(360000)
+          if (-not $done) { Write-Host "::warning::self-test did not finish in 6 minutes"; Stop-Process -Id $p.Id -Force }
+          $log = "$env:APPDATA\ApexClient\logs\launcher.log"
+          if (Test-Path $log) {
+            Write-Host "----- launcher.log (tail) -----"
+            Get-Content $log -Tail 40 | ForEach-Object { Write-Host $_ }
+            $ok = Select-String -Path $log -Pattern "SELFTEST OK" -Quiet
+            if ($ok) { Write-Host "SELFTEST PASSED: java found, game process spawned" }
+            else { Write-Host "::warning::self-test did not reach a spawned game process (see log above)" }
+          }
+
       - name: List build output
         run: dir dist
 

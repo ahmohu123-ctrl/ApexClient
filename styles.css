@@ -1160,3 +1160,7 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
 
 /* the hidden attribute has to beat every display:flex/block rule below it */
 [hidden] { display: none !important; }
+
+/* one variable drives the home picture; Settings > Change background rewrites it */
+:root { --home-bg: url("assets/hud-world.jpg"); }
+.hero { background-image: var(--home-bg); background-position: center; background-size: cover; background-repeat: no-repeat; }
