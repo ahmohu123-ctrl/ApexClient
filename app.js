@@ -781,6 +781,11 @@
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Starting Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
       if (setPlay) setPlay("working", "Launching...", 100);
+    } else if (p.phase === "mods") {
+      window.ApexModsLoaded = p.count;
+      var chipEl = document.getElementById("profile-chip");
+      if (chipEl) chipEl.setAttribute("data-mods", String(p.count));
+      if (window.ApexEngine) window.ApexEngine.toast("Fabric loaded " + p.count + " mod" + (p.count === 1 ? "" : "s") + ".");
     } else if (p.phase === "running") {
       running = true;
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
@@ -1748,7 +1753,8 @@
     }
     if (p) {
       var loaderName = p.loader ? (p.loader.charAt(0).toUpperCase() + p.loader.slice(1)) : "Vanilla";
-      label.textContent = p.name + " · " + p.version + " · " + loaderName;
+      var loaded = window.ApexModsLoaded;
+      label.textContent = p.name + " · " + p.version + " · " + loaderName + (typeof loaded === "number" ? " · " + loaded + " mods" : "");
       label.hidden = false;
     } else {
       label.hidden = true;

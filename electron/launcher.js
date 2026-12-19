@@ -676,6 +676,9 @@ class Launcher {
     let modFiles = [];
     try { modFiles = fs.readdirSync(modsDir).filter((n) => /\.jar(\.disabled)?$/i.test(n)); } catch (e) {}
     this.onLog('MODS dir=' + modsDir + ' count=' + modFiles.length + ' files=' + (modFiles.join(', ') || '(none)'));
+    modFiles.forEach((f) => {
+      try { this.onLog('MODS file ' + f + ' ' + fs.statSync(path.join(modsDir, f)).size + ' bytes'); } catch (e) {}
+    });
 
     const offlineUuid = uuid || crypto.createHash('md5').update('OfflinePlayer:' + username).digest('hex').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
 
@@ -765,6 +768,10 @@ class Launcher {
       args.push('--server', host, '--port', String(port || 25565));
       this.onLog('joining server: ' + host + ':' + String(port || 25565));
     }
+    // Fabric writes what it loaded into the game's own log. Copy the lines that
+    // matter into launcher.log and tell the window how many mods it saw.
+    this.watchGameLog(path.join(gameDir, 'logs', 'latest.log'), modsDir);
+
     const child = spawn(java.path, args, { cwd: gameDir, windowsHide: true });
     this.child = child;
     const logStream = fs.createWriteStream(path.join(p.logs, 'game-' + Date.now() + '.log'), { flags: 'a' });
@@ -810,6 +817,36 @@ class Launcher {
       this.onProgress({ phase: 'error', label: msg });
     });
     return { pid: child.pid, java: java.path, javaDownloaded: java.downloaded, args: args.length };
+  }
+
+  watchGameLog(logFile, modsDir) {
+    let seen = 0;
+    let reported = false;
+    let ticks = 0;
+    const wanted = /Loading \d+ mods|apexmenu|Incompatible mods|Failed to load|Could not load|Mixin apply failed|UnsupportedClassVersionError/i;
+    const timer = setInterval(() => {
+      ticks += 1;
+      if (ticks > 40) { clearInterval(timer); return; }
+      let text = '';
+      try { text = fs.readFileSync(logFile, 'utf8'); } catch (e) { return; }
+      const lines = text.split(/\r?\n/);
+      if (lines.length > seen) {
+        const fresh = lines.slice(seen);
+        seen = lines.length;
+        fresh.filter((l) => wanted.test(l)).forEach((l) => this.onLog('GAMELOG ' + l.trim().slice(0, 300)));
+        const m = text.match(/Loading (\d+) mods/);
+        if (m && !reported) {
+          reported = true;
+          const count = parseInt(m[1], 10);
+          let onDisk = 0;
+          try { onDisk = fs.readdirSync(modsDir).filter((n) => /\.jar$/i.test(n)).length; } catch (e) {}
+          this.onLog('GAMELOG fabric loaded ' + count + ' mod(s), ' + onDisk + ' jar(s) in the mods folder');
+          this.onProgress({ phase: 'mods', label: 'Fabric loaded ' + count + ' mods', count: count, onDisk: onDisk, percent: 100 });
+        }
+      }
+      if (reported && seen > 40) clearInterval(timer);
+    }, 1500);
+    if (timer.unref) timer.unref();
   }
 
   stop() {

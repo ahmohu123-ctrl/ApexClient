@@ -1,7 +1,7 @@
 {
   "name": "apex-client",
   "productName": "Apex Client",
-  "version": "1.4.15",
+  "version": "1.4.16",
   "description": "Apex Client - Minecraft launcher",
   "main": "electron/main.js",
   "author": "ahmohu123-ctrl",
