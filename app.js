@@ -779,8 +779,10 @@
     window.apexDesktop.versionsList().then(function (data) {
       if (!data || !data.versions) return;
       var releases = data.versions.filter(function (x) { return x.type === "release"; }).slice(0, 40);
+      var cur = currentVersion();
+      if (!releases.some(function (x) { return x.id === cur; })) releases.unshift({ id: cur, type: "release" });
       dmVersion.innerHTML = releases.map(function (x) {
-        return '<option value="' + x.id + '"' + (x.id === currentVersion() ? " selected" : "") + ">" + x.id + "</option>";
+        return '<option value="' + x.id + '"' + (x.id === cur ? " selected" : "") + ">" + x.id + "</option>";
       }).join("");
     }).catch(function () {});
     dmVersion.addEventListener("change", function () { syncVersionSelects(dmVersion.value); loadMods(); });
@@ -875,6 +877,17 @@
       }).catch(function () {});
       if (!list.length) {
         installedGrid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No mods installed for ' + currentVersion() + ' yet. Install one from Download Mods.</p>';
+        window.apexDesktop.mods.projects().then(function (pres) {
+          var projects = (pres && pres.projects) || [];
+          if (!projects.length) return;
+          installedGrid.innerHTML = "";
+          installedGrid.insertAdjacentHTML("afterbegin", projects.map(function (p) {
+            return '<article class="mc is-project"><span class="mc-thumb mc-thumb-empty" aria-hidden="true">+</span>' +
+              '<h3 class="mc-title">' + p.name + '</h3><p class="mc-meta">' + (p.gameVersion || "") + '</p>' +
+              '<p class="mc-author">' + p.loader + '</p><p class="mc-desc">project · ' + p.id + '</p>' +
+              '<span class="mc-state">PROJECT</span></article>';
+          }).join(""));
+        }).catch(function () {});
         return;
       }
       installedGrid.innerHTML = list.map(function (m) {
