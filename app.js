@@ -576,6 +576,41 @@
   }
   window.ApexArmWatchdog = armWatchdog;
 
+  // PLAY carries the progress itself: the button fills green from the left and
+  // says what it is doing, so the eye never has to leave it.
+  var playEl = document.getElementById("play-button");
+  var fillEl = document.getElementById("play-fill");
+  var labelEl = document.getElementById("play-label");
+  var playState = "idle";
+
+  function setPlay(state, text, percent) {
+    playState = state;
+    if (!playEl) return;
+    playEl.classList.toggle("is-working", state === "working");
+    playEl.classList.toggle("is-failed", state === "failed");
+    if (state === "idle") {
+      if (labelEl) labelEl.textContent = "";
+      if (fillEl) { fillEl.style.width = "0%"; fillEl.classList.remove("is-indeterminate"); }
+      playEl.disabled = false;
+      return;
+    }
+    if (state === "failed") {
+      if (labelEl) labelEl.textContent = text || "Launch failed - see LOG";
+      if (fillEl) { fillEl.style.width = "100%"; fillEl.classList.remove("is-indeterminate"); }
+      playEl.disabled = false;      // a second click retries
+      return;
+    }
+    // working
+    playEl.disabled = true;
+    if (labelEl) labelEl.textContent = text || "Preparing...";
+    if (fillEl) {
+      var known = typeof percent === "number" && isFinite(percent);
+      fillEl.classList.toggle("is-indeterminate", !known);
+      fillEl.style.width = (known ? Math.max(3, Math.min(100, percent)) : 12) + "%";
+    }
+  }
+  window.ApexSetPlay = setPlay;
+
   var DEFAULT_BG = "assets/home-default.jpg";
   function applyBackground(dataUrl) {
     var value = dataUrl ? 'url("' + dataUrl + '")' : 'url("' + DEFAULT_BG + '")';
@@ -721,25 +756,31 @@
       if (bigMeta) bigMeta.textContent = (p.speed ? Math.round(p.speed / 1048576 * 10) / 10 + " MB/s • " : "") + fmtBytes(p.done) + " / " + fmtBytes(p.total);
       if (bigEta) bigEta.textContent = fmtEta(p.eta);
       setStatus("Downloading " + (p.files || 0) + " files (" + Math.round((p.speed || 0) / 1048576 * 10) / 10 + " MB/s) • " + Math.round(p.percent || 0) + "%", "downloading");
+      if (setPlay) setPlay("working", "Downloading assets " + Math.round(p.percent || 0) + "%", p.percent);
     } else if (p.phase === "prep") {
-      // every launch step reports itself, so the bar never sits still
+      // every launch step reports itself, so the button never sits still
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
+      if (setPlay) setPlay("working", p.label || "Preparing...", null);
       setStatus(p.label || "Preparing...", "downloading");
       if (window.ApexDesktopNote) window.ApexDesktopNote(p.label);
     } else if (p.phase === "java") {
       var mb = p.done ? " (" + Math.round(p.done / 1048576) + " MB" + (p.total ? " / " + Math.round(p.total / 1048576) + " MB" : "") + ")" : "";
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Java 21: " + (p.label || "preparing") + mb, "downloading");
+      if (setPlay) setPlay("working", "Downloading Java " + (p.percent ? Math.round(p.percent) + "%" : ""), p.percent);
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Running Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
+      if (setPlay) setPlay("working", "Launching...", 100);
     } else if (p.phase === "exited") {
       running = false;
       setStatus("Ready to play", "ready");
+      if (setPlay) setPlay("idle");
     } else if (p.phase === "error") {
       running = false;
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Launch failed: " + p.label, "error");
+      if (setPlay) setPlay("failed", "Launch failed - see LOG");
     }
   });
 
@@ -764,6 +805,7 @@
       } catch (err) {}
       running = true;
       setStatus("Starting...", "running");
+      if (window.ApexSetPlay) window.ApexSetPlay("working", "Preparing...", null);
       armWatchdog();
       var memMb = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
       if (!memMb) memMb = 4096;
@@ -774,6 +816,7 @@
             running = false;
             var msg = res && res.error ? prettyError(res.error) : "The launcher did not report a reason.";
             setStatus("Launch failed: " + msg, "error");
+            if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
             if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg + " (details: %APPDATA%\\ApexClient\\logs\\launcher.log)");
           }
         })
@@ -781,6 +824,7 @@
           running = false;
           var msg = prettyError(err);
           setStatus("Launch failed: " + msg, "error");
+          if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
           if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg);
         });
     }, true);

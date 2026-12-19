@@ -1248,3 +1248,27 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .v3-body, .view, .split, .rows { max-width: 100%; }
 .dm-grid, .mc-grid { width: 100%; max-width: 100%; overflow-x: clip; }
 .dm-grid > *, .mc-grid > * { max-width: 100%; }
+
+/* ---- PLAY is the progress bar: the button itself fills while it works ---- */
+.bottombar .play { overflow: hidden; }
+.play-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+  background: linear-gradient(180deg, rgba(86, 200, 98, .92), rgba(40, 138, 52, .94));
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, .25);
+  transition: width .32s cubic-bezier(.4, 0, .2, 1), background .2s linear;
+  pointer-events: none;
+}
+.play-label {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 0 14px; text-align: center;
+  font: 800 14px/1.1 var(--ui-font); letter-spacing: 1.1px; color: #fff;
+  text-transform: uppercase; text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+  opacity: 0; transition: opacity .16s ease; pointer-events: none;
+}
+.play.is-working, .play.is-failed { cursor: default; }
+.play.is-working .play-label, .play.is-failed .play-label { opacity: 1; }
+.play.is-working { filter: none; }
+.play.is-failed .play-fill { width: 100% !important; background: linear-gradient(180deg, rgba(196, 60, 54, .93), rgba(138, 34, 30, .95)); }
+.play.is-failed .play-label { font-size: 12.5px; letter-spacing: .8px; }
+.play.is-working .play-fill.is-indeterminate { animation: playPulse 1.4s ease-in-out infinite; }
+@keyframes playPulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
