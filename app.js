@@ -251,7 +251,11 @@
       auth.begin().then(function (res) {
         if (!res || !res.ok) {
           if (codeEl) codeEl.hidden = true;
-          if (statusEl) statusEl.textContent = res && res.error ? res.error : "Could not start the sign-in.";
+          // errors come back as {message, channel, ...}: showing the object
+          // itself is how the panel used to print "[object Object]"
+          var why = res && res.error ? (res.error.message || String(res.error)) : "Could not start the sign-in.";
+          if (statusEl) statusEl.textContent = why;
+          if (errEl) { errEl.textContent = why; errEl.hidden = false; }
           return;
         }
         if (codeEl) { codeEl.hidden = false; codeEl.textContent = res.userCode; }
