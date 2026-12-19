@@ -702,6 +702,7 @@
     versionSelect.innerHTML = releases.map(function (v) {
       return '<option value="' + v.id + '"' + (v.id === data.latest.release ? " selected" : "") + ">Release " + v.id + "</option>";
     }).join("");
+    if (window.ApexSetVersion) window.ApexSetVersion(versionSelect.value);
   }).catch(function () {});
 
   if (playBtn) {
@@ -748,7 +749,10 @@
   var search = document.getElementById("mods-search");
   var pills = document.getElementById("dm-pills");
   var versionSelect = document.getElementById("version-select");
-  var state = { query: "", category: "all", sort: "downloads", loader: "fabric", gameVersion: "", installed: new Set() };
+  var state = {
+    query: "", category: "all", sort: "downloads", loader: "fabric", gameVersion: "",
+    projectType: "mod", offset: 0, loading: false, ended: false, cache: {}
+  };
 
   function currentVersion() { return state.gameVersion || (versionSelect ? versionSelect.value : "1.21.4"); }
 
@@ -756,6 +760,12 @@
   var dmVersion = document.getElementById("dm-version-select");
   var dmLoader = document.getElementById("dm-loader-select");
   var dmSort = document.getElementById("dm-sort-select");
+
+  window.ApexSetVersion = function (v) {
+    if (!v) return;
+    syncVersionSelects(v);
+    if (dmVersion) dmVersion.value = v;
+  };
 
   function syncVersionSelects(v) {
     state.gameVersion = v;
@@ -785,13 +795,13 @@
         return '<option value="' + x.id + '"' + (x.id === cur ? " selected" : "") + ">" + x.id + "</option>";
       }).join("");
     }).catch(function () {});
-    dmVersion.addEventListener("change", function () { syncVersionSelects(dmVersion.value); loadMods(); });
+    dmVersion.addEventListener("change", function () { syncVersionSelects(dmVersion.value); state.cache = {}; loadMods(true); });
   }
   if (dmLoader) {
-    dmLoader.addEventListener("change", function () { state.loader = dmLoader.value; loadMods(); });
+    dmLoader.addEventListener("change", function () { state.loader = dmLoader.value; state.cache = {}; loadMods(true); });
   }
   if (dmSort) {
-    dmSort.addEventListener("change", function () { state.sort = dmSort.value; loadMods(); });
+    dmSort.addEventListener("change", function () { state.sort = dmSort.value; state.cache = {}; loadMods(true); });
   }
   function fmtDownloads(n) {
     if (!n) return "0";
@@ -831,20 +841,97 @@
     });
   }
 
-  function loadMods() {
-    if (!grid) return;
-    var chip = document.querySelector(".v3-select-mc b");
-    if (chip) chip.textContent = currentVersion();
-    refreshInstalled().then(function () {
-      return window.apexDesktop.mods.search({
-        query: state.query, loader: state.loader, gameVersion: currentVersion(),
-        category: state.category, sort: state.sort, limit: 12
-      });
+  var moreEl = document.getElementById("dm-more");
+  var moreText = document.getElementById("dm-more-text");
+  var PAGE = 20;
+
+  function cacheKey(offset) {
+    return [state.projectType, state.query, state.loader, currentVersion(), state.category, state.sort, offset].join("|");
+  }
+
+  function setMore(kind) {
+    if (!moreEl) return;
+    if (kind === "hidden") { moreEl.hidden = true; return; }
+    moreEl.hidden = false;
+    if (kind === "loading") { moreEl.className = "dm-more is-loading"; moreText.textContent = "Loading more\u2026"; }
+    else if (kind === "end") { moreEl.className = "dm-more is-end"; moreText.textContent = "End of results"; }
+    else if (kind === "error") {
+      moreEl.className = "dm-more is-error";
+      moreText.innerHTML = 'Could not reach Modrinth. <button class="btn btn-quiet" id="dm-retry" type="button">Try again</button>';
+    }
+  }
+
+  function fetchPage(offset) {
+    var key = cacheKey(offset);
+    if (state.cache[key]) return Promise.resolve(state.cache[key]);
+    return window.apexDesktop.mods.search({
+      query: state.query, loader: state.loader, gameVersion: currentVersion(),
+      category: state.category, sort: state.sort, limit: PAGE, offset: offset,
+      projectType: state.projectType
     }).then(function (res) {
-      if (!res || !res.ok) { render([]); return; }
-      render(res.hits || []);
+      if (res && res.ok) state.cache[key] = res;
+      return res;
     });
   }
+
+  function loadMods(reset) {
+    if (!grid || state.loading) return;
+    if (reset) { state.offset = 0; state.ended = false; grid.innerHTML = ""; }
+    state.loading = true;
+    setMore("loading");
+    refreshInstalled().then(function () {
+      return fetchPage(state.offset);
+    }).then(function (res) {
+      state.loading = false;
+      if (!res || !res.ok) { setMore("error"); return; }
+      var hits = res.hits || [];
+      if (!hits.length && state.offset === 0) {
+        grid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No results here. Try another tab or version.</p>';
+        setMore("hidden");
+        return;
+      }
+      grid.insertAdjacentHTML("beforeend", hits.map(cardHtml).join(""));
+      state.offset += hits.length;
+      state.ended = !hits.length || state.offset >= (res.total || 0);
+      setMore(state.ended ? "end" : "hidden");
+    }).catch(function () { state.loading = false; setMore("error"); });
+  }
+
+  function loadMore() {
+    if (state.loading || state.ended) return;
+    state.loading = true;
+    setMore("loading");
+    fetchPage(state.offset).then(function (res) {
+      state.loading = false;
+      if (!res || !res.ok) { setMore("error"); return; }
+      var hits = res.hits || [];
+      if (!hits.length) { state.ended = true; setMore("end"); return; }
+      grid.insertAdjacentHTML("beforeend", hits.map(cardHtml).join(""));
+      state.offset += hits.length;
+      state.ended = state.offset >= (res.total || 0);
+      setMore(state.ended ? "end" : "hidden");
+    }).catch(function () { state.loading = false; setMore("error"); });
+  }
+
+  var v3body = document.querySelector("#view-download-mods .v3-body");
+  if (v3body) {
+    v3body.addEventListener("scroll", function () {
+      if (v3body.scrollTop + v3body.clientHeight > v3body.scrollHeight - 420) loadMore();
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.id === "dm-retry") { e.preventDefault(); loadMods(state.offset === 0); return; }
+    var tab = e.target && e.target.closest ? e.target.closest("#dm-tabs .v3-tab") : null;
+    if (tab) {
+      e.preventDefault();
+      Array.prototype.forEach.call(document.querySelectorAll("#dm-tabs .v3-tab"), function (b) { b.classList.remove("is-active"); });
+      tab.classList.add("is-active");
+      state.projectType = tab.getAttribute("data-project");
+      state.cache = {};
+      loadMods(true);
+    }
+  }, true);
 
   function updateCounts(list) {
     var pill = document.querySelector('#mods-filter [data-filter="on"]');
@@ -1015,7 +1102,8 @@
       pill.classList.add("is-active");
       var label = pill.textContent.trim();
       state.category = label === "All Mods" ? "all" : label.toLowerCase().replace(/ & /g, "-").replace(/ /g, "-");
-      loadMods();
+      state.cache = {};
+      loadMods(true);
     }
   }, true);
 
@@ -1023,7 +1111,7 @@
     var timer = null;
     search.addEventListener("input", function () {
       clearTimeout(timer);
-      timer = setTimeout(function () { state.query = search.value.trim(); loadMods(); }, 350);
+      timer = setTimeout(function () { state.query = search.value.trim(); state.cache = {}; loadMods(true); }, 350);
     });
   }
 
@@ -1041,6 +1129,7 @@
 
   if (versionSelect) {
     versionSelect.addEventListener("change", function () {
+      if (window.ApexSetVersion) window.ApexSetVersion(versionSelect.value);
       if (document.body.getAttribute("data-route") === "installed-mods") renderInstalled();
       else loadMods();
     });
@@ -1048,13 +1137,13 @@
 
   document.addEventListener("apex:route", function (e) {
     var route = e.detail && e.detail.route;
-    if (route === "download-mods") loadMods();
+    if (route === "download-mods") loadMods(true);
     if (route === "installed-mods") renderInstalled();
   });
 
   setTimeout(function () {
     var route = document.body.getAttribute("data-route");
-    if (route === "download-mods") loadMods();
+    if (route === "download-mods") loadMods(true);
     if (route === "installed-mods") renderInstalled();
   }, 600);
 })();

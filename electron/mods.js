@@ -110,9 +110,9 @@ class Mods {
     return path.join(this.baseDir, 'game', 'mods' + (gameVersion ? '-' + gameVersion : ''));
   }
 
-  async search({ query = '', loader = '', gameVersion = '', category = '', sort = 'downloads', limit = 12, offset = 0 } = {}) {
-    const facets = [['project_type:mod']];
-    if (loader) facets.push(['categories:' + loader]);
+  async search({ query = '', loader = '', gameVersion = '', category = '', sort = 'downloads', limit = 12, offset = 0, projectType = 'mod' } = {}) {
+    const facets = [['project_type:' + (projectType || 'mod')]];
+    if (loader && (projectType || 'mod') === 'mod') facets.push(['categories:' + loader]);
     if (gameVersion) facets.push(['versions:' + gameVersion]);
     if (category && category !== 'all') facets.push(['categories:' + category]);
     const index = { downloads: 'downloads', relevance: 'relevance', updated: 'updated', newest: 'newest', follows: 'follows' }[sort] || 'downloads';
