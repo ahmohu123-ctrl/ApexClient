@@ -625,7 +625,7 @@
   }
 
   function cardHtml(h) {
-    var done = state.installed.has(h.id);
+    var done = state.installed.has(h.slug) || state.installed.has(h.id);
     var icon = h.icon
       ? '<img class="dc-thumb" src="' + h.icon + '" alt="" referrerpolicy="no-referrer">'
       : '<span class="dc-thumb dc-thumb-empty"></span>';
@@ -656,11 +656,15 @@
 
   function loadMods() {
     if (!grid) return;
-    window.apexDesktop.mods.search({
-      query: state.query, loader: state.loader, gameVersion: currentVersion(),
-      category: state.category, sort: state.sort, limit: 12
+    var chip = document.querySelector(".v3-select-mc b");
+    if (chip) chip.textContent = currentVersion();
+    refreshInstalled().then(function () {
+      return window.apexDesktop.mods.search({
+        query: state.query, loader: state.loader, gameVersion: currentVersion(),
+        category: state.category, sort: state.sort, limit: 12
+      });
     }).then(function (res) {
-      if (!res.ok) { render([]); return; }
+      if (!res || !res.ok) { render([]); return; }
       render(res.hits || []);
     });
   }
@@ -694,7 +698,7 @@
       btn.textContent = "INSTALLING...";
       window.apexDesktop.mods.install({ projectId: id, loader: state.loader, gameVersion: currentVersion() })
         .then(function (res) {
-          if (res.ok) { btn.textContent = "✓ INSTALLED"; btn.className = "dc-cta is-installed"; state.installed.add(id); }
+          if (res.ok) { btn.textContent = "✓ INSTALLED"; btn.className = "dc-cta is-installed"; state.installed.add(btn.closest('.dc').querySelector('.dc-title').textContent.toLowerCase().replace(/ /g,'-')); }
           else { btn.textContent = "FAILED"; btn.className = "dc-cta is-update"; }
         });
       return;

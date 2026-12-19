@@ -765,9 +765,10 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
 .dc { position: relative; height: 173px; background: #22222c; border: 1px solid #2f2f3a; border-radius: 10px; }
 .dc-plate { position: absolute; left: 10px; top: 11px; width: 65px; height: 65px; border-radius: 15px; background: #2b2b36; display: block; }
 .dc-thumb { position: absolute; left: 3px; top: 3px; width: 62px; height: 62px; border-radius: 50%; object-fit: cover; }
-.dc-title { position: absolute; left: 84px; top: 11px; margin: 0; font: 700 14.5px/1 var(--ui-font); color: #fff; }
+.dc-title { position: absolute; left: 84px; top: 11px; right: 12px; margin: 0; font: 700 14.5px/1 var(--ui-font); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dc-line { position: absolute; left: 84px; margin: 0; font: 400 11.5px/1 var(--ui-font); color: #9a9aa5; }
-.dc-line1 { top: 31px; display: flex; gap: 22px; }
+.dc-line1 { top: 31px; display: flex; gap: 16px; align-items: baseline; }
+.dc-line1 .dc-author { max-width: 92px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
 .dc-ver { color: #b9b9c2; }
 .dc-line2 { top: 49px; }
 .dc-line3 { top: 67px; }
