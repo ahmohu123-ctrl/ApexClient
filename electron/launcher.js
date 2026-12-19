@@ -13,7 +13,7 @@ const extract = require('extract-zip');
 
 const VERSION_MANIFEST = 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json';
 const RESOURCES = 'https://resources.download.minecraft.net/';
-const ADOPTIUM = () => 'https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jre&os=' + (process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux') + '&vendor=eclipse';
+const ADOPTIUM = (major) => 'https://api.adoptium.net/v3/assets/latest/' + (major || 21) + '/hotspot?architecture=x64&image_type=jre&os=' + (process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux') + '&vendor=eclipse';
 
 function platformName() {
   const p = process.platform;
@@ -203,11 +203,16 @@ class Launcher {
 
   async prepare(id, opts = {}) {
     this.startStallWatch();
-    this.step('Reading the version manifest for ' + id);
+    this.step('Checking files');
     const v = await this.versionJson(id);
+    // the version JSON says exactly which Java it was built for (25 for 26.4.1);
+    // guessing "the newest one available" is how a launch dies on the class version
+    this.requiredJava = (v.javaVersion && v.javaVersion.majorVersion) || 21;
+    this.javaComponent = (v.javaVersion && v.javaVersion.component) || null;
+    this.onLog('version ' + id + ' needs Java ' + this.requiredJava + (this.javaComponent ? ' (' + this.javaComponent + ')' : ''));
     const p = this.paths;
     const jobs = [];
-    this.step('Listing libraries and assets for ' + id);
+    this.step('Checking files');
 
     // client jar
     if (v.downloads && v.downloads.client) {
@@ -245,7 +250,7 @@ class Launcher {
     if (assetIndex) {
       const idxFile = path.join(p.indexes, assetIndex.id + '.json');
       if (!(await exists(idxFile))) {
-        this.step('Reading the asset index');
+        this.step('Checking assets');
         await download(assetIndex.url, idxFile, () => {});
       }
       const index = JSON.parse(await fsp.readFile(idxFile, 'utf8'));
@@ -445,9 +450,15 @@ class Launcher {
     }
 
     this.onLog('java search: ' + (tried.length ? tried.map((t) => t.path + ' -> ' + t.why).join(' | ') : 'nothing found'));
-    if (!good.length) return null;
-    good.sort((a, b) => (b.major === 21 ? 1 : 0) - (a.major === 21 ? 1 : 0) || b.major - a.major);
-    return { path: good[0].path, major: good[0].major, downloaded: false, why: good[0].why };
+    const need = this.requiredJava || 21;
+    const usable = good.filter((g) => g.major >= need);
+    if (!usable.length) {
+      this.onLog('no Java ' + need + '+ on this machine (' + good.map((g) => g.major).join(',') + ')');
+      return null;
+    }
+    // exact match first, then the closest thing above it
+    usable.sort((a, b) => Math.abs(a.major - need) - Math.abs(b.major - need) || a.major - b.major);
+    return { path: usable[0].path, major: usable[0].major, downloaded: false, why: usable[0].why };
   }
 
   javaMajor(exe) {
@@ -496,11 +507,12 @@ class Launcher {
       this.onLog('java: using ' + found.path + ' (' + found.why + ')');
       return found;
     }
-    this.step('No Java found anywhere - downloading Java 21');
-    this.onProgress({ phase: 'java', label: 'Downloading Java (none found)', percent: 0 });
-    const data = await getJson(ADOPTIUM());
+    const need = this.requiredJava || 21;
+    this.step('Downloading Java ' + need + ' (none found)');
+    this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, percent: 0, required: need });
+    const data = await getJson(ADOPTIUM(need));
     const pkg = data && data[0] && data[0].binary && data[0].binary.package;
-    if (!pkg || !pkg.link) throw new Error('No Java 21 build available for this platform');
+    if (!pkg || !pkg.link) throw new Error('No Java ' + need + ' build available for this platform');
     const archive = path.join(this.paths.java, /\.zip$/i.test(pkg.name || '') ? 'jre21.zip' : 'jre21.tar.gz');
     const total = (pkg.size || 0);
     let got = 0;
@@ -508,17 +520,17 @@ class Launcher {
       got += n;
       this._lastEmit = Date.now();
       this._step = 'downloading Java 21 (' + Math.round(got / 1048576) + ' MB)';
-      this.onProgress({ phase: 'java', label: 'Downloading Java (none found)', done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
+      this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
     });
-    this.step('Unpacking Java 21');
+    this.step('Unpacking Java');
     await this.unpackArchive(archive, this.paths.java);
     try { fs.rmSync(archive, { force: true }); } catch (e) {}
     const entries = fs.readdirSync(this.paths.java).filter((n) => n.startsWith('jdk') || n.startsWith('jre'));
     for (const e of entries) {
       const exe = path.join(this.paths.java, e, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
       if (fs.existsSync(exe)) {
-        this.step('Java 21 is ready');
-        return { path: exe, major: 21, downloaded: true };
+        this.step('Java ' + need + ' is ready');
+        return { path: exe, major: need, downloaded: true };
       }
     }
     throw new Error('Java extracted but no java executable found');
@@ -636,12 +648,37 @@ class Launcher {
     const child = spawn(java.path, args, { cwd: gameDir, windowsHide: true });
     this.child = child;
     const logStream = fs.createWriteStream(path.join(p.logs, 'game-' + Date.now() + '.log'), { flags: 'a' });
-    const pipe = (buf) => { const s = buf.toString(); logStream.write(s); this.onLog(s); };
+    const tail = [];
+    const pipe = (buf) => {
+      const s = buf.toString();
+      logStream.write(s);
+      this.onLog(s);
+      s.split(/\r?\n/).filter(Boolean).forEach((line) => { tail.push(line.trim()); if (tail.length > 12) tail.shift(); });
+    };
     child.stdout.on('data', pipe);
     child.stderr.on('data', pipe);
+    // "we sent the command" is not "the game is up": watch the process. A
+    // process alive past 4 seconds counts as running; one that dies inside
+    // 30 seconds with a non-zero code is a failed launch with a real reason.
+    const startedAt = Date.now();
+    const aliveCheck = setTimeout(() => {
+      if (this.child === child && !child.killed) {
+        this.onLog('game process alive after 4s: pid=' + child.pid);
+        this.onProgress({ phase: 'running', label: 'Minecraft is running', pid: child.pid, percent: 100 });
+      }
+    }, 4000);
+    if (aliveCheck.unref) aliveCheck.unref();
     child.on('exit', (code) => {
+      clearTimeout(aliveCheck);
       this.child = null;
       logStream.end();
+      const lived = Date.now() - startedAt;
+      if (code !== 0 && lived < 30000) {
+        this.onLog('game exited early: code=' + code + ' after ' + Math.round(lived / 1000) + 's');
+        const why = tail.filter((l) => /error|exception|denied|not found/i.test(l)).slice(-2).join(' / ') || tail.slice(-2).join(' / ');
+        this.onProgress({ phase: 'error', label: 'Minecraft closed right after starting (code ' + code + ')' + (why ? ': ' + why.slice(0, 160) : ' - open LOG') });
+        return;
+      }
       this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100 });
     });
     child.on('error', (e) => {

@@ -1291,3 +1291,18 @@ html, body { overflow-x: hidden; max-width: 100%; }
 /* ---- Java path row: buttons sit on the right like the other settings ---- */
 .setting-actions { display: flex; gap: 8px; align-items: center; }
 #java-note[data-warn], #ms-config-note[data-warn] { color: #e0b072; }
+
+/* ---- working: the artwork (which says PLAY) is replaced, never covered ---- */
+.play.is-working, .play.is-failed {
+  background-image: none;
+  background-color: #16281a;
+  box-shadow: inset 0 0 0 1px #2c5133;
+}
+.play.is-failed { background-color: #2a1517; box-shadow: inset 0 0 0 1px #5c2a2a; }
+.play.is-running {
+  background-image: none;
+  background: linear-gradient(180deg, #35b24a, #1f7a30);
+  box-shadow: inset 0 0 0 1px #63d06f, 0 0 18px rgba(63, 174, 74, .35);
+}
+.play.is-running .play-label { opacity: 1; font-size: 15px; letter-spacing: 1.6px; }
+.play.is-running .play-fill { display: none; }

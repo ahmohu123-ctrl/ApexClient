@@ -564,16 +564,9 @@
   }
 
   // PLAY answers at once now; this only speaks up if nothing happens for a minute
-  var watchdog = null;
-  function armWatchdog() {
-    clearTimeout(watchdog);
-    watchdog = setTimeout(function () {
-      setStatus("Still preparing - open LOG for the steps", "downloading");
-      if (window.apexDesktop.log && window.apexDesktop.log.note) {
-        window.apexDesktop.log.note("60s with no progress event after PLAY on version " + (versionSelect ? versionSelect.value : "?"));
-      }
-    }, 60000);
-  }
+  // The old 60s "Still preparing" note is gone: the button itself shows the
+  // step, and the launcher logs a stall with the exact step after 15s.
+  function armWatchdog() {}
   window.ApexArmWatchdog = armWatchdog;
 
   // PLAY carries the progress itself: the button fills green from the left and
@@ -588,6 +581,13 @@
     if (!playEl) return;
     playEl.classList.toggle("is-working", state === "working");
     playEl.classList.toggle("is-failed", state === "failed");
+    playEl.classList.toggle("is-running", state === "running");
+    if (state === "running") {
+      if (labelEl) labelEl.textContent = text || "GAME RUNNING";
+      if (fillEl) { fillEl.style.width = "0%"; fillEl.classList.remove("is-indeterminate"); }
+      playEl.disabled = true;
+      return;
+    }
     if (state === "idle") {
       if (labelEl) labelEl.textContent = "";
       if (fillEl) { fillEl.style.width = "0%"; fillEl.classList.remove("is-indeterminate"); }
@@ -776,11 +776,17 @@
       var mb = p.done ? " (" + Math.round(p.done / 1048576) + " MB" + (p.total ? " / " + Math.round(p.total / 1048576) + " MB" : "") + ")" : "";
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Java 21: " + (p.label || "preparing") + mb, "downloading");
-      if (setPlay) setPlay("working", "Downloading Java " + (p.percent ? Math.round(p.percent) + "%" : ""), p.percent);
+      if (setPlay) setPlay("working", "Downloading Java" + (p.required ? " " + p.required : "") + (p.percent ? " " + Math.round(p.percent) + "%" : ""), p.percent);
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      setStatus("Running Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
+      setStatus("Starting Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
       if (setPlay) setPlay("working", "Launching...", 100);
+    } else if (p.phase === "running") {
+      running = true;
+      if (window.ApexArmWatchdog) window.ApexArmWatchdog();
+      setStatus("Minecraft is running", "running");
+      if (setPlay) setPlay("running", "GAME RUNNING");
+      if (window.ApexEngine) window.ApexEngine.toast("Minecraft is running.");
     } else if (p.phase === "exited") {
       running = false;
       setStatus("Ready to play", "ready");
