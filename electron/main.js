@@ -2,6 +2,7 @@
 const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
 const { Launcher } = require('./launcher');
 const { Mods } = require('./mods');
+const { Auth } = require('./auth');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -50,6 +51,9 @@ let server = null;
 let launcher = null;
 let mainWindow = null;
 
+app.setAppUserModelId('com.apexclient.launcher');
+app.setName('Apex Client');
+
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   server = await startServer();
@@ -57,9 +61,12 @@ app.whenReady().then(async () => {
   const screen = requestedScreen();
   const query = screen ? '?screen=' + encodeURIComponent(screen) : '';
 
+  const sizeArg = process.argv.find((a) => a.startsWith('--size='));
+  const [winW, winH] = sizeArg ? sizeArg.slice('--size='.length).split('x').map(Number) : [1280, 720];
   const win = new BrowserWindow({
-    width: 1280,
-    height: 720,
+    width: winW || 1280,
+    height: winH || 720,
+    icon: path.join(ROOT, 'build', 'icon.png'),
     minWidth: 960,
     minHeight: 600,
     backgroundColor: '#0e0e12',
@@ -89,13 +96,46 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle('apex:launch', async (_e, opts) => {
     try {
-      const res = await launcher.launch({ versionId: opts.versionId, username: opts.username || 'Player', memoryMb: opts.memoryMb || 2048 });
+      let creds = {};
+      try {
+        if (auth.account) {
+          const t = await auth.token();
+          creds = { accessToken: t.accessToken, uuid: t.uuid, userType: 'msa', username: t.name };
+        }
+      } catch (e) { /* fall back to the offline identity, which always works */ }
+      const res = await launcher.launch({
+        versionId: opts.versionId,
+        username: creds.username || opts.username || 'Player',
+        memoryMb: opts.memoryMb || 2048,
+        uuid: creds.uuid,
+        accessToken: creds.accessToken || '0',
+        userType: creds.userType || 'legacy'
+      });
       return { ok: true, ...res, gameDir: launcher.paths.base };
     } catch (err) {
       return { ok: false, error: err.message };
     }
   });
   ipcMain.handle('apex:stop', () => ({ stopped: launcher.stop() }));
+  const auth = new Auth({
+    baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient')
+  });
+  const pushAuth = (evt) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:auth', evt); };
+  ipcMain.handle('auth:status', async () => {
+    try { return { ok: true, account: await auth.current(), config: auth.config() }; }
+    catch (err) { return { ok: false, error: err.message, config: auth.config() }; }
+  });
+  ipcMain.handle('auth:begin', async () => {
+    try { return await auth.begin(pushAuth); }
+    catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('auth:cancel', () => { auth.cancel(); return { ok: true }; });
+  ipcMain.handle('auth:signout', async () => { await auth.signOut(); return { ok: true }; });
+  ipcMain.handle('auth:open', (_e, url) => {
+    if (typeof url === 'string' && /^https:\/\/([a-z0-9-]+\.)*(microsoft\.com|microsoftonline\.com|live\.com)\//i.test(url)) shell.openExternal(url);
+    return { ok: true };
+  });
+
   const mods = new Mods({
     baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient'),
     onProgress: (p) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', p); }
@@ -123,28 +163,42 @@ app.whenReady().then(async () => {
   });
   win.loadURL('http://127.0.0.1:' + port + '/index.html' + query);
 
-  // The UI is drawn for a 1344x756 canvas; scale it to fit whatever window size
-  // the person uses instead of showing scrollbars.
-  win.webContents.on('did-finish-load', () => {
-    win.webContents.executeJavaScript(`(() => {
-      const fit = () => {
-        const s = Math.min(window.innerWidth / 1344, window.innerHeight / 756);
-        document.documentElement.style.overflow = 'hidden';
-        document.body.style.width = '1344px';
-        document.body.style.height = '756px';
-        document.body.style.transformOrigin = 'top left';
-        document.body.style.transform = 'scale(' + s + ')';
-      };
-      fit();
-      window.addEventListener('resize', fit);
-    })();`);
-  });
 
   // dev hook: APEX_SHOT=/path.png renders the window once and exits (used to verify builds)
   if (process.env.APEX_SHOT) {
+    const shotOpen = (process.argv.find((a) => a.startsWith('--shot-open=')) || '').slice('--shot-open='.length);
+    const shotJs = (process.argv.find((a) => a.startsWith('--shot-js=')) || '').slice('--shot-js='.length);
+    const shotFrames = Number((process.argv.find((a) => a.startsWith('--shot-frames=')) || '').slice('--shot-frames='.length)) || 0;
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
+        if (shotOpen) {
+          await win.webContents.executeJavaScript("window.ApexEngine && window.ApexEngine.openAccount(); true").catch(() => {});
+          if (shotOpen === 'ms') {
+            await win.webContents.executeJavaScript("document.getElementById('ms-signin').click(); true").catch(() => {});
+            await new Promise((r) => setTimeout(r, 1800));
+          }
+        }
+        if (shotJs) {
+          const out = await win.webContents.executeJavaScript(shotJs).catch((e) => ({ error: e.message }));
+          try {
+            fs.mkdirSync(path.dirname(process.env.APEX_SHOT), { recursive: true });
+            fs.writeFileSync(process.env.APEX_SHOT + '.result.json', JSON.stringify(out, null, 2));
+          } catch (e) {}
+        }
+        if (shotFrames > 0) {
+          const dir = path.dirname(process.env.APEX_SHOT);
+          const stem = path.basename(process.env.APEX_SHOT, '.png');
+          fs.mkdirSync(dir, { recursive: true });
+          for (let i = 0; i < shotFrames; i += 1) {
+            const frame = await win.webContents.capturePage();
+            fs.writeFileSync(path.join(dir, stem + '-' + String(i).padStart(3, '0') + '.png'), frame.toPNG());
+            await new Promise((r) => setTimeout(r, 85));
+          }
+          app.quit();
+          return;
+        }
         const image = await win.webContents.capturePage();
+        fs.mkdirSync(path.dirname(process.env.APEX_SHOT), { recursive: true });
         fs.writeFileSync(process.env.APEX_SHOT, image.toPNG());
         app.quit();
       }, 2500);

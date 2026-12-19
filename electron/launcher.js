@@ -343,7 +343,7 @@ class Launcher {
   }
 
   // ----------------------------------------------------------------- launch
-  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0' }) {
+  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy' }) {
     if (this.child) throw new Error('A game is already running');
     const id = versionId;
     const prep = await this.prepare(id);
@@ -365,7 +365,7 @@ class Launcher {
       assets_index_name: prep.assetIndexId || 'legacy',
       auth_uuid: offlineUuid,
       auth_access_token: accessToken,
-      user_type: 'legacy',
+      user_type: userType,
       version_type: v.type || 'release',
       user_properties: '{}',
       natives_directory: prep.nativesDir,
@@ -411,7 +411,7 @@ class Launcher {
       args.push(...v.minecraftArguments.split(' ').map(fill));
     } else {
       args.push('--username', username, '--version', id, '--gameDir', gameDir, '--assetsDir', p.assets,
-        '--assetIndex', prep.assetIndexId, '--uuid', offlineUuid, '--accessToken', accessToken, '--userType', 'legacy');
+        '--assetIndex', prep.assetIndexId, '--uuid', offlineUuid, '--accessToken', accessToken, '--userType', userType);
     }
 
     this.onProgress({ phase: 'launching', label: 'Starting Minecraft ' + id, percent: 100 });

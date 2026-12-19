@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Apex Client</title>
-<link rel="icon" href="assets/icon-mods.png">
+<link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="styles.css">
 <script>window.addEventListener("error",function(e){document.documentElement.setAttribute("data-error",(e.message||"")+" @"+String(e.filename||"").split("/").pop()+":"+(e.lineno||0));});window.addEventListener("unhandledrejection",function(e){document.documentElement.setAttribute("data-reject",String(e.reason&&e.reason.message||e.reason));});</script>
 </head>
@@ -13,36 +13,30 @@
   <!-- the launcher window: everything below is real DOM, wired by id and data-route -->
   <div class="window" id="launcher-window" data-window="launcher">
 
-    <header class="titlebar" id="titlebar" data-drag-handle="true">
-      <span class="lights" id="window-lights" aria-hidden="true">
-        <i class="light close"></i><i class="light min"></i><i class="light zoom"></i>
-      </span>
-    </header>
-
     <div class="workspace">
       <nav class="sidebar" id="sidebar" aria-label="Main">
-        <button class="nav-item" id="nav-home" type="button" data-route="home" style="top:47px">
+        <button class="nav-item" id="nav-home" type="button" data-route="home" style="top:24px">
           <img class="nav-icon" src="assets/icon-home.png" alt=""><span class="nav-label" data-i18n="nav.home">HOME</span>
         </button>
-        <button class="nav-item" id="nav-versions" type="button" data-route="versions" style="top:96px">
+        <button class="nav-item" id="nav-versions" type="button" data-route="versions" style="top:73px">
           <img class="nav-icon" src="assets/icon-versions.png" alt=""><span class="nav-label" data-i18n="nav.versions">VERSIONS</span>
         </button>
-        <button class="nav-item" id="nav-download-mods" type="button" data-route="download-mods" style="top:145px">
+        <button class="nav-item" id="nav-download-mods" type="button" data-route="download-mods" style="top:122px">
           <img class="nav-icon" src="assets/icon-download-mods.png" alt=""><span class="nav-label">DOWNLOAD MODS</span>
         </button>
-        <button class="nav-item" id="nav-installed-mods" type="button" data-route="installed-mods" style="top:194px">
+        <button class="nav-item" id="nav-installed-mods" type="button" data-route="installed-mods" style="top:171px">
           <img class="nav-icon" src="assets/icon-installed-mods.png" alt=""><span class="nav-label">INSTALLED MODS</span>
         </button>
-        <button class="nav-item" id="nav-downloads" type="button" data-route="downloads" style="top:243px">
+        <button class="nav-item" id="nav-downloads" type="button" data-route="downloads" style="top:220px">
           <img class="nav-icon" src="assets/icon-downloads.png" alt=""><span class="nav-label">DOWNLOADS</span>
         </button>
-        <button class="nav-item" id="nav-skins" type="button" data-route="skins" style="top:292px">
+        <button class="nav-item" id="nav-skins" type="button" data-route="skins" style="top:269px">
           <img class="nav-icon" src="assets/icon-skins.png" alt=""><span class="nav-label" data-i18n="nav.skins">SKINS</span>
         </button>
-        <button class="nav-item" id="nav-servers" type="button" data-route="servers" style="top:341px">
+        <button class="nav-item" id="nav-servers" type="button" data-route="servers" style="top:318px">
           <img class="nav-icon" src="assets/icon-servers.png" alt=""><span class="nav-label" data-i18n="nav.servers">SERVERS</span>
         </button>
-        <button class="nav-item" id="nav-settings" type="button" data-route="settings" style="top:390px">
+        <button class="nav-item" id="nav-settings" type="button" data-route="settings" style="top:367px">
           <img class="nav-icon" src="assets/icon-settings.png" alt=""><span class="nav-label" data-i18n="nav.settings">SETTINGS</span>
         </button>
         <button class="account" id="account-chip" type="button" data-action="account">
@@ -607,10 +601,16 @@
   <div class="dialog-backdrop" id="account-dialog" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
       <h2 class="dialog-title" id="account-title" data-i18n="account.title">Sign in</h2>
-      <p class="dialog-note" data-i18n="account.note">An offline account works here right away. Microsoft sign-in needs the desktop shell, which holds the client id and the token exchange.</p>
+      <p class="dialog-note" data-i18n="account.note">An offline account works right away. Sign in with Microsoft to show your real name and skin, and to play on servers.</p>
       <label class="dialog-label" for="offline-name" data-i18n="account.name">Offline name</label>
-      <input class="search" id="offline-name" maxlength="16" placeholder="Steve" autocomplete="off">
+      <input class="search" id="offline-name" maxlength="16" placeholder="Player" autocomplete="off">
       <p class="dialog-error" id="offline-error" hidden></p>
+      <div class="ms-panel" id="ms-panel" hidden>
+        <p class="ms-step">Open the link below and enter this code:</p>
+        <p class="ms-code" id="ms-code">········</p>
+        <button class="btn" id="ms-open" type="button">Open the browser</button>
+        <p class="ms-status" id="ms-status">Waiting for you to finish in the browser…</p>
+      </div>
       <div class="dialog-actions">
         <button class="btn btn-quiet" id="account-cancel" type="button" data-i18n="account.cancel">Cancel</button>
         <button class="btn btn-quiet" id="ms-signin" type="button" data-i18n="account.ms">Sign in with Microsoft</button>

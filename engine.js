@@ -16,7 +16,7 @@
 
   var DEFAULTS = {
     settings: { language: "en", memory: "4 GB", autoUpdate: "auto", javaPath: "" },
-    account: { type: "offline", name: "Steve", online: true },
+    account: { type: "offline", name: "Player" },
     profiles: [],
     installed: [],
     manifest: null
@@ -192,8 +192,8 @@
   }
 
   function signInMicrosoft() {
-    var bridge = window.apex && window.apex.microsoftSignIn;
-    if (typeof bridge === "function") return Promise.resolve(bridge());
+    var bridge = window.apexDesktop && window.apexDesktop.auth;
+    if (bridge && bridge.begin) return bridge.begin();
     return Promise.reject(new Error(t(
       "Microsoft sign-in needs the desktop shell: it holds the client id and the token exchange. The page cannot do it alone.",
       "تسجيل الدخول بمايكروسوفت محتاج المحرّك بتاع الديسكتوب: هو اللي شايل الـ client id وتبديل التوكن. الصفحة لوحدها مش بتقدر.")));
@@ -211,15 +211,23 @@
     var avatar = document.querySelector(".account-avatar");
     if (!name || !statusEl) return;
     if (state.account) {
+      var online = state.account.type === "msa";
       name.textContent = state.account.name;
-      statusEl.textContent = state.account.type === "msa" || state.account.online
-        ? t("Online", "متصل")
-        : t("Offline", "أوفلاين");
-      if (avatar && state.account.type === "msa" && state.account.skin) avatar.src = state.account.skin;
+      statusEl.textContent = online ? t("Online", "متصل") : t("Offline", "أوفلاين");
+      statusEl.setAttribute("data-state", online ? "online" : "offline");
+      if (avatar) avatar.src = online && state.account.skin ? state.account.skin : "assets/avatar.jpg";
     } else {
       name.textContent = t("Sign in", "سجّل الدخول");
-      statusEl.textContent = t("No account", "مفيش حساب");
+      statusEl.textContent = t("Offline", "أوفلاين");
+      statusEl.setAttribute("data-state", "offline");
     }
+  }
+
+  // the desktop shell owns the Microsoft tokens; the page only shows the result
+  function setAccount(account) {
+    state.account = account || null;
+    save();
+    renderAccount();
   }
 
   function openAccount() {
@@ -371,6 +379,7 @@
     play: play,
     signInOffline: signInOffline,
     signInMicrosoft: signInMicrosoft,
+    setAccount: setAccount,
     signOut: signOut,
     openAccount: openAccount,
     closeAccount: closeAccount,

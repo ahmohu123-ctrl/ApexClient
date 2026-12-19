@@ -1016,3 +1016,116 @@ body[data-route="apex-settings"] .game-bg { filter: brightness(.45) saturate(.9)
 .ax-mod-name { font-size: 12px; }
 
 .v3-row1 > .v3-btn:first-of-type { margin-left: auto; }
+
+/* ================================================================
+   Full-bleed: the launcher IS the window. No mockup chrome.
+   The OS frame is the only frame; the sidebar and stage fill it
+   edge to edge and every screen stretches with the window size.
+   ================================================================ */
+.screen { width: 100vw; height: 100vh; margin: 0; }
+.window {
+  position: absolute; inset: 0; width: auto; height: auto;
+  border-radius: 0; box-shadow: none;
+}
+.titlebar, .lights { display: none !important; }
+.workspace { position: absolute; inset: 0; }
+.sidebar { border-radius: 0; }
+.stage { top: 0 !important; }
+.hero { inset: 0; }
+.v3-body { overflow: auto; }
+.mc-grid { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); }
+.dm-grid { grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
+.bottombar .play { left: 50%; transform: translateX(-50%); }
+.bottombar .play:active { transform: translateX(-50%) translateY(1px); }
+.bottombar .status-pill { left: auto; right: 12px; }
+.news-card { top: auto; bottom: 96px; }
+.news-arrow { top: auto; bottom: 166px; }
+html[dir="rtl"] .bottombar .status-pill { right: auto; left: 12px; }
+
+/* ==================================================================
+   Polish pass — motion that stays out of the way (150–250ms, one
+   property at a time) and the Microsoft device-code panel.
+   ================================================================== */
+:root { --ease: cubic-bezier(.2, .7, .3, 1); }
+
+/* screen change: a short fade + lift, never a slide across the whole app */
+.view.anim-in { animation: viewIn .22s var(--ease) both; }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* cards: lift and a soft glow, no colour jump */
+.mc, .dc { transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease); }
+.mc:hover, .dc:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .38);
+  border-color: #3b3b49;
+}
+
+/* sidebar: the pill eases in, the row nudges, the label keeps its weight */
+.nav-item { transition: background-color .18s var(--ease), color .18s var(--ease), transform .16s var(--ease); }
+.nav-item:hover { transform: translateX(2px); }
+.nav-item:active { transform: translateX(2px) scale(.995); }
+html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
+
+/* toggles: a small spring on the knob */
+.toggle span { transition: transform .24s cubic-bezier(.34, 1.56, .64, 1), background-color .18s var(--ease); }
+.mc .sw, .mc .sw i { transition: background-color .18s var(--ease), right .2s var(--ease), left .2s var(--ease); }
+
+/* buttons: press, don't bounce */
+.btn, .v3-btn, .dc-cta, .seg, .v3-pill, .settings-tab, .thumb {
+  transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), transform .12s var(--ease);
+}
+.btn:active, .v3-btn:active, .dc-cta:active, .seg:active, .v3-pill:active, .settings-tab:active { transform: translateY(1px); }
+
+/* rows arrive one after another, quickly */
+.row { animation: rowIn .2s var(--ease) both; }
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+.row:nth-child(1) { animation-delay: 0ms; }
+.row:nth-child(2) { animation-delay: 18ms; }
+.row:nth-child(3) { animation-delay: 36ms; }
+.row:nth-child(4) { animation-delay: 54ms; }
+.row:nth-child(5) { animation-delay: 72ms; }
+.row:nth-child(6) { animation-delay: 90ms; }
+.row:nth-child(7) { animation-delay: 108ms; }
+.row:nth-child(8) { animation-delay: 126ms; }
+.row:nth-child(9) { animation-delay: 144ms; }
+.row:nth-child(10) { animation-delay: 162ms; }
+.row:nth-child(n+11) { animation-delay: 180ms; }
+
+/* every progress bar moves instead of jumping */
+.dl-big-track i, .bottombar .status-fill, .dc-cta .cta-fill { transition: width .25s linear; }
+
+/* INSTALL button: download state, filled from the left */
+.dc-cta.is-busy { background: #2b8234; position: relative; overflow: hidden; cursor: progress; }
+.dc-cta .cta-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 255, 255, .22); }
+.dc-cta .cta-label { position: relative; }
+
+/* What's New: equal thumbs, nothing clipped */
+.news-card { max-width: calc(100% - 264px); }
+.news-title { right: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.news-text { right: 16px; width: auto; max-height: 51px; overflow: hidden; }
+.news-thumbs { inset-inline-start: 271px; right: 16px; }
+.thumb { flex: 1 1 0; min-width: 0; width: auto; height: 56px; }
+.thumb-head { overflow: hidden; text-overflow: ellipsis; }
+.thumb-body { -webkit-line-clamp: 4; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* account chip state */
+.account-state[data-state="offline"] { color: #8a8a96; }
+.account-state[data-state="online"] { color: #7fe08d; }
+
+/* Microsoft device-code panel */
+.ms-panel { margin: 12px 0 0; padding: 12px 14px; background: #17171d; border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; }
+.ms-panel[hidden] { display: none; }
+.ms-step { margin: 0 0 6px; font-size: 11.5px; color: #9a9aa4; }
+.ms-code { margin: 0 0 10px; font: 700 24px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 4px; text-align: center; color: #7fe08d; user-select: all; }
+.ms-panel .btn { width: 100%; }
+.ms-status { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: #9a9aa4; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

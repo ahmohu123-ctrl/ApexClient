@@ -73,3 +73,26 @@ python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000/.
+
+
+## Microsoft sign-in (what you have to set up once)
+
+The launcher signs in with the OAuth 2.0 **device code** flow, the same shape Prism uses, so there is no
+redirect URL and no client secret in the app. You need one Azure app registration:
+
+1. Go to https://portal.azure.com -> Microsoft Entra ID -> App registrations -> **New registration**.
+2. Name it `Apex Client`. Supported account types: **Personal Microsoft accounts only** (or "any org + personal").
+   Leave the redirect URI empty - the device flow does not use one.
+3. After it is created, copy the **Application (client) ID**.
+4. In Authentication -> **Allow public client flows** = **Yes** (this is what enables the device code flow).
+5. Paste the id into `electron/config.json`:
+
+   ```json
+   { "microsoftClientId": "12345678-1234-1234-1234-123456789012" }
+   ```
+
+   (or set `APEX_MS_CLIENT_ID` in the environment for a build machine)
+
+That is the whole setup. Scopes requested are `XboxLive.signin offline_access`; nothing else.
+With the placeholder still in place the app says "Microsoft sign-in is not configured yet" instead of failing
+silently, and the offline account keeps working exactly as before.

@@ -1,0 +1,4 @@
+{
+  "microsoftClientId": "MICROSOFT_CLIENT_ID",
+  "_comment": "Paste your own Azure app (public client) Application (client) ID here. See README -> Microsoft sign-in."
+}

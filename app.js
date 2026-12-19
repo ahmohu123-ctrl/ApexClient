@@ -86,12 +86,13 @@
       if (on) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
     });
-    var STATUS = {
-      "installed-mods": "Ready to play (24 mods loaded)",
-      "download-mods": "Ready to play • Browse 5,000+ Mods",
-      "downloads": "Downloading 2 files (42.1 MB/s) • 68%"
-    };
-    if (STATUS[route]) setStatus(STATUS[route]);
+    // every status line is written by whoever knows the real numbers
+    var view = document.querySelector('.view[data-view="' + route + '"]');
+    if (view) {
+      view.classList.remove("anim-in");
+      void view.offsetWidth;
+      view.classList.add("anim-in");
+    }
     document.dispatchEvent(new CustomEvent("apex:route", { detail: { route: route } }));
   }
 
@@ -232,12 +233,28 @@
       }
     });
     document.getElementById("ms-signin").addEventListener("click", function () {
-      window.ApexEngine.signInMicrosoft().then(function () {
-        window.ApexEngine.closeAccount();
-      }).catch(function (e) {
-        var err = document.getElementById("offline-error");
-        err.textContent = e.message;
-        err.hidden = false;
+      var panel = document.getElementById("ms-panel");
+      var codeEl = document.getElementById("ms-code");
+      var statusEl = document.getElementById("ms-status");
+      var errEl = document.getElementById("offline-error");
+      var auth = window.apexDesktop && window.apexDesktop.auth;
+      errEl.hidden = true;
+      if (!auth) {
+        errEl.textContent = "Microsoft sign-in needs the desktop app.";
+        errEl.hidden = false;
+        return;
+      }
+      if (panel) panel.hidden = false;
+      if (statusEl) statusEl.textContent = "Contacting Microsoft…";
+      auth.begin().then(function (res) {
+        if (!res || !res.ok) {
+          if (codeEl) codeEl.hidden = true;
+          if (statusEl) statusEl.textContent = res && res.error ? res.error : "Could not start the sign-in.";
+          return;
+        }
+        if (codeEl) { codeEl.hidden = false; codeEl.textContent = res.userCode; }
+        if (statusEl) statusEl.textContent = "Waiting for you to finish in the browser…";
+        auth.open(res.verificationUri);
       });
     });
     document.addEventListener("keydown", function (e) {
@@ -669,9 +686,21 @@
     });
   }
 
+  function updateCounts(list) {
+    var pill = document.querySelector('#mods-filter [data-filter="on"]');
+    if (pill) pill.textContent = "Installed (" + list.length + ")";
+    var enabled = list.filter(function (m) { return m.enabled; }).length;
+    if (document.body.getAttribute("data-route") !== "downloads") {
+      var st = document.getElementById("status-text");
+      if (st) st.textContent = "Ready to play (" + enabled + " of " + list.length + " mods loaded)";
+    }
+    return list;
+  }
+
   function renderInstalled() {
     if (!installedGrid) return;
     refreshInstalled().then(function (list) {
+      updateCounts(list);
       if (!list.length) {
         installedGrid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No mods installed for ' + currentVersion() + ' yet. Install one from Download Mods.</p>';
         return;
@@ -690,24 +719,51 @@
           '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="Toggle"><i></i></button>' +
           '</article>';
       }).join("");
-      var pill = document.querySelector('#mods-filter [data-filter="on"]');
-      if (pill) pill.textContent = "Installed (" + list.length + ")";
-      var enabled = list.filter(function (m) { return m.enabled; }).length;
-      var status = document.getElementById("status-text");
-      if (status) status.textContent = "Ready to play (" + enabled + " of " + list.length + " mods loaded)";
     });
   }
+
+  var pendingInstall = null;
+
+  window.apexDesktop.onProgress(function (p) {
+    if (p.phase !== "mod") return;
+    var pct = Math.max(0, Math.min(100, p.percent || 0));
+    if (pendingInstall && pendingInstall.btn) {
+      var fill = pendingInstall.btn.querySelector(".cta-fill");
+      var label = pendingInstall.btn.querySelector(".cta-label");
+      if (fill) fill.style.width = pct + "%";
+      if (label) label.textContent = "DOWNLOADING " + Math.round(pct) + "%";
+    }
+    var st = document.getElementById("status-text");
+    if (st && pendingInstall && document.body.getAttribute("data-route") !== "downloads") {
+      st.textContent = "Downloading " + (p.label || "mod") + " • " + Math.round(pct) + "%" +
+        (p.speed ? " • " + (p.speed / 1048576).toFixed(1) + " MB/s" : "");
+    }
+  });
 
   document.addEventListener("click", function (e) {
     var btn = e.target.closest && e.target.closest("[data-install]");
     if (btn) {
       e.preventDefault();
+      if (btn.classList.contains("is-installed") || btn.classList.contains("is-busy")) return;
       var id = btn.getAttribute("data-install");
-      btn.textContent = "INSTALLING...";
+      btn.className = "dc-cta is-busy";
+      btn.innerHTML = '<span class="cta-fill"></span><span class="cta-label">DOWNLOADING 0%</span>';
+      pendingInstall = { btn: btn, id: id };
       window.apexDesktop.mods.install({ projectId: id, loader: state.loader, gameVersion: currentVersion() })
         .then(function (res) {
-          if (res.ok) { btn.textContent = "✓ INSTALLED"; btn.className = "dc-cta is-installed"; state.installed.add(btn.closest('.dc').querySelector('.dc-title').textContent.toLowerCase().replace(/ /g,'-')); }
-          else { btn.textContent = "FAILED"; btn.className = "dc-cta is-update"; }
+          if (pendingInstall && pendingInstall.btn === btn) pendingInstall = null;
+          if (res.ok) {
+            btn.className = "dc-cta is-installed";
+            btn.textContent = "✓ INSTALLED";
+            if (res.id) state.installed.add(res.id);
+            refreshInstalled().then(function (list) {
+              updateCounts(list);
+              if (document.body.getAttribute("data-route") === "installed-mods") renderInstalled();
+            });
+          } else {
+            btn.className = "dc-cta is-update";
+            btn.textContent = "FAILED";
+          }
         });
       return;
     }
@@ -775,4 +831,36 @@
     if (route === "download-mods") loadMods();
     if (route === "installed-mods") renderInstalled();
   }, 600);
+})();
+
+/* ======================================================== microsoft account
+   The device-code flow lives in the main process; this only draws it. */
+(function () {
+  var auth = window.apexDesktop && window.apexDesktop.auth;
+  if (!auth) return;
+  var panel = document.getElementById("ms-panel");
+  var codeEl = document.getElementById("ms-code");
+  var statusEl = document.getElementById("ms-status");
+  var openBtn = document.getElementById("ms-open");
+  var verifyUrl = "";
+
+  if (openBtn) openBtn.addEventListener("click", function () { if (verifyUrl) auth.open(verifyUrl); });
+
+  auth.onEvent(function (evt) {
+    if (!evt) return;
+    if (evt.state === "ok" && evt.account) {
+      if (window.ApexEngine) {
+        window.ApexEngine.setAccount(evt.account);
+        window.ApexEngine.closeAccount();
+        window.ApexEngine.toast("Signed in as " + evt.account.name);
+      }
+      if (panel) panel.hidden = true;
+    } else if (evt.state === "error") {
+      if (statusEl) statusEl.textContent = evt.message;
+    }
+  });
+
+  auth.status().then(function (res) {
+    if (res && res.ok && res.account && window.ApexEngine) window.ApexEngine.setAccount(res.account);
+  }).catch(function () {});
 })();
