@@ -63,14 +63,28 @@
       });
   }
 
+  // Which versions are really on disk. The desktop app answers from the
+  // filesystem; in a plain browser nothing is installed.
+  function installedIds() {
+    if (window.apexDesktop && window.apexDesktop.installedVersions) {
+      return window.apexDesktop.installedVersions()
+        .then(function (res) { return (res && res.versions) || []; })
+        .catch(function () { return []; });
+    }
+    return Promise.resolve([]);
+  }
+
   function versions() {
-    return cachedManifest().then(function (data) {
+    return Promise.all([cachedManifest(), installedIds()]).then(function (both) {
+      var data = both[0];
+      state.installed = both[1] || [];
       return (data.versions || []).map(function (v) {
         return {
           id: v.id,
           type: v.type,
           date: (v.releaseTime || "").slice(0, 10),
-          url: v.url
+          url: v.url,
+          installed: state.installed.indexOf(v.id) !== -1
         };
       });
     });

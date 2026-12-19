@@ -103,7 +103,8 @@ async function runLaunch(opts) {
       memoryMb: opts.memoryMb || 2048,
       uuid: creds.uuid,
       accessToken: creds.accessToken || '0',
-      userType: creds.userType || 'legacy'
+      userType: creds.userType || 'legacy',
+      server: opts.server || null
     });
     logLine('INFO ', 'launch finished in ' + Math.round((Date.now() - startedAt) / 1000) + 's: pid=' + res.pid + ' java=' + res.java);
     sendProgress({ phase: 'launching', label: 'Minecraft ' + opts.versionId + ' is running', percent: 100 });
@@ -240,6 +241,32 @@ app.whenReady().then(async () => {
   handle('apex:versions', async () => {
     const m = await launcher.manifest();
     return { latest: m.latest, versions: m.versions.map((v) => ({ id: v.id, type: v.type, releaseTime: v.releaseTime })) };
+  });
+  // Which Minecraft versions are on disk: a folder under versions/ with its
+  // own <id>.jar. This is what makes "Installed" survive a restart.
+  // Small user preferences (saved servers, memory) live in a real file so they
+  // survive a restart, a crash or a hard kill - localStorage did not.
+  const prefsFile = path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient', 'prefs.json');
+  function readPrefs() {
+    try { return JSON.parse(fs.readFileSync(prefsFile, 'utf8')) || {}; } catch (e) { return {}; }
+  }
+  handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
+  handle('prefs:set', (_e, patch) => {
+    const next = Object.assign(readPrefs(), patch || {});
+    try {
+      fs.mkdirSync(path.dirname(prefsFile), { recursive: true });
+      fs.writeFileSync(prefsFile, JSON.stringify(next, null, 2));
+    } catch (e) { return { ok: false, error: e.message }; }
+    return { ok: true, prefs: next };
+  });
+  handle('apex:installed-versions', async () => {
+    const dir = launcher.paths.versions;
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { return { ok: true, versions: [] }; }
+    const out = names.filter((id) => {
+      try { return fs.existsSync(path.join(dir, id, id + '.jar')); } catch (e) { return false; }
+    });
+    return { ok: true, versions: out };
   });
   handle('apex:launch', async (_e, opts) => {
     // Answer at once: preparing can take minutes (java, assets, libraries) and

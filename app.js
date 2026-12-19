@@ -673,13 +673,20 @@
   }
 
   var ICON = "assets/dl-i-grass.jpg";
+  function timeLabel(ts) {
+    if (!ts) return "";
+    try {
+      return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return ""; }
+  }
+
   function rowHtml(f) {
     var done = f.state === "done";
     var ico = done
       ? '<svg class="dl-st-ico" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6.3" fill="#3fae4a"/><path d="M4.1 7.2l2 2 3.7-4.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       : '<svg class="dl-st-ico" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.9" stroke="#8a8a96" stroke-width="1.5" fill="none" opacity=".45"/><path d="M7 1.1a5.9 5.9 0 0 1 5.9 5.9" stroke="#d5d5de" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>';
-    var status = done ? "Completed" : "Downloading... " + Math.round(f.percent || 0) + "%";
-    var detail = done ? "done" : (f.speed ? Math.round(f.speed / 1024) + " KB/s" : "");
+    var status = done ? "Completed" + (f.finishedAt ? " · " + timeLabel(f.finishedAt) : "") : "Downloading... " + Math.round(f.percent || 0) + "%";
+    var detail = done ? "" : (f.speed ? Math.round(f.speed / 1024) + " KB/s" : "");
     return '<li class="dl-row"><img class="dl-ico" src="' + ICON + '" alt="">' +
       '<span class="dl-name">' + f.label + '</span>' +
       '<span class="dl-status ' + (done ? "is-done" : "is-down") + '">' + ico + status + '</span>' +
@@ -745,7 +752,7 @@
         renderList();
       }
       if (p.label === "done") {
-        files.forEach(function (f) { f.state = "done"; });
+        files.forEach(function (f) { f.state = "done"; f.finishedAt = Date.now(); f.percent = 100; f.speed = 0; });
         renderList();
       }
       var big = document.getElementById("dl-big");
@@ -809,7 +816,9 @@
       armWatchdog();
       var memMb = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
       if (!memMb) memMb = 4096;
-      window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: memMb })
+      var joinTo = window.ApexJoinServer || null;
+      window.ApexJoinServer = null;
+      window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: memMb, server: joinTo })
         .then(function (res) {
           if (res && res.ok && res.state === "starting") { armWatchdog(); }
           if (!res || res.ok === false) {
@@ -1399,13 +1408,20 @@
     var setBtn = document.getElementById("ms-set-client-id");
     if (setBtn) {
       setBtn.addEventListener("click", function () {
-        var id = window.prompt("Azure application (client) id for Microsoft sign-in:", "");
-        if (!id || !id.trim()) return;
-        desktop.auth.setClientId(id.trim()).then(function (res) {
+        var id = window.prompt("Azure application (client) id for Microsoft sign-in (leave empty to clear):", "");
+        if (id === null) return;                 // cancelled
+        desktop.auth.setClientId(String(id).trim()).then(function (res) {
           if (res && res.ok) {
-            note.removeAttribute("data-warn");
-            note.textContent = "Saved. Microsoft sign-in is configured - try the account panel.";
-            if (window.ApexEngine) window.ApexEngine.toast("Microsoft client id saved.");
+            var cfg = (res && res.config) || {};
+            if (cfg.configured) {
+              note.removeAttribute("data-warn");
+              note.textContent = "Saved. Microsoft sign-in is configured - try the account panel.";
+              if (window.ApexEngine) window.ApexEngine.toast("Microsoft client id saved.");
+            } else {
+              note.setAttribute("data-warn", "1");
+              note.textContent = "Cleared. Microsoft sign-in not configured. Offline play works now.";
+              if (window.ApexEngine) window.ApexEngine.toast("Microsoft client id cleared.");
+            }
           } else {
             note.textContent = (res && res.error && (res.error.message || res.error)) || "That client id was not accepted.";
             note.setAttribute("data-warn", "1");
@@ -1421,7 +1437,7 @@
         var id = String(cfg.microsoftClientId || "");
         note.textContent = "Configured - Azure client id " + id.slice(0, 4) + "..." + id.slice(-4) + ". Sign in from the account panel.";
       } else {
-        note.textContent = "Microsoft sign-in not configured. Put your Azure app client id in electron/config.json (microsoftClientId) and rebuild. Offline play works now.";
+        note.textContent = "Microsoft sign-in not configured. Press Set client id and paste your Azure app client id. Offline play works now.";
         note.setAttribute("data-warn", "1");
       }
     }).catch(function () {
@@ -1446,10 +1462,27 @@
   var serverList = document.getElementById("server-list");
   if (serverList) {
     var KEY = "apex.servers.v1";
-    var readServers = function () {
-      try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
+    var serverCache = [];
+    var readServers = function () { return serverCache; };
+    var writeServers = function (list) {
+      serverCache = list;
+      try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+      var desktop = window.apexDesktop;
+      if (desktop && desktop.prefs) desktop.prefs.set({ servers: list }).catch(function () {});
     };
-    var writeServers = function (list) { localStorage.setItem(KEY, JSON.stringify(list)); };
+    (function loadServers() {
+      var desktop = window.apexDesktop;
+      if (desktop && desktop.prefs) {
+        desktop.prefs.get().then(function (res) {
+          var list = (res && res.prefs && res.prefs.servers) || null;
+          if (list) serverCache = list;
+          else { try { serverCache = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { serverCache = []; } }
+          paintServers();
+        }).catch(function () {});
+      } else {
+        try { serverCache = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { serverCache = []; }
+      }
+    })();
 
     var paintServers = function () {
       var list = readServers();
@@ -1460,7 +1493,8 @@
         li.setAttribute("data-server", String(i));
         li.innerHTML = '<span class="row-main"><span class="row-name"></span><span class="row-sub"></span></span>' +
           '<span class="row-meta"></span>' +
-          '<button class="btn btn-quiet" type="button" data-remove-server="' + i + '">Remove</button>';
+          '<span class="row-actions"><button class="btn" type="button" data-join-server="' + i + '">Join</button>' +
+          '<button class="btn btn-quiet" type="button" data-remove-server="' + i + '">Remove</button></span>';
         li.querySelector(".row-name").textContent = srv.name;
         li.querySelector(".row-sub").textContent = srv.address;
         li.querySelector(".row-meta").textContent = "saved";
@@ -1478,21 +1512,59 @@
         : "No servers saved yet. Add one with its address (for example mc.hypixel.net).";
     };
 
+    var dlg = document.getElementById("server-dialog");
+    var nameIn = document.getElementById("server-name");
+    var addrIn = document.getElementById("server-address");
+    var dlgErr = document.getElementById("server-error");
+    function openServerDialog() {
+      if (!dlg) return;
+      if (nameIn) nameIn.value = "";
+      if (addrIn) addrIn.value = "";
+      if (dlgErr) { dlgErr.hidden = true; dlgErr.textContent = ""; }
+      dlg.hidden = false;
+      if (addrIn) addrIn.focus();
+    }
+    function closeServerDialog() { if (dlg) dlg.hidden = true; }
+
     var addServer = document.getElementById("add-server");
     if (addServer) {
-      addServer.addEventListener("click", function (e) {
-        e.preventDefault();
-        var address = window.prompt("Server address (for example mc.hypixel.net):", "");
-        if (!address || !address.trim()) return;
-        var name = window.prompt("Name for this server:", address.trim()) || address.trim();
+      addServer.addEventListener("click", function (e) { e.preventDefault(); openServerDialog(); });
+    }
+    var saveServer = document.getElementById("server-save");
+    if (saveServer) {
+      saveServer.addEventListener("click", function () {
+        var address = (addrIn && addrIn.value || "").trim();
+        var name = (nameIn && nameIn.value || "").trim() || address;
+        if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(address)) {
+          if (dlgErr) { dlgErr.textContent = "That does not look like a server address (for example mc.example.net or play.example.net:25565)."; dlgErr.hidden = false; }
+          return;
+        }
         var list = readServers();
-        list.push({ name: name.trim(), address: address.trim() });
+        list.push({ name: name, address: address });
         writeServers(list);
         paintServers();
-        toast("Saved " + name.trim() + ".");
+        closeServerDialog();
+        toast("Saved " + name + ".");
       });
     }
+    var cancelServer = document.getElementById("server-cancel");
+    if (cancelServer) cancelServer.addEventListener("click", closeServerDialog);
+    if (dlg) {
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) closeServerDialog(); });
+    }
     serverList.addEventListener("click", function (e) {
+      var join = e.target.closest("[data-join-server]");
+      if (join) {
+        var srv = readServers()[Number(join.getAttribute("data-join-server"))];
+        if (!srv) return;
+        window.ApexJoinServer = srv.address;
+        if (navigator.clipboard) { try { navigator.clipboard.writeText(srv.address); } catch (err) {} }
+        toast("Joining " + srv.name + " - the address is on the clipboard too.");
+        var play = document.getElementById("play-button");
+        route("home");
+        if (play) setTimeout(function () { play.click(); }, 250);
+        return;
+      }
       var rm = e.target.closest("[data-remove-server]");
       if (!rm) return;
       var i = Number(rm.getAttribute("data-remove-server"));
@@ -1518,11 +1590,21 @@
   // ------------------------------------------------------- memory for the game
   var memSel = document.getElementById("settings-memory");
   var savedMem = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
+  if (window.apexDesktop && window.apexDesktop.prefs) {
+    window.apexDesktop.prefs.get().then(function (res) {
+      var fromFile = res && res.prefs && res.prefs.memoryMb;
+      if (fromFile && memSel) {
+        localStorage.setItem("apex.memoryMb", String(fromFile));
+        memSel.value = Math.round(fromFile / 1024) + " GB";
+      }
+    }).catch(function () {});
+  }
   if (memSel) {
     if (savedMem) memSel.value = savedMem + " GB";
     memSel.addEventListener("change", function () {
       var gb = parseInt(memSel.value, 10) || 4;
       localStorage.setItem("apex.memoryMb", String(gb * 1024));
+      if (window.apexDesktop && window.apexDesktop.prefs) window.apexDesktop.prefs.set({ memoryMb: gb * 1024 }).catch(function () {});
       if (window.ApexEngine && window.ApexEngine.state && window.ApexEngine.state.settings) {
         window.ApexEngine.state.settings.memory = gb + " GB";
         if (window.ApexEngine.save) window.ApexEngine.save();

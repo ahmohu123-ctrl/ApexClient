@@ -436,16 +436,16 @@ class Launcher {
   }
 
   // ----------------------------------------------------------------- launch
-  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy' }) {
+  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null }) {
     if (this.child) throw new Error('A game is already running');
     try {
-      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType });
+      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server });
     } finally {
       this.stopStallWatch();
     }
   }
 
-  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy' }) {
+  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null }) {
     const id = versionId;
     const prep = await this.prepare(id);
     const v = prep.version;
@@ -539,6 +539,11 @@ class Launcher {
       ' entries, separator "' + (process.platform === 'win32' ? ';' : ':') + '", ' + prep.classpath.length + ' chars');
     this.onLog('cmd: ' + [java.path].concat(args).map((a) => (/\s/.test(a) ? '"' + a + '"' : a)).join(' '));
     this.onProgress({ phase: 'launching', label: 'Starting Minecraft ' + id, percent: 100 });
+    if (server) {
+      const [host, port] = String(server).split(':');
+      args.push('--server', host, '--port', String(port || 25565));
+      this.onLog('joining server: ' + host + ':' + String(port || 25565));
+    }
     const child = spawn(java.path, args, { cwd: gameDir, windowsHide: true });
     this.child = child;
     const logStream = fs.createWriteStream(path.join(p.logs, 'game-' + Date.now() + '.log'), { flags: 'a' });

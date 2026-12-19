@@ -392,25 +392,14 @@
           <header class="view-head">
             <p class="view-kicker" data-i18n="v.skins.kicker">CHARACTER</p>
             <h1 class="view-title" data-i18n="nav.skins">SKINS</h1>
-            <p class="view-sub" data-i18n="v.skins.sub">Your skin, your capes, and the ones you have saved.</p>
+            <p class="view-sub" data-i18n="v.skins.sub">Your skin and your capes.</p>
           </header>
           <div class="split">
-            <div class="panel skin-stage" id="skin-stage" aria-label="Skin preview">
-              <div class="skin-figure" id="skin-figure"></div>
-              <p class="panel-note" data-i18n="v.skins.preview">Preview</p>
-            </div>
-            <div class="skin-side">
-              <div class="panel">
-                <h2 class="panel-title" data-i18n="v.skins.current">Current skin</h2>
-                <p class="panel-line">Steve · Classic</p>
-                <p class="panel-note">Skin upload is not wired into this build yet. Your Mojang skin shows in game.</p>
-              </div>
-              <div class="panel">
-                <h2 class="panel-title" data-i18n="v.skins.capes">Capes</h2>
-                <ul class="rows rows-compact">
-                  <li class="row"><span class="row-main"><span class="row-name">Migrator</span></span><span class="row-meta">2019</span></li>
-                  <li class="row"><span class="row-main"><span class="row-name">Vanilla</span></span><span class="row-meta">2021</span></li>
-                </ul>
+            <div class="panel skin-stage">
+              <div class="empty-state" id="skins-empty">
+                <h2 class="panel-title">Skins need Microsoft sign-in</h2>
+                <p class="panel-note">Your skin and capes belong to your Minecraft account. Sign in with Microsoft and the game will use them; nothing to set up here.</p>
+                <button class="btn" type="button" data-action="account">Sign in</button>
               </div>
             </div>
           </div>
@@ -577,6 +566,21 @@
         <button class="btn btn-quiet" id="account-cancel" type="button" data-i18n="account.cancel">Cancel</button>
         <button class="btn btn-quiet" id="ms-signin" type="button" data-i18n="account.ms">Sign in with Microsoft</button>
         <button class="btn" id="offline-signin" type="button" data-i18n="account.offline">Use offline account</button>
+      </div>
+    </div>
+  </div>
+  <div class="dialog-backdrop" id="server-dialog" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="server-title">
+      <h2 class="dialog-title" id="server-title">Add a server</h2>
+      <p class="dialog-note">Saved on this PC. Join launches the game and connects straight to it.</p>
+      <label class="dialog-label" for="server-name">Name</label>
+      <input class="search" id="server-name" maxlength="40" placeholder="My server" autocomplete="off">
+      <label class="dialog-label" for="server-address">Address</label>
+      <input class="search" id="server-address" maxlength="120" placeholder="mc.example.net" autocomplete="off">
+      <p class="dialog-error" id="server-error" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn btn-quiet" id="server-cancel" type="button">Cancel</button>
+        <button class="btn" id="server-save" type="button">Save server</button>
       </div>
     </div>
   </div>

@@ -1272,3 +1272,18 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .play.is-failed .play-label { font-size: 12.5px; letter-spacing: .8px; }
 .play.is-working .play-fill.is-indeterminate { animation: playPulse 1.4s ease-in-out infinite; }
 @keyframes playPulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+
+/* ---- settings tabs read as buttons, not as plain text ---- */
+.settings-tab {
+  display: block; width: 100%; text-align: left; padding: 9px 12px; margin: 0 0 4px;
+  border: 1px solid transparent; border-radius: 8px; background: #17171f;
+  font: 500 12.5px/1.2 var(--ui-font); color: #b9b9c4; cursor: pointer;
+  transition: background .14s var(--ease), color .14s var(--ease), border-color .14s var(--ease);
+}
+.settings-tab:hover { background: #20202a; color: #e8e8ee; border-color: #2c2c37; }
+.settings-tab.is-active { background: #23232e; color: #fff; border-color: #3a3a46; }
+
+/* ---- one honest empty state, used by screens with nothing real to show ---- */
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; padding: 30px; text-align: center; }
+.empty-state .panel-title { margin: 0; }
+.empty-state .panel-note { max-width: 420px; margin: 0; }

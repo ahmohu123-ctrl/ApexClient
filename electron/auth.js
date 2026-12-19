@@ -57,6 +57,14 @@ function readConfig(baseDir) {
 // attempt; nothing is rebuilt.
 function writeClientId(baseDir, id) {
   const clean = String(id || '').trim();
+  if (!clean) {
+    // an empty value clears the override and the build/env value takes over
+    const file = userConfigPath(baseDir);
+    const current = readUserConfig(baseDir);
+    delete current.microsoftClientId;
+    try { fs.writeFileSync(file, JSON.stringify(current, null, 2)); } catch (e) { /* nothing saved yet */ }
+    return { ok: true, cleared: true, file };
+  }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)) {
     throw new Error('That does not look like an Azure application (client) id - it should look like 00000000-0000-0000-0000-000000000000.');
   }
