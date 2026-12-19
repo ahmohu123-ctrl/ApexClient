@@ -693,8 +693,21 @@ class Launcher {
             '. The bundled loader is missing and meta.fabricmc.net did not answer.');
         }
       }
-      prep.classpath = prep.classpath + ':' + fabric.libraries.join(':');
-      if (process.platform === 'win32') prep.classpath = prep.classpath.replace(/^:/, '');
+      // The classpath separator is ';' on Windows and ':' everywhere else.
+      // Joining with ':' on Windows welded every loader jar onto the previous
+      // entry, so the JVM never saw fabric-loader and died with
+      // "ClassNotFoundException: ...knot.KnotClient".
+      const cpSep = process.platform === 'win32' ? ';' : ':';
+      prep.classpath = [prep.classpath].concat(fabric.libraries).filter(Boolean).join(cpSep);
+      const loaderJar = fabric.libraries.find((j) => /fabric-loader/.test(j));
+      if (loaderJar) {
+        const exists = fs.existsSync(loaderJar);
+        let size = 0;
+        try { size = exists ? fs.statSync(loaderJar).size : 0; } catch (e) {}
+        this.onLog('BUNDLED loader path=' + loaderJar + ' exists=' + exists + ' size=' + size);
+      }
+      this.onLog('CLASSPATH fabric entries present=' + fabric.libraries.every((j) => prep.classpath.split(cpSep).indexOf(j) !== -1) +
+        ' separator="' + cpSep + '" total=' + prep.classpath.split(cpSep).length);
     } else {
       this.onLog('LOADER=vanilla (no mods are loaded)');
     }
@@ -763,6 +776,7 @@ class Launcher {
     }
 
     const mainClass = fabric ? fabric.mainClass : (v.mainClass || 'net.minecraft.client.main.Main');
+    this.onLog('MAINCLASS=' + mainClass);
     args.push(mainClass);
 
     if (v.arguments && v.arguments.game) {
