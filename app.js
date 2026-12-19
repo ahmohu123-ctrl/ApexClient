@@ -721,8 +721,15 @@
       if (bigMeta) bigMeta.textContent = (p.speed ? Math.round(p.speed / 1048576 * 10) / 10 + " MB/s • " : "") + fmtBytes(p.done) + " / " + fmtBytes(p.total);
       if (bigEta) bigEta.textContent = fmtEta(p.eta);
       setStatus("Downloading " + (p.files || 0) + " files (" + Math.round((p.speed || 0) / 1048576 * 10) / 10 + " MB/s) • " + Math.round(p.percent || 0) + "%", "downloading");
+    } else if (p.phase === "prep") {
+      // every launch step reports itself, so the bar never sits still
+      if (window.ApexArmWatchdog) window.ApexArmWatchdog();
+      setStatus(p.label || "Preparing...", "downloading");
+      if (window.ApexDesktopNote) window.ApexDesktopNote(p.label);
     } else if (p.phase === "java") {
-      setStatus("Preparing Java 21...", "downloading");
+      var mb = p.done ? " (" + Math.round(p.done / 1048576) + " MB" + (p.total ? " / " + Math.round(p.total / 1048576) + " MB" : "") + ")" : "";
+      if (window.ApexArmWatchdog) window.ApexArmWatchdog();
+      setStatus("Java 21: " + (p.label || "preparing") + mb, "downloading");
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Running Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
@@ -1335,6 +1342,29 @@
   document.addEventListener("apex:mods-changed", function () { setTimeout(paintInstalledCount, 400); });
   document.addEventListener("apex:route", function () { setTimeout(paintInstalledCount, 400); });
   window.addEventListener("load", function () { setTimeout(paintInstalledCount, 1200); });
+
+  // -------------------------------------- Microsoft sign-in configuration
+  (function () {
+    var note = document.getElementById("ms-config-note");
+    if (!note) return;
+    var desktop = window.apexDesktop;
+    if (!desktop || !desktop.auth) {
+      note.textContent = "Microsoft sign-in needs the desktop app. Offline play works.";
+      return;
+    }
+    desktop.auth.status().then(function (res) {
+      var cfg = (res && res.config) || {};
+      if (cfg.configured) {
+        var id = String(cfg.microsoftClientId || "");
+        note.textContent = "Configured - Azure client id " + id.slice(0, 4) + "..." + id.slice(-4) + ". Sign in from the account panel.";
+      } else {
+        note.textContent = "Microsoft sign-in not configured. Put your Azure app client id in electron/config.json (microsoftClientId) and rebuild. Offline play works now.";
+        note.setAttribute("data-warn", "1");
+      }
+    }).catch(function () {
+      note.textContent = "Could not read the sign-in configuration. Offline play works.";
+    });
+  })();
 
   // ------------------------------------------------- downloads search box
   var dlSearch = document.getElementById("downloads-search");

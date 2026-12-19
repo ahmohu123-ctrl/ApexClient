@@ -78,6 +78,7 @@ function sendProgress(p) {
 }
 
 let launchJob = null;
+let auth = null;
 let installJob = null;
 
 async function runLaunch(opts) {
@@ -86,7 +87,7 @@ async function runLaunch(opts) {
   try {
     let creds = {};
     try {
-      if (auth.account) {
+      if (auth && auth.account) {
         const t = await auth.token();
         creds = { accessToken: t.accessToken, uuid: t.uuid, userType: 'msa', username: t.name };
         logLine('INFO ', 'account: Microsoft ' + t.name);
@@ -94,7 +95,7 @@ async function runLaunch(opts) {
         logLine('INFO ', 'account: offline ' + (opts.username || 'Player'));
       }
     } catch (e) {
-      logLine('WARN ', 'account token unavailable, using the offline identity: ' + e.message);
+      logLine('WARN ', 'no Microsoft account was used (' + e.message + ') - starting with the offline identity');
     }
     const res = await launcher.launch({
       versionId: opts.versionId,
@@ -122,8 +123,16 @@ function logLine(tag, msg) {
   return msg;
 }
 
-process.on('uncaughtException', (err) => { logLine('FATAL', 'uncaught: ' + (err && err.stack ? err.stack : err)); });
-process.on('unhandledRejection', (err) => { logLine('FATAL', 'unhandled rejection: ' + (err && err.stack ? err.stack : err)); });
+// A failing log write, a locked file or a broken promise must never close the
+// launcher: record it and keep the window alive.
+process.on('uncaughtException', (err) => {
+  logLine('FATAL', 'uncaught: ' + (err && err.stack ? err.stack : err));
+  logLine('INFO ', 'kept running after that error');
+});
+process.on('unhandledRejection', (err) => {
+  logLine('FATAL', 'unhandled rejection: ' + (err && err.stack ? err.stack : err));
+  logLine('INFO ', 'kept running after that rejection');
+});
 
 /* Every channel answers with a plain object. A thrown error becomes
    {ok:false, error:{message, stack, code, channel}} instead of Electron's
@@ -162,7 +171,15 @@ app.whenReady().then(async () => {
     const stLauncher = new Launcher({
       baseDir: stBase,
       logger: log,
-      onProgress: (p) => { if (p && p.phase === 'download' && p.label === 'done') log.info('selftest: downloads finished'); },
+      onProgress: (p) => {
+        // every step lands in the log: the CI job reads it to prove the
+        // pipeline moved instead of sitting silent
+        if (!p) return;
+        if (p.phase === 'prep') log.info('selftest step: ' + p.label);
+        else if (p.phase === 'download' && p.label === 'done') log.info('selftest: downloads finished');
+        else if (p.phase === 'download' && p.label === 'starting') log.info('selftest: download queue built (' + (p.files || 0) + ' files)');
+        else if (p.phase === 'java') log.info('selftest: java ' + (p.label || '') + (p.done ? ' ' + Math.round(p.done / 1048576) + 'MB' : ''));
+      },
       onLog: (line) => { log.line('GAME ', String(line).trim()); }
     });
     let code = 0;
@@ -319,15 +336,24 @@ app.whenReady().then(async () => {
   handle('log:path', () => ({ ok: true, path: log ? log.path : LOG_FALLBACK }));
   handle('log:open', async () => {
     const target = log ? log.path : LOG_FALLBACK;
-    const res = await shell.openPath(target);
-    return { ok: !res, path: target, error: res || null };
+    // open a copy: Windows keeps the original locked while Notepad has it open,
+    // and that lock used to make the launcher crash on its next write
+    const copy = path.join(app.getPath('temp'), 'ApexClient-launcher.log');
+    let toOpen = target;
+    try {
+      fs.copyFileSync(target, copy);
+      toOpen = copy;
+      logLine('NOTE ', 'log opened as a copy at ' + copy);
+    } catch (e) { /* no copy: open the original */ }
+    const res = await shell.openPath(toOpen);
+    return { ok: !res, path: toOpen, source: target, error: res || null };
   });
   handle('log:lines', async () => {
     const target = log ? log.path : LOG_FALLBACK;
     try { const txt = fs.readFileSync(target, 'utf8'); return { ok: true, path: target, text: txt.slice(-8000) }; }
     catch (err) { return { ok: false, error: { message: err.message, code: err.code } }; }
   });
-  const auth = new Auth({
+  auth = new Auth({
     baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient')
   });
   const pushAuth = (evt) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:auth', evt); };

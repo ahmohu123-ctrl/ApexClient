@@ -59,9 +59,28 @@ function getJson(url) {
 
 function download(url, dest, onBytes) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const settle = (fn, val) => { if (!settled) { settled = true; fn(val); } };
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     const tmp = dest + '.part';
     const file = fs.createWriteStream(tmp);
+    // The rename runs inside a stream callback: an EPERM here (antivirus, or
+    // the user has the file open) used to escape as an uncaught exception and
+    // take the whole launcher down. It is a normal, recoverable failure.
+    const save = () => {
+      try {
+        try { fs.renameSync(tmp, dest); }
+        catch (e) {
+          try { fs.rmSync(dest, { force: true }); } catch (e2) {}
+          fs.renameSync(tmp, dest);
+        }
+        settle(resolve, dest);
+      } catch (e) {
+        try { fs.rmSync(tmp, { force: true }); } catch (e3) {}
+        settle(reject, new Error('Could not save ' + path.basename(dest) + ' (' + (e.code || e.message) + ')'));
+      }
+    };
+    file.on('error', (e) => { try { file.close(); } catch (e2) {} try { fs.rmSync(tmp, { force: true }); } catch (e3) {} settle(reject, e); });
     const go = (target) => {
       https.get(target, { headers: { 'User-Agent': 'ApexClient/1.0' } }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
@@ -78,7 +97,7 @@ function download(url, dest, onBytes) {
         }
         res.on('data', (chunk) => onBytes && onBytes(chunk.length));
         res.pipe(file);
-        file.on('finish', () => file.close(() => { fs.renameSync(tmp, dest); resolve(dest); }));
+        file.on('finish', () => file.close(save));
       }).on('error', (e) => { file.close(); fs.rmSync(tmp, { force: true }); reject(e); });
     };
     go(url);
@@ -155,10 +174,40 @@ class Launcher {
   }
 
   // ---------------------------------------------------------------- download
+  // The window must never sit on a silent launch: every step announces itself
+  // and a watch logs where it stopped if 15 seconds pass without a word.
+  step(label, extra) {
+    this._step = label;
+    this._lastEmit = Date.now();
+    this.onProgress(Object.assign({ phase: 'prep', label, step: label, percent: 0 }, extra || {}));
+  }
+
+  startStallWatch() {
+    this._step = 'starting';
+    this._lastEmit = Date.now();
+    if (this._stall) clearInterval(this._stall);
+    this._stall = setInterval(() => {
+      const quiet = Math.round((Date.now() - this._lastEmit) / 1000);
+      if (quiet >= 15) {
+        this.onLog('still working: ' + quiet + 's with no progress at step "' + this._step + '"');
+        this.onProgress({ phase: 'prep', label: 'Still working: ' + this._step + ' (' + quiet + 's)', step: this._step, percent: 0 });
+      }
+    }, 5000);
+    if (this._stall.unref) this._stall.unref();
+  }
+
+  stopStallWatch() {
+    if (this._stall) clearInterval(this._stall);
+    this._stall = null;
+  }
+
   async prepare(id, opts = {}) {
+    this.startStallWatch();
+    this.step('Reading the version manifest for ' + id);
     const v = await this.versionJson(id);
     const p = this.paths;
     const jobs = [];
+    this.step('Listing libraries and assets for ' + id);
 
     // client jar
     if (v.downloads && v.downloads.client) {
@@ -196,6 +245,7 @@ class Launcher {
     if (assetIndex) {
       const idxFile = path.join(p.indexes, assetIndex.id + '.json');
       if (!(await exists(idxFile))) {
+        this.step('Reading the asset index');
         await download(assetIndex.url, idxFile, () => {});
       }
       const index = JSON.parse(await fsp.readFile(idxFile, 'utf8'));
@@ -220,6 +270,8 @@ class Launcher {
     const startedAt = Date.now();
 
     const emit = (label, force) => {
+      this._lastEmit = Date.now();
+      this._step = 'downloading ' + (label || 'files');
       const now = Date.now();
       if (!force && now - lastEmit < 250) return;
       lastEmit = now;
@@ -324,21 +376,61 @@ class Launcher {
     });
   }
 
+  // Adoptium hands back a .zip on Windows and a .tar.gz everywhere else. The
+  // old code always called the zip reader, which failed with "end of central
+  // directory record signature not found" and read as a random crash.
+  async unpackArchive(file, destDir) {
+    fs.mkdirSync(destDir, { recursive: true });
+    let magic = Buffer.alloc(2);
+    try {
+      const fd = fs.openSync(file, 'r');
+      fs.readSync(fd, magic, 0, 2, 0);
+      fs.closeSync(fd);
+    } catch (e) { /* unreadable: let the unpacker report it */ }
+    const gzip = magic[0] === 0x1f && magic[1] === 0x8b;
+    if (gzip) {
+      await new Promise((resolve, reject) => {
+        execFile('tar', ['-xzf', file, '-C', destDir], { windowsHide: true }, (err) => {
+          if (err) reject(new Error('Could not unpack the Java archive: ' + err.message));
+          else resolve();
+        });
+      });
+      return;
+    }
+    try {
+      await extract(file, { dir: destDir });
+    } catch (e) {
+      throw new Error('Could not unpack the Java archive: ' + e.message);
+    }
+  }
+
   async ensureJava() {
     const found = await this.findJava();
     if (found) return found;
+    this.step('No Java on this machine - downloading Java 21');
     this.onProgress({ phase: 'java', label: 'Downloading Java 21', percent: 0 });
     const data = await getJson(ADOPTIUM());
     const pkg = data && data[0] && data[0].binary && data[0].binary.package;
     if (!pkg || !pkg.link) throw new Error('No Java 21 build available for this platform');
-    const zip = path.join(this.paths.java, 'jre21.zip');
-    await download(pkg.link, zip, () => {});
-    fs.mkdirSync(this.paths.java, { recursive: true });
-    await extract(zip, { dir: this.paths.java });
+    const archive = path.join(this.paths.java, /\.zip$/i.test(pkg.name || '') ? 'jre21.zip' : 'jre21.tar.gz');
+    const total = (pkg.size || 0);
+    let got = 0;
+    await download(pkg.link, archive, (n) => {
+      got += n;
+      this._lastEmit = Date.now();
+      this._step = 'downloading Java 21 (' + Math.round(got / 1048576) + ' MB)';
+      this.onProgress({ phase: 'java', label: 'Downloading Java 21', done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
+    });
+    this.step('Unpacking Java 21');
+    await this.unpackArchive(archive, this.paths.java);
+    try { fs.rmSync(archive, { force: true }); } catch (e) {}
     const entries = fs.readdirSync(this.paths.java).filter((n) => n.startsWith('jdk') || n.startsWith('jre'));
     for (const e of entries) {
       const exe = path.join(this.paths.java, e, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
-      if (fs.existsSync(exe)) return { path: exe, major: 21, downloaded: true };
+      if (fs.existsSync(exe)) {
+        this.step('Java 21 is ready');
+        return { path: exe, major: 21, downloaded: true };
+      }
     }
     throw new Error('Java extracted but no java executable found');
   }
@@ -346,6 +438,14 @@ class Launcher {
   // ----------------------------------------------------------------- launch
   async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy' }) {
     if (this.child) throw new Error('A game is already running');
+    try {
+      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType });
+    } finally {
+      this.stopStallWatch();
+    }
+  }
+
+  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy' }) {
     const id = versionId;
     const prep = await this.prepare(id);
     const v = prep.version;
@@ -385,7 +485,11 @@ class Launcher {
       const logFile = path.join(p.assets, 'log_configs', v.logging.client.file.id);
       try {
         if (!(await exists(logFile))) await download(v.logging.client.file.url, logFile, () => {});
-        args.push(fill(v.logging.client.argument).replace('${path}', logFile));
+        // fill() blanks unknown ${...} placeholders, which used to leave the
+        // game with an empty -Dlog4j.configurationFile= on the command line
+        let logArg = fill(v.logging.client.argument || '').replace('${path}', logFile);
+        if (!/-Dlog4j\.configurationFile=\S/.test(logArg)) logArg = '-Dlog4j.configurationFile=' + logFile;
+        args.push(logArg);
       } catch (e) { this.onLog('log config: ' + e.message); }
     }
 

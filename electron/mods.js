@@ -39,7 +39,20 @@ function download(url, dest, onBytes) {
         if (res.statusCode !== 200) { res.resume(); file.close(); fs.rmSync(tmp, { force: true }); reject(new Error('HTTP ' + res.statusCode)); return; }
         res.on('data', (c) => onBytes && onBytes(c.length));
         res.pipe(file);
-        file.on('finish', () => file.close(() => { fs.renameSync(tmp, dest); resolve(dest); }));
+        file.on('finish', () => file.close(() => {
+          // a locked destination must fail this one file, not the app
+          try {
+            try { fs.renameSync(tmp, dest); }
+            catch (e) {
+              try { fs.rmSync(dest, { force: true }); } catch (e2) {}
+              fs.renameSync(tmp, dest);
+            }
+            resolve(dest);
+          } catch (e) {
+            try { fs.rmSync(tmp, { force: true }); } catch (e3) {}
+            reject(new Error('Could not save ' + path.basename(dest) + ' (' + (e.code || e.message) + ')'));
+          }
+        }));
       }).on('error', (e) => { file.close(); fs.rmSync(tmp, { force: true }); reject(e); });
     };
     go(url);

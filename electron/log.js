@@ -19,10 +19,20 @@ class Log {
     this.line('BOOT', 'Apex Client started - log at ' + this.path);
   }
 
+  // Rotation must never be the reason the launcher dies: on Windows a file the
+  // user has open in Notepad cannot be renamed (EPERM). If the rename fails we
+  // simply keep appending to the same file.
   rotate() {
     try {
       const st = fs.statSync(this.path);
-      if (st.size > 2 * 1024 * 1024) fs.renameSync(this.path, this.path + '.1');
+      if (st.size <= 2 * 1024 * 1024) return;
+      try {
+        fs.renameSync(this.path, this.path + '.1');
+      } catch (e) {
+        try {
+          fs.truncateSync(this.path, 0);
+        } catch (e2) { /* locked too: keep appending below */ }
+      }
     } catch (e) { /* no file yet */ }
   }
 

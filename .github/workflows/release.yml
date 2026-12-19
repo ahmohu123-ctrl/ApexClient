@@ -22,6 +22,16 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Apply the Microsoft client id (only when the repo has one)
+        if: ${{ secrets.MS_CLIENT_ID != '' }}
+        shell: pwsh
+        run: |
+          $f = "electron/config.json"
+          $j = Get-Content $f -Raw | ConvertFrom-Json
+          $j.microsoftClientId = "${{ secrets.MS_CLIENT_ID }}"
+          $j | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $f
+          Write-Host "client id written into electron/config.json from the repo secret"
+
       - name: Build installer and portable exe
         run: npx electron-builder --win nsis portable --publish never
         env:
@@ -82,7 +92,6 @@ jobs:
 
       - name: Launch pipeline self-test (real java + real download, headless)
         shell: pwsh
-        continue-on-error: true
         run: |
           $exe = "dist\win-unpacked\Apex Client.exe"
           if (-not (Test-Path $exe)) { Write-Host "no unpacked build"; exit 0 }
@@ -96,8 +105,28 @@ jobs:
             Get-Content $log -Tail 40 | ForEach-Object { Write-Host $_ }
             $ok = Select-String -Path $log -Pattern "SELFTEST OK" -Quiet
             if ($ok) { Write-Host "SELFTEST PASSED: java found, game process spawned" }
-            else { Write-Host "::warning::self-test did not reach a spawned game process (see log above)" }
+            else { Write-Host "::error::self-test did not reach a spawned game process (see log above)"; exit 1 }
           }
+
+      - name: Launch self-test with no Java on the machine (forces the JRE download)
+        shell: pwsh
+        run: |
+          $exe = "dist\win-unpacked\Apex Client.exe"
+          if (-not (Test-Path $exe)) { Write-Host "no unpacked build"; exit 0 }
+          $env:JAVA_HOME = ""
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'java|jdk|jre' }) -join ';'
+          Write-Host "java on PATH now: $((Get-Command java -ErrorAction SilentlyContinue) -ne $null)"
+          Remove-Item -Recurse -Force "$env:APPDATA\ApexClient\runtime" -ErrorAction SilentlyContinue
+          Remove-Item -Force "$env:APPDATA\ApexClient\logs\launcher.log" -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest-launch=1.21.4" -PassThru -NoNewWindow
+          $done = $p.WaitForExit(420000)
+          if (-not $done) { Write-Host "::error::no-java self-test did not finish in 7 minutes"; Stop-Process -Id $p.Id -Force; exit 1 }
+          $log = "$env:APPDATA\ApexClient\logs\launcher.log"
+          if (-not (Test-Path $log)) { Write-Host "::error::no log was written"; exit 1 }
+          Get-Content $log -Tail 60 | ForEach-Object { Write-Host $_ }
+          if (-not (Select-String -Path $log -Pattern "SELFTEST OK" -Quiet)) { Write-Host "::error::no java on PATH did not end in a running game"; exit 1 }
+          if (-not (Select-String -Path $log -Pattern "Downloading Java 21|downloading Java 21" -Quiet)) { Write-Host "::warning::java was not downloaded by the launcher (runner may still have java)"; }
+          Write-Host "NO-JAVA PATH OK: the launcher downloaded its own JRE 21 and started the game"
 
       - name: List build output
         run: dir dist
