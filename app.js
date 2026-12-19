@@ -632,7 +632,7 @@
     return '<article class="dc" data-project="' + h.id + '">' +
       '<span class="dc-plate">' + icon + '</span>' +
       '<h3 class="dc-title">' + h.title + '</h3>' +
-      '<p class="dc-line dc-line1"><span class="dc-ver">' + (h.versions[0] || "") + '</span><span class="dc-author">' + (h.author || "") + '</span></p>' +
+      '<p class="dc-line dc-line1"><span class="dc-ver">' + (h.versions[0] || "") + '</span><span class="dc-author">' + String(h.author || "").split(",")[0].slice(0, 13) + '</span></p>' +
       '<p class="dc-line dc-line2">' + fmtDownloads(h.downloads) + ' Downloads</p>' +
       '<p class="dc-line dc-line3">' + (h.categories || []).slice(0, 2).join(" / ") + ' • ' + currentVersion() + '</p>' +
       '<button class="dc-cta ' + (done ? "is-installed" : "is-get") + '" type="button" data-install="' + h.id + '">' +
@@ -677,8 +677,11 @@
         return;
       }
       installedGrid.innerHTML = list.map(function (m) {
+        var thumb = m.icon
+          ? '<img class="mc-thumb" src="' + m.icon + '" alt="" referrerpolicy="no-referrer">'
+          : '<span class="mc-thumb mc-thumb-empty" aria-hidden="true">?</span>';
         return '<article class="mc" data-state="' + (m.enabled ? "on" : "off") + '" data-file="' + m.file + '">' +
-          '<img class="mc-thumb" src="assets/m1.jpg" alt="">' +
+          thumb +
           '<h3 class="mc-title">' + m.name + '</h3>' +
           '<p class="mc-meta">' + (m.version || "") + '</p>' +
           '<p class="mc-author">' + (m.id || "") + '</p>' +
@@ -687,6 +690,11 @@
           '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="Toggle"><i></i></button>' +
           '</article>';
       }).join("");
+      var pill = document.querySelector('#mods-filter [data-filter="on"]');
+      if (pill) pill.textContent = "Installed (" + list.length + ")";
+      var enabled = list.filter(function (m) { return m.enabled; }).length;
+      var status = document.getElementById("status-text");
+      if (status) status.textContent = "Ready to play (" + enabled + " of " + list.length + " mods loaded)";
     });
   }
 

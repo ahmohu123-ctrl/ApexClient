@@ -83,6 +83,27 @@ class Mods {
   constructor(opts) {
     this.baseDir = opts.baseDir;
     this.onProgress = opts.onProgress || (() => {});
+    this.iconCache = new Map();
+  }
+
+  // Real Modrinth icon for a mod, looked up by its id/slug, then by name.
+  async iconFor(id, name) {
+    const key = id || name;
+    if (!key) return null;
+    if (this.iconCache.has(key)) return this.iconCache.get(key);
+    let icon = null;
+    try {
+      const project = await getJson(API + '/project/' + encodeURIComponent(key));
+      icon = project && project.icon_url ? project.icon_url : null;
+    } catch (e) { icon = null; }
+    if (!icon && name) {
+      try {
+        const res = await getJson(API + '/search?query=' + encodeURIComponent(name) + '&limit=1');
+        icon = res && res.hits && res.hits[0] ? res.hits[0].icon_url : null;
+      } catch (e) { icon = null; }
+    }
+    this.iconCache.set(key, icon);
+    return icon;
   }
 
   modsDir(gameVersion) {
@@ -187,11 +208,15 @@ class Mods {
       out.push({
         file,
         enabled,
+        icon: null,
         name: (meta && meta.name) || file.replace(/\.jar(\.disabled)?$/i, ''),
         id: (meta && meta.id) || null,
         version: (meta && meta.version) || null,
         size: (fs.statSync(full).size || 0)
       });
+    }
+    for (const item of out) {
+      item.icon = await this.iconFor(item.id, item.name);
     }
     out.sort((a, b) => a.name.localeCompare(b.name));
     return out;
