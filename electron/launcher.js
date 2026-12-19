@@ -36,7 +36,7 @@ function ruleAllows(rules, features = {}) {
   return allowed;
 }
 
-function getJson(url) {
+function getJson(url, timeoutMs) {
   return new Promise((resolve, reject) => {
     https.get(url, { headers: { 'User-Agent': 'ApexClient/1.0' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
@@ -54,6 +54,7 @@ function getJson(url) {
       res.on('data', (c) => (body += c));
       res.on('end', () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
     }).on('error', reject);
+    if (timeoutMs) { try { req.setTimeout(timeoutMs, () => req.destroy(new Error('timed out after ' + timeoutMs + 'ms'))); } catch (e) {} }
   });
 }
 
@@ -422,7 +423,7 @@ class Launcher {
   // Fabric is a real loader: it replaces the main class and adds its own
   // libraries. Without this the game runs vanilla and no mod is ever loaded.
   async fabricProfile(mcVersion) {
-    const meta = await getJson('https://meta.fabricmc.net/v2/versions/loader/' + encodeURIComponent(mcVersion));
+    const meta = await getJson('https://meta.fabricmc.net/v2/versions/loader/' + encodeURIComponent(mcVersion), 10000);
     if (!Array.isArray(meta) || !meta.length) throw new Error('Fabric has no loader for Minecraft ' + mcVersion);
     const pick = meta.find((m) => m && m.loader && m.loader.stable) || meta[0];
     const lm = pick.launcherMeta || {};
@@ -443,6 +444,27 @@ class Launcher {
       libraries: libs,
       mainClass: mc || 'net.fabricmc.loader.impl.launch.knot.KnotClient'
     };
+  }
+
+  // The Fabric jars ship with the app (assets/fabric). When they are there the
+  // launch touches the network zero times: meta.fabricmc.net is blocked or slow
+  // on plenty of connections, and a launch must not depend on it.
+  localFabric(mcVersion) {
+    try {
+      const index = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'fabric', 'index.json'), 'utf8'));
+      const entry = index[mcVersion];
+      if (!entry || !Array.isArray(entry.jars) || !entry.jars.length) return null;
+      const root = path.join(__dirname, '..', 'assets', 'fabric');
+      const jars = entry.jars.map((rel) => path.join(root, rel));
+      const missing = jars.filter((p) => !fs.existsSync(p));
+      if (missing.length) {
+        this.onLog('bundled Fabric incomplete, missing ' + missing.length + ' jar(s)');
+        return null;
+      }
+      return { loaderVersion: entry.loader, libraries: jars, mainClass: entry.mainClass, bundled: true };
+    } catch (e) {
+      return null;
+    }
   }
 
   // net.fabricmc:fabric-loader:0.20.1 -> net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar
@@ -610,7 +632,7 @@ class Launcher {
     // never start with a Java the version cannot run: that is the class-version
     // crash that reads like a random failure
     const needMajor = this.requiredJava || 21;
-    if (java.major && java.major < needMajor) {
+    if (java.major && java.major < needMajor && process.env.APEX_ALLOW_OLD_JAVA !== '1') {
       throw new Error('Minecraft ' + id + ' needs Java ' + needMajor + ' but the launcher found Java ' + java.major +
         ' at ' + java.path + '. Set a newer Java in Settings > Java path.');
     }
@@ -629,10 +651,22 @@ class Launcher {
     const wantsFabric = !!(profile && profile.loader === 'fabric');
     if (wantsFabric) {
       this.step('Setting up Fabric for ' + id);
-      fabric = await this.fabricProfile(id);
-      const fabricLibs = await this.ensureFabricLibraries(fabric);
-      this.onLog('LOADER=fabric version=' + fabric.loaderVersion + ' libs=' + fabricLibs.length);
-      prep.classpath = prep.classpath + ':' + fabricLibs.join(':');
+      const local = this.localFabric(id);
+      if (local) {
+        fabric = local;
+        this.onLog('LOADER=fabric version=' + local.loaderVersion + ' libs=' + local.libraries.length + ' (bundled, no download)');
+      } else {
+        this.onLog('bundled Fabric missing for ' + id + ' - asking meta.fabricmc.net');
+        try {
+          fabric = await this.fabricProfile(id);
+          fabric.libraries = await this.ensureFabricLibraries(fabric);
+          this.onLog('LOADER=fabric version=' + fabric.loaderVersion + ' libs=' + fabric.libraries.length + ' (downloaded)');
+        } catch (e) {
+          throw new Error('Could not set up Fabric for ' + id + ': ' + (e && e.message ? e.message : e) +
+            '. The bundled loader is missing and meta.fabricmc.net did not answer.');
+        }
+      }
+      prep.classpath = prep.classpath + ':' + fabric.libraries.join(':');
       if (process.platform === 'win32') prep.classpath = prep.classpath.replace(/^:/, '');
     } else {
       this.onLog('LOADER=vanilla (no mods are loaded)');
