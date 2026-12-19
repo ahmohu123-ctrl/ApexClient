@@ -164,6 +164,18 @@ app.whenReady().then(async () => {
     }
   });
   handle('apex:stop', () => ({ stopped: launcher.stop() }));
+  handle('app:uninstall', async () => {
+    if (process.platform !== 'win32') throw new Error('Uninstall is only available on Windows.');
+    const { execFileSync, spawn } = require('child_process');
+    const out = execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall', '/s', '/f', 'Apex Client'], { encoding: 'utf8' });
+    const m = out.match(/UninstallString\s+REG_\w+\s+"?([^"\r\n]+)"?/i);
+    if (!m) throw new Error('Windows has no uninstall entry for Apex Client.');
+    const uninstaller = m[1].trim();
+    logLine('INFO ', 'running uninstaller: ' + uninstaller);
+    spawn(uninstaller, ['/S', '_?=' + path.dirname(uninstaller)], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => app.quit(), 400);
+    return { ok: true, uninstaller: uninstaller };
+  });
   handle('log:path', () => ({ ok: true, path: log ? log.path : LOG_FALLBACK }));
   handle('log:open', async () => {
     const target = log ? log.path : LOG_FALLBACK;

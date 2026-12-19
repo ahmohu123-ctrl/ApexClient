@@ -547,6 +547,18 @@
   }
   window.ApexPrettyError = prettyError;
 
+  var unBtn = document.getElementById("about-uninstall");
+  if (unBtn) {
+    if (!window.apexDesktop || !window.apexDesktop.uninstall) unBtn.hidden = true;
+    unBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (!window.confirm("Uninstall Apex Client? Your Minecraft data and mods are not touched.")) return;
+      window.apexDesktop.uninstall().then(function (res) {
+        if (!res || !res.ok) alert(prettyError(res && res.error));
+      }).catch(function (err) { alert(prettyError(err)); });
+    });
+  }
+
   var logBtn = document.getElementById("open-log");
   if (logBtn) {
     logBtn.addEventListener("click", function (e) {
