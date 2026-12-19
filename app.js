@@ -1522,6 +1522,35 @@
     });
   })();
 
+  // ------------------------------- manual: put APEX Menu in this profile now
+  (function () {
+    var btn = document.getElementById("install-apex-menu");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var desktop = window.apexDesktop;
+      if (!desktop || !desktop.mods || !desktop.mods.installBundled) { toast("Needs the desktop app."); return; }
+      var p = window.ApexProfile && window.ApexProfile.active();
+      if (!p) { toast("Pick a profile first."); return; }
+      btn.disabled = true;
+      btn.textContent = "Installing...";
+      desktop.mods.installBundled({ gameVersion: p.version, loader: p.loader, profileId: p.id }).then(function (res) {
+        btn.disabled = false;
+        if (res && res.ok) {
+          var n = (res.added || []).length;
+          btn.textContent = n ? "Installed" : "Already there";
+          toast(n ? "APEX Menu copied into " + p.name + "." : "APEX Menu is already in " + p.name + ".");
+          document.dispatchEvent(new CustomEvent("apex:mods-changed"));
+        } else {
+          btn.textContent = "Install APEX Menu";
+          toast("Could not copy APEX Menu: " + (res && res.error ? (res.error.message || res.error) : "unknown reason"));
+        }
+      }).catch(function (err) {
+        btn.disabled = false; btn.textContent = "Install APEX Menu";
+        toast("Could not copy APEX Menu: " + (err && err.message ? err.message : err));
+      });
+    });
+  })();
+
   // ------------------------------------------------- downloads search box
   var dlSearch = document.getElementById("downloads-search");
   if (dlSearch) {

@@ -449,12 +449,28 @@ class Launcher {
   // The Fabric jars ship with the app (assets/fabric). When they are there the
   // launch touches the network zero times: meta.fabricmc.net is blocked or slow
   // on plenty of connections, and a launch must not depend on it.
+  // electron-builder packs the app into app.asar, and the JVM cannot open a jar
+  // inside an archive. assets/fabric and assets/mods ship as extraResources, so
+  // the real files sit next to the asar on disk.
+  assetsRoot() {
+    const packed = process.resourcesPath ? path.join(process.resourcesPath, 'assets') : null;
+    const dev = path.join(__dirname, '..', 'assets');
+    const ok = (dir) => { try { return !!dir && fs.existsSync(path.join(dir, 'fabric', 'index.json')); } catch (e) { return false; } };
+    if (ok(packed)) return packed;
+    if (ok(dev)) return dev;
+    return packed || dev;
+  }
+
+  bundledFabricFile(rel) {
+    return path.join(this.assetsRoot(), 'fabric', rel);
+  }
+
   localFabric(mcVersion) {
     try {
-      const index = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'fabric', 'index.json'), 'utf8'));
+      const index = JSON.parse(fs.readFileSync(path.join(this.assetsRoot(), 'fabric', 'index.json'), 'utf8'));
       const entry = index[mcVersion];
       if (!entry || !Array.isArray(entry.jars) || !entry.jars.length) return null;
-      const root = path.join(__dirname, '..', 'assets', 'fabric');
+      const root = path.join(this.assetsRoot(), 'fabric');
       const jars = entry.jars.map((rel) => path.join(root, rel));
       const missing = jars.filter((p) => !fs.existsSync(p));
       if (missing.length) {
@@ -651,6 +667,17 @@ class Launcher {
     const wantsFabric = !!(profile && profile.loader === 'fabric');
     if (wantsFabric) {
       this.step('Setting up Fabric for ' + id);
+      try {
+        const loaderJar = this.bundledFabricFile('net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar');
+        const st = fs.statSync(loaderJar);
+        const head = Buffer.alloc(2);
+        const fd = fs.openSync(loaderJar, 'r'); fs.readSync(fd, head, 0, 2, 0); fs.closeSync(fd);
+        this.onLog('BUNDLED fabric-loader exists=true size=' + st.size + ' readable=true magic=' + head.toString('hex') + ' path=' + loaderJar);
+      } catch (e) {
+        this.onLog('BUNDLED fabric-loader exists=false error=' + e.message);
+      }
+    }
+    if (wantsFabric) {
       const local = this.localFabric(id);
       if (local) {
         fabric = local;

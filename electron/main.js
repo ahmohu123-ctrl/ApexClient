@@ -480,6 +480,15 @@ app.whenReady().then(async () => {
   });
   handle('mods:create', async (_e, opts) => { const out = await mods.create(opts || {}); logLine('INFO ', 'project created: ' + out.dir); return { ok: true, project: out.project }; });
   handle('mods:projects', async () => ({ ok: true, projects: await mods.projects() }));
+  // a manual escape hatch: copy APEX Menu into the profile right now
+  handle('mods:install-bundled', async (_e, opts) => {
+    try {
+      const out = await mods.ensureBundledMods(opts.gameVersion, opts.loader || 'fabric', opts.profileId);
+      return { ok: true, ...out };
+    } catch (err) {
+      return { ok: false, error: { message: err.message } };
+    }
+  });
   handle('mods:list', async (_e, opts) => {
     try {
       // the bundled mod shows up in Installed Mods without waiting for PLAY

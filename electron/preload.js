@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     create: (opts) => ipcRenderer.invoke('mods:create', opts),
     projects: () => ipcRenderer.invoke('mods:projects'),
     toggle: (opts) => ipcRenderer.invoke('mods:toggle', opts),
-    importJars: (opts) => ipcRenderer.invoke('mods:import', opts)
+    importJars: (opts) => ipcRenderer.invoke('mods:import', opts),
+    installBundled: (opts) => ipcRenderer.invoke('mods:install-bundled', opts)
   }
 });

@@ -1,7 +1,7 @@
 {
   "name": "apex-client",
   "productName": "Apex Client",
-  "version": "1.4.16",
+  "version": "1.4.17",
   "description": "Apex Client - Minecraft launcher",
   "main": "electron/main.js",
   "author": "ahmohu123-ctrl",
@@ -38,7 +38,9 @@
       "package.json",
       "!dist/**",
       "!**/*.mjs",
-      "!build/**"
+      "!build/**",
+      "!assets/fabric/**",
+      "!assets/mods/**"
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -77,6 +79,16 @@
     },
     "portable": {
       "artifactName": "ApexClient-Portable-${version}.exe"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "assets/fabric",
+        "to": "assets/fabric"
+      },
+      {
+        "from": "assets/mods",
+        "to": "assets/mods"
+      }
+    ]
   }
 }

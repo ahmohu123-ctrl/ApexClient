@@ -124,9 +124,18 @@ class Mods {
   // Mods that ship with the launcher (assets/mods/index.json): for a matching
   // profile the jar is copied in once, and an existing or disabled copy is left
   // exactly as it is. A missing or broken jar never blocks the game.
+  assetsRoot() {
+    const packed = process.resourcesPath ? path.join(process.resourcesPath, 'assets') : null;
+    const dev = path.join(__dirname, '..', 'assets');
+    const ok = (dir) => { try { return !!dir && fs.existsSync(path.join(dir, 'mods', 'index.json')); } catch (e) { return false; } };
+    if (ok(packed)) return packed;
+    if (ok(dev)) return dev;
+    return packed || dev;
+  }
+
   bundledIndex() {
     try {
-      return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'mods', 'index.json'), 'utf8'));
+      return JSON.parse(fs.readFileSync(path.join(this.assetsRoot(), 'mods', 'index.json'), 'utf8'));
     } catch (e) { return {}; }
   }
 
@@ -134,7 +143,14 @@ class Mods {
     const out = { added: [], skipped: [] };
     const index = this.bundledIndex();
     const entry = index[gameVersion] && index[gameVersion][(loader || 'fabric')];
-    if (!entry || !entry.file) return out;
+    if (!entry || !entry.file) { this.onLog('BUNDLED apexmenu: no entry for ' + gameVersion + ' / ' + (loader || 'fabric')); return out; }
+    try {
+      const src0 = path.join(this.assetsRoot(), 'mods', entry.file);
+      const st = fs.statSync(src0);
+      this.onLog('BUNDLED apexmenu present=true size=' + st.size + ' path=' + src0);
+    } catch (e) {
+      this.onLog('BUNDLED apexmenu present=false error=' + e.message + ' root=' + this.assetsRoot());
+    }
     const dir = this.modsDir(gameVersion, profileId);
     try { await fsp.mkdir(dir, { recursive: true }); } catch (e) { /* reported below */ }
     const target = path.join(dir, entry.file);
@@ -143,7 +159,7 @@ class Mods {
       return out;
     }
     try {
-      const src = path.join(__dirname, '..', 'assets', 'mods', entry.file);
+      const src = path.join(this.assetsRoot(), 'mods', entry.file);
       const buf = fs.readFileSync(src);
       if (entry.sha1) {
         const got = crypto.createHash('sha1').update(buf).digest('hex');
@@ -151,9 +167,10 @@ class Mods {
       }
       fs.writeFileSync(target, buf);
       out.added.push(entry.file);
+      this.onLog('COPIED to=' + target + ' result=ok size=' + buf.length);
       this.onLog('bundled mod installed: ' + entry.file + ' -> ' + target);
     } catch (e) {
-      this.onLog('bundled mod skipped (' + entry.file + '): ' + (e && e.message ? e.message : e));
+      this.onLog('COPIED to=' + target + ' result=error:' + (e && e.message ? e.message : e));
       out.skipped.push(entry.file + ': ' + (e && e.message ? e.message : e));
     }
     return out;
