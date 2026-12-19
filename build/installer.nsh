@@ -14,6 +14,7 @@
 !macro customUnInstall
 !macroend
 
+!ifndef BUILD_UNINSTALLER
 Function ApexCleanOld
   StrCpy $R9 0   ; set to 1 when an older copy was removed
 
@@ -102,3 +103,4 @@ Function ApexRemoveOld
   RMDir /r "$R3"
   StrCpy $R9 1
 FunctionEnd
+!endif
