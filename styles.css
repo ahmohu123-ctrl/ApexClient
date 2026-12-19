@@ -1174,3 +1174,8 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
     radial-gradient(120% 80% at 50% 100%, rgba(9, 11, 16, .45), transparent 60%);
 }
 .hero.is-soft { filter: blur(1.1px) saturate(1.02); transform: scale(1.015); }
+
+/* narrow windows: the bar is too tight for PLAY + LOG + the status pill */
+@media (max-width: 1150px) {
+  .log-btn { display: none; }
+}

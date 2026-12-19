@@ -724,7 +724,7 @@
             running = false;
             var msg = res && res.error ? prettyError(res.error) : "The launcher did not report a reason.";
             setStatus("Launch failed: " + msg, "error");
-            if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg);
+            if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg + " (details: %APPDATA%\\ApexClient\\logs\\launcher.log)");
           }
         })
         .catch(function (err) {
