@@ -336,6 +336,8 @@ app.whenReady().then(async () => {
   handle('mods:install', async (_e, opts) => {
     try { return { ok: true, ...(await mods.install(opts.projectId, opts)) }; } catch (err) { return { ok: false, error: err.message }; }
   });
+  handle('mods:create', async (_e, opts) => { const out = await mods.create(opts || {}); logLine('INFO ', 'project created: ' + out.dir); return { ok: true, project: out.project }; });
+  handle('mods:projects', async () => ({ ok: true, projects: await mods.projects() }));
   handle('mods:list', async (_e, opts) => {
     try { return { ok: true, mods: await mods.list(opts.gameVersion) }; } catch (err) { return { ok: false, error: err.message, mods: [] }; }
   });

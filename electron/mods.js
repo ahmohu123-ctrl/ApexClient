@@ -178,6 +178,52 @@ class Mods {
     return { file: file.filename, path: dest, version: v.version_number, project: projectId, size: done };
   }
 
+  // A real, empty mod project on disk: a manifest the game loaders understand
+  // plus a project.json the launcher reads back.
+  async create({ name, description = '', gameVersion = '', loader = 'fabric' } = {}) {
+    const clean = String(name || '').trim();
+    if (clean.length < 2) throw new Error('Give the project a name (at least 2 characters).');
+    const id = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'new-mod';
+    const dir = path.join(this.baseDir, 'projects', id);
+    fs.mkdirSync(path.join(dir, 'src/main/resources'), { recursive: true });
+    const project = {
+      id, name: clean, description, gameVersion: gameVersion || '', loader,
+      createdAt: new Date().toISOString(), type: 'local-project'
+    };
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify(project, null, 2));
+    if (loader === 'fabric' || loader === 'quilt') {
+      fs.writeFileSync(path.join(dir, 'fabric.mod.json'), JSON.stringify({
+        schemaVersion: 1, id, version: '1.0.0', name: clean, description,
+        authors: [], depends: { minecraft: gameVersion || '*', fabricloader: '>=0.15.0' },
+        entrypoints: { main: ['com.apex.' + id.replace(/-/g, '') + '.Main'] }
+      }, null, 2));
+    } else {
+      const toml = [
+        'modLoader="javafml"',
+        'loaderVersion="[47,)"',
+        'license="MIT"',
+        '',
+        '[[mods]]',
+        'modId="' + id + '"',
+        'version="1.0.0"',
+        'displayName="' + clean + '"',
+        'description="' + String(description).replace(/"/g, "'") + '"',
+        ''
+      ].join('\n');
+      fs.writeFileSync(path.join(dir, 'mods.toml'), toml);
+    }
+    return { project, dir };
+  }
+
+  async projects() {
+    const dir = path.join(this.baseDir, 'projects');
+    let names = [];
+    try { names = fs.readdirSync(dir); } catch (e) { return []; }
+    return names.map((n) => {
+      try { return JSON.parse(fs.readFileSync(path.join(dir, n, 'project.json'), 'utf8')); } catch (e) { return null; }
+    }).filter(Boolean);
+  }
+
   async list(gameVersion) {
     const dir = this.modsDir(gameVersion);
     let names = [];

@@ -859,6 +859,20 @@
     if (!installedGrid) return;
     refreshInstalled().then(function (list) {
       updateCounts(list);
+      window.apexDesktop.mods.projects().then(function (pres) {
+        var projects = (pres && pres.projects) || [];
+        if (!projects.length) return;
+        installedGrid.insertAdjacentHTML("afterbegin", projects.map(function (p) {
+          return '<article class="mc is-project">' +
+            '<span class="mc-thumb mc-thumb-empty" aria-hidden="true">+</span>' +
+            '<h3 class="mc-title">' + p.name + '</h3>' +
+            '<p class="mc-meta">' + (p.gameVersion || "") + '</p>' +
+            '<p class="mc-author">' + p.loader + '</p>' +
+            '<p class="mc-desc">project · ' + p.id + '</p>' +
+            '<span class="mc-state">PROJECT</span>' +
+            '</article>';
+        }).join(""));
+      }).catch(function () {});
       if (!list.length) {
         installedGrid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No mods installed for ' + currentVersion() + ' yet. Install one from Download Mods.</p>';
         return;
@@ -877,6 +891,47 @@
           '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="Toggle"><i></i></button>' +
           '</article>';
       }).join("");
+    });
+  }
+
+  // ---- Create: a real project folder with a loader manifest ----------------
+  var createDialog = document.getElementById("create-dialog");
+  var createBtn = document.getElementById("create-mod");
+  if (createBtn && createDialog) {
+    var verSel = document.getElementById("new-mod-version");
+    window.apexDesktop.versionsList().then(function (data) {
+      if (!data || !data.versions) return;
+      verSel.innerHTML = data.versions.filter(function (x) { return x.type === "release"; }).slice(0, 40)
+        .map(function (x) { return '<option value="' + x.id + '">' + x.id + "</option>"; }).join("");
+      verSel.value = currentVersion();
+    }).catch(function () {});
+    createBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      document.getElementById("create-error").hidden = true;
+      document.getElementById("new-mod-name").value = "";
+      document.getElementById("new-mod-desc").value = "";
+      createDialog.hidden = false;
+      document.getElementById("new-mod-name").focus();
+    });
+    document.getElementById("create-cancel").addEventListener("click", function () { createDialog.hidden = true; });
+    document.getElementById("create-confirm").addEventListener("click", function () {
+      var errEl = document.getElementById("create-error");
+      var payload = {
+        name: document.getElementById("new-mod-name").value,
+        description: document.getElementById("new-mod-desc").value,
+        gameVersion: verSel.value,
+        loader: document.getElementById("new-mod-loader").value
+      };
+      window.apexDesktop.mods.create(payload).then(function (res) {
+        if (!res || !res.ok) {
+          errEl.textContent = res && res.error ? prettyError(res.error) : "Could not create the project.";
+          errEl.hidden = false;
+          return;
+        }
+        createDialog.hidden = true;
+        if (window.ApexEngine) window.ApexEngine.toast("Project created: " + res.project.name + " (" + res.project.id + ")");
+        if (document.body.getAttribute("data-route") === "installed-mods") renderInstalled();
+      });
     });
   }
 

@@ -656,6 +656,36 @@
       </div>
     </div>
   </div>
+  <div class="dialog-backdrop" id="create-dialog" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="create-title">
+      <h2 class="dialog-title" id="create-title">Create a mod project</h2>
+      <p class="dialog-note">Makes a real project folder with a loader manifest, and lists it under Installed Mods.</p>
+      <label class="dialog-label" for="new-mod-name">Name</label>
+      <input class="search" id="new-mod-name" maxlength="40" placeholder="My first mod" autocomplete="off">
+      <label class="dialog-label" for="new-mod-desc" style="margin-top:10px">Description</label>
+      <input class="search" id="new-mod-desc" maxlength="120" placeholder="What it does" autocomplete="off">
+      <div class="split" style="margin-top:12px">
+        <div>
+          <label class="dialog-label" for="new-mod-version">Minecraft</label>
+          <select class="select" id="new-mod-version" style="width:100%"></select>
+        </div>
+        <div>
+          <label class="dialog-label" for="new-mod-loader">Loader</label>
+          <select class="select" id="new-mod-loader" style="width:100%">
+            <option value="fabric" selected>Fabric</option>
+            <option value="forge">Forge</option>
+            <option value="neoforge">NeoForge</option>
+            <option value="quilt">Quilt</option>
+          </select>
+        </div>
+      </div>
+      <p class="dialog-error" id="create-error" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn btn-quiet" id="create-cancel" type="button">Cancel</button>
+        <button class="btn" id="create-confirm" type="button">Create project</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" hidden></div>
 <script src="engine.js"></script>
 <script src="app.js"></script>

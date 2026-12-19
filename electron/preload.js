@@ -51,6 +51,8 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     tags: () => ipcRenderer.invoke('mods:tags'),
     install: (opts) => ipcRenderer.invoke('mods:install', opts),
     list: (opts) => ipcRenderer.invoke('mods:list', opts),
+    create: (opts) => ipcRenderer.invoke('mods:create', opts),
+    projects: () => ipcRenderer.invoke('mods:projects'),
     toggle: (opts) => ipcRenderer.invoke('mods:toggle', opts)
   }
 });
