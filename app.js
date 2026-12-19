@@ -120,7 +120,9 @@
       return;
     }
 
-    var nav = event.target.closest("[data-route]");
+    // only the sidebar navigates: body carries data-route too, and matching it
+    // here swallowed every other click (tabs, filters, thumbnails)
+    var nav = event.target.closest(".nav-item[data-route]");
     if (nav) { setRoute(nav.getAttribute("data-route")); return; }
 
     var seg = event.target.closest(".seg");
@@ -530,6 +532,30 @@
     return Math.round(s) + " seconds remaining";
   }
 
+  // Electron wraps handler failures in "Error invoking remote method 'x': Error: ..."
+  // Show the part that actually explains what went wrong.
+  function prettyError(err) {
+    if (!err) return "Unknown error";
+    if (typeof err === "string") return err;
+    if (err.message) {
+      return String(err.message)
+        .replace(/^Error invoking remote method '[^']+':\s*/, "")
+        .replace(/^Error invoking remote method "[^"]+":\s*/, "")
+        .replace(/^Error:\s*/, "");
+    }
+    return String(err);
+  }
+  window.ApexPrettyError = prettyError;
+
+  var logBtn = document.getElementById("open-log");
+  if (logBtn) {
+    logBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (window.apexDesktop && window.apexDesktop.log) window.apexDesktop.log.open();
+    }, true);
+  }
+
   var ICON = "assets/dl-i-grass.jpg";
   function rowHtml(f) {
     var done = f.state === "done";
@@ -612,9 +638,19 @@
       setStatus("Starting...", "running");
       window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: 2048 })
         .then(function (res) {
-          if (!res.ok) { running = false; setStatus("Launch failed: " + res.error, "error"); }
+          if (!res || res.ok === false) {
+            running = false;
+            var msg = res && res.error ? prettyError(res.error) : "The launcher did not report a reason.";
+            setStatus("Launch failed: " + msg, "error");
+            if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg);
+          }
         })
-        .catch(function (err) { running = false; setStatus("Launch failed: " + err.message, "error"); });
+        .catch(function (err) {
+          running = false;
+          var msg = prettyError(err);
+          setStatus("Launch failed: " + msg, "error");
+          if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg);
+        });
     }, true);
   }
 })();

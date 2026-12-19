@@ -101,6 +101,7 @@ function hashFile(p) {
 
 class Launcher {
   constructor(opts) {
+    this.logger = (opts && opts.logger) || null;
     this.baseDir = opts.baseDir;             // .../ApexClient
     this.onProgress = opts.onProgress || (() => {});
     this.onLog = opts.onLog || (() => {});
@@ -414,8 +415,16 @@ class Launcher {
         '--assetIndex', prep.assetIndexId, '--uuid', offlineUuid, '--accessToken', accessToken, '--userType', userType);
     }
 
+    if (!fs.existsSync(java.path)) {
+      throw new Error('Java was not found at ' + java.path + '. Set JAVA_HOME to a Java 21 install, or let the launcher download one.');
+    }
+    this.onLog('java: ' + java.path + (java.downloaded ? ' (downloaded by the launcher)' : ' (found on this machine)'));
+    this.onLog('cwd: ' + gameDir);
+    this.onLog('classpath: ' + prep.classpath.split(process.platform === 'win32' ? ';' : ':').length +
+      ' entries, separator "' + (process.platform === 'win32' ? ';' : ':') + '", ' + prep.classpath.length + ' chars');
+    this.onLog('cmd: ' + [java.path].concat(args).map((a) => (/\s/.test(a) ? '"' + a + '"' : a)).join(' '));
     this.onProgress({ phase: 'launching', label: 'Starting Minecraft ' + id, percent: 100 });
-    const child = spawn(java.path, args, { cwd: gameDir, windowsHide: false });
+    const child = spawn(java.path, args, { cwd: gameDir, windowsHide: true });
     this.child = child;
     const logStream = fs.createWriteStream(path.join(p.logs, 'game-' + Date.now() + '.log'), { flags: 'a' });
     const pipe = (buf) => { const s = buf.toString(); logStream.write(s); this.onLog(s); };
@@ -428,8 +437,11 @@ class Launcher {
     });
     child.on('error', (e) => {
       this.child = null;
-      this.onLog('spawn error: ' + e.message);
-      this.onProgress({ phase: 'error', label: e.message });
+      const msg = e.code === 'ENOENT'
+        ? 'java.exe was not found at ' + java.path
+        : (e.code === 'EACCES' ? 'Windows refused to run ' + java.path + ' (permission denied)' : e.message);
+      this.onLog('spawn error: ' + (e.code || '') + ' ' + e.message);
+      this.onProgress({ phase: 'error', label: msg });
     });
     return { pid: child.pid, java: java.path, javaDownloaded: java.downloaded, args: args.length };
   }

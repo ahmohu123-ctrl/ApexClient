@@ -3,6 +3,7 @@ const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
 const { Launcher } = require('./launcher');
 const { Mods } = require('./mods');
 const { Auth } = require('./auth');
+const { Log } = require('./log');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -54,6 +55,43 @@ let mainWindow = null;
 app.setAppUserModelId('com.apexclient.launcher');
 app.setName('Apex Client');
 
+let log = null;
+const LOG_FALLBACK = path.join(require('os').tmpdir(), 'apex-client-launcher.log');
+
+function logLine(tag, msg) {
+  if (log) return log.line(tag, msg);
+  try { require('fs').appendFileSync(LOG_FALLBACK, '[' + new Date().toISOString() + '] ' + tag + ' ' + msg + '\n'); } catch (e) {}
+  return msg;
+}
+
+process.on('uncaughtException', (err) => { logLine('FATAL', 'uncaught: ' + (err && err.stack ? err.stack : err)); });
+process.on('unhandledRejection', (err) => { logLine('FATAL', 'unhandled rejection: ' + (err && err.stack ? err.stack : err)); });
+
+/* Every channel answers with a plain object. A thrown error becomes
+   {ok:false, error:{message, stack, code, channel}} instead of Electron's
+   "Error invoking remote method", so the window can show the real reason. */
+function handle(channel, fn) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    try {
+      const out = await fn(event, ...args);
+      if (out && typeof out === 'object' && Object.prototype.hasOwnProperty.call(out, 'ok')) return out;
+      if (out && typeof out === 'object') return Object.assign({ ok: true }, out);
+      return { ok: true, value: out };
+    } catch (err) {
+      logLine('ERROR', 'ipc ' + channel + ' failed: ' + (err && err.stack ? err.stack : err));
+      return {
+        ok: false,
+        error: {
+          message: err && err.message ? err.message : String(err),
+          stack: err && err.stack ? String(err.stack) : null,
+          code: err && err.code ? String(err.code) : null,
+          channel: channel
+        }
+      };
+    }
+  });
+}
+
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   server = await startServer();
@@ -66,7 +104,7 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({
     width: winW || 1280,
     height: winH || 720,
-    icon: path.join(ROOT, 'build', 'icon.png'),
+    icon: path.join(ROOT, 'assets', 'logo.png'),
     minWidth: 960,
     minHeight: 600,
     backgroundColor: '#0e0e12',
@@ -85,16 +123,25 @@ app.whenReady().then(async () => {
   mainWindow = win;
 
   const baseDir = path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient');
+  log = new Log(baseDir);
+  log.info('platform=' + process.platform + ' arch=' + process.arch + ' electron=' + process.versions.electron);
+  log.info('appData=' + app.getPath('appData') + ' userData=' + app.getPath('userData'));
+  log.info('baseDir=' + baseDir + ' resources=' + process.resourcesPath);
+  log.info('JAVA_HOME=' + (process.env.JAVA_HOME || '(not set)') + ' PATH has java=' + /java/i.test(process.env.PATH || ''));
   launcher = new Launcher({
     baseDir,
+    logger: log,
     onProgress: (p) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', p); },
-    onLog: (line) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:log', line); }
+    onLog: (line) => {
+      logLine('GAME ', String(line).trim());
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:log', line);
+    }
   });
-  ipcMain.handle('apex:versions', async () => {
+  handle('apex:versions', async () => {
     const m = await launcher.manifest();
     return { latest: m.latest, versions: m.versions.map((v) => ({ id: v.id, type: v.type, releaseTime: v.releaseTime })) };
   });
-  ipcMain.handle('apex:launch', async (_e, opts) => {
+  handle('apex:launch', async (_e, opts) => {
     try {
       let creds = {};
       try {
@@ -116,22 +163,33 @@ app.whenReady().then(async () => {
       return { ok: false, error: err.message };
     }
   });
-  ipcMain.handle('apex:stop', () => ({ stopped: launcher.stop() }));
+  handle('apex:stop', () => ({ stopped: launcher.stop() }));
+  handle('log:path', () => ({ ok: true, path: log ? log.path : LOG_FALLBACK }));
+  handle('log:open', async () => {
+    const target = log ? log.path : LOG_FALLBACK;
+    const res = await shell.openPath(target);
+    return { ok: !res, path: target, error: res || null };
+  });
+  handle('log:lines', async () => {
+    const target = log ? log.path : LOG_FALLBACK;
+    try { const txt = fs.readFileSync(target, 'utf8'); return { ok: true, path: target, text: txt.slice(-8000) }; }
+    catch (err) { return { ok: false, error: { message: err.message, code: err.code } }; }
+  });
   const auth = new Auth({
     baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient')
   });
   const pushAuth = (evt) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:auth', evt); };
-  ipcMain.handle('auth:status', async () => {
+  handle('auth:status', async () => {
     try { return { ok: true, account: await auth.current(), config: auth.config() }; }
     catch (err) { return { ok: false, error: err.message, config: auth.config() }; }
   });
-  ipcMain.handle('auth:begin', async () => {
+  handle('auth:begin', async () => {
     try { return await auth.begin(pushAuth); }
     catch (err) { return { ok: false, error: err.message }; }
   });
-  ipcMain.handle('auth:cancel', () => { auth.cancel(); return { ok: true }; });
-  ipcMain.handle('auth:signout', async () => { await auth.signOut(); return { ok: true }; });
-  ipcMain.handle('auth:open', (_e, url) => {
+  handle('auth:cancel', () => { auth.cancel(); return { ok: true }; });
+  handle('auth:signout', async () => { await auth.signOut(); return { ok: true }; });
+  handle('auth:open', (_e, url) => {
     if (typeof url === 'string' && /^https:\/\/([a-z0-9-]+\.)*(microsoft\.com|microsoftonline\.com|live\.com)\//i.test(url)) shell.openExternal(url);
     return { ok: true };
   });
@@ -140,22 +198,22 @@ app.whenReady().then(async () => {
     baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient'),
     onProgress: (p) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', p); }
   });
-  ipcMain.handle('mods:search', async (_e, opts) => {
+  handle('mods:search', async (_e, opts) => {
     try { return { ok: true, ...(await mods.search(opts)) }; } catch (err) { return { ok: false, error: err.message }; }
   });
-  ipcMain.handle('mods:tags', async () => {
+  handle('mods:tags', async () => {
     try { return { ok: true, tags: await mods.tags() }; } catch (err) { return { ok: false, error: err.message, tags: [] }; }
   });
-  ipcMain.handle('mods:install', async (_e, opts) => {
+  handle('mods:install', async (_e, opts) => {
     try { return { ok: true, ...(await mods.install(opts.projectId, opts)) }; } catch (err) { return { ok: false, error: err.message }; }
   });
-  ipcMain.handle('mods:list', async (_e, opts) => {
+  handle('mods:list', async (_e, opts) => {
     try { return { ok: true, mods: await mods.list(opts.gameVersion) }; } catch (err) { return { ok: false, error: err.message, mods: [] }; }
   });
-  ipcMain.handle('mods:toggle', async (_e, opts) => {
+  handle('mods:toggle', async (_e, opts) => {
     try { return { ok: true, ...(await mods.toggle(opts.gameVersion, opts.file)) }; } catch (err) { return { ok: false, error: err.message }; }
   });
-  ipcMain.handle('apex:info', () => ({ gameDir: launcher.paths.base, platform: process.platform, versions: process.versions }));
+  handle('apex:info', () => ({ gameDir: launcher.paths.base, platform: process.platform, versions: process.versions }));
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:/i.test(target)) shell.openExternal(target);

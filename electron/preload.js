@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   stop: () => ipcRenderer.invoke('apex:stop'),
   onProgress: (cb) => ipcRenderer.on('apex:progress', (_e, p) => cb(p)),
   onLog: (cb) => ipcRenderer.on('apex:log', (_e, line) => cb(line)),
+  log: {
+    path: () => ipcRenderer.invoke('log:path'),
+    open: () => ipcRenderer.invoke('log:open'),
+    lines: () => ipcRenderer.invoke('log:lines')
+  },
   auth: {
     status: () => ipcRenderer.invoke('auth:status'),
     begin: () => ipcRenderer.invoke('auth:begin'),

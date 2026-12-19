@@ -1129,3 +1129,34 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* the log button sits beside the status pill */
+.log-btn {
+  position: absolute; right: 252px; top: 14px; height: 26px; padding: 0 10px;
+  font: 700 9.5px/1 var(--label-font); letter-spacing: 1px;
+  color: #9a9aa4; background: #232329; border: 1px solid #34343f; border-radius: 6px; cursor: pointer;
+  transition: color .15s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease);
+}
+.log-btn:hover { color: #fff; border-color: #4a4a58; background: #2c2c36; }
+
+/* ---------------------------------------------------------------- brand */
+.sidebar .brand {
+  position: absolute; left: 14px; top: 12px; height: 46px;
+  display: flex; align-items: center; gap: 9px; pointer-events: none;
+}
+.brand-mark { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(63, 226, 150, .22)); }
+.brand-name {
+  display: flex; flex-direction: column; gap: 1px;
+  font: 700 14px/1 var(--ui-font); letter-spacing: 2.4px; color: #eef6f1;
+}
+.brand-name em { font: 500 9.5px/1 var(--label-font); font-style: normal; letter-spacing: 3.2px; color: #8fa79a; }
+
+/* ---------------------------------------------------------------- about */
+.about-card { align-items: flex-start; gap: 18px; }
+.about-logo { width: 96px; height: auto; object-fit: contain; }
+.about-card h3 { font-size: 15px; }
+.about-card h3 span { color: #7fe08d; font-weight: 600; }
+.about-note { margin: 6px 0 0; font-size: 10.5px; color: #6f6f7a; }
+
+/* the hidden attribute has to beat every display:flex/block rule below it */
+[hidden] { display: none !important; }

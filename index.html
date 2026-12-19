@@ -15,28 +15,32 @@
 
     <div class="workspace">
       <nav class="sidebar" id="sidebar" aria-label="Main">
-        <button class="nav-item" id="nav-home" type="button" data-route="home" style="top:24px">
+        <div class="brand" id="brand">
+          <img class="brand-mark" src="assets/logo-mark.png" alt="">
+          <span class="brand-name">APEX<em>CLIENT</em></span>
+        </div>
+        <button class="nav-item" id="nav-home" type="button" data-route="home" style="top:78px">
           <img class="nav-icon" src="assets/icon-home.png" alt=""><span class="nav-label" data-i18n="nav.home">HOME</span>
         </button>
-        <button class="nav-item" id="nav-versions" type="button" data-route="versions" style="top:73px">
+        <button class="nav-item" id="nav-versions" type="button" data-route="versions" style="top:127px">
           <img class="nav-icon" src="assets/icon-versions.png" alt=""><span class="nav-label" data-i18n="nav.versions">VERSIONS</span>
         </button>
-        <button class="nav-item" id="nav-download-mods" type="button" data-route="download-mods" style="top:122px">
+        <button class="nav-item" id="nav-download-mods" type="button" data-route="download-mods" style="top:176px">
           <img class="nav-icon" src="assets/icon-download-mods.png" alt=""><span class="nav-label">DOWNLOAD MODS</span>
         </button>
-        <button class="nav-item" id="nav-installed-mods" type="button" data-route="installed-mods" style="top:171px">
+        <button class="nav-item" id="nav-installed-mods" type="button" data-route="installed-mods" style="top:225px">
           <img class="nav-icon" src="assets/icon-installed-mods.png" alt=""><span class="nav-label">INSTALLED MODS</span>
         </button>
-        <button class="nav-item" id="nav-downloads" type="button" data-route="downloads" style="top:220px">
+        <button class="nav-item" id="nav-downloads" type="button" data-route="downloads" style="top:274px">
           <img class="nav-icon" src="assets/icon-downloads.png" alt=""><span class="nav-label">DOWNLOADS</span>
         </button>
-        <button class="nav-item" id="nav-skins" type="button" data-route="skins" style="top:269px">
+        <button class="nav-item" id="nav-skins" type="button" data-route="skins" style="top:323px">
           <img class="nav-icon" src="assets/icon-skins.png" alt=""><span class="nav-label" data-i18n="nav.skins">SKINS</span>
         </button>
-        <button class="nav-item" id="nav-servers" type="button" data-route="servers" style="top:318px">
+        <button class="nav-item" id="nav-servers" type="button" data-route="servers" style="top:372px">
           <img class="nav-icon" src="assets/icon-servers.png" alt=""><span class="nav-label" data-i18n="nav.servers">SERVERS</span>
         </button>
-        <button class="nav-item" id="nav-settings" type="button" data-route="settings" style="top:367px">
+        <button class="nav-item" id="nav-settings" type="button" data-route="settings" style="top:421px">
           <img class="nav-icon" src="assets/icon-settings.png" alt=""><span class="nav-label" data-i18n="nav.settings">SETTINGS</span>
         </button>
         <button class="account" id="account-chip" type="button" data-action="account">
@@ -528,6 +532,14 @@
               <button class="settings-tab" type="button" data-settings="about" data-i18n="v.settings.about">About</button>
             </nav>
             <div class="settings-body" id="settings-body">
+              <div class="setting about-card" data-group="about">
+                <img class="about-logo" src="assets/brand.png" alt="Apex Client">
+                <div class="setting-copy">
+                  <h3>Apex Client <span id="about-version">1.4.0</span></h3>
+                  <p>Minecraft: Java Edition launcher</p>
+                  <p class="about-note" id="about-runtime">Electron</p>
+                </div>
+              </div>
               <div class="setting" data-group="general">
                 <div class="setting-copy"><h3 data-i18n="v.settings.language">Language</h3><p data-i18n="v.settings.language.note">Applies to the launcher and the game.</p></div>
                 <select class="select" id="settings-language" data-action="set-language">
@@ -593,6 +605,7 @@
         <span class="status-text" id="status-text" data-i18n="status.ready">Ready to play</span>
         <span class="status-track" aria-hidden="true"><i class="status-fill"></i></span>
       </div>
+      <button class="log-btn" id="open-log" type="button" title="Open the launcher log">LOG</button>
     </footer>
   </div>
 </div>
