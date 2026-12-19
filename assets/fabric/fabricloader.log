@@ -1,5 +1,5 @@
-[01:36:57] [ERROR] [FabricLoader/GameProvider]: Minecraft game provider couldn't locate the game! The game may be absent from the class path, lacks some expected files, suffers from jar corruption or is of an unsupported variety/version.
-[01:36:57] [ERROR] [FabricLoader/]: Uncaught exception in thread "main"
+[01:37:53] [ERROR] [FabricLoader/GameProvider]: Minecraft game provider couldn't locate the game! The game may be absent from the class path, lacks some expected files, suffers from jar corruption or is of an unsupported variety/version.
+[01:37:53] [ERROR] [FabricLoader/]: Uncaught exception in thread "main"
 java.lang.RuntimeException: Minecraft game provider couldn't locate the game! The game may be absent from the class path, lacks some expected files, suffers from jar corruption or is of an unsupported variety/version.
 	at net.fabricmc.loader.impl.launch.knot.Knot.createGameProvider(Knot.java:208)
 	at net.fabricmc.loader.impl.launch.knot.Knot.init(Knot.java:128)

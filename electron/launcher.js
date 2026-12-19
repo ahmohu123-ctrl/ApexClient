@@ -465,6 +465,42 @@ class Launcher {
     return path.join(this.assetsRoot(), 'fabric', rel);
   }
 
+  // Copy the bundled jars into <base>/libs/fabric once and launch from that
+  // copy. The install directory can be repaired, moved or reinstalled, and a
+  // jar that lives inside app.asar can never be opened by the JVM, so the game
+  // gets plain files under the user's own data directory.
+  stageFabricLibs(jars) {
+    const srcRoot = path.join(this.assetsRoot(), 'fabric');
+    const destRoot = path.join(this.paths.base, 'libs', 'fabric');
+    const out = [];
+    let total = 0;
+    for (const src of jars) {
+      const rel = path.relative(srcRoot, src);
+      const dest = path.join(destRoot, rel);
+      let size = 0;
+      let ok = false;
+      try {
+        if (!fs.existsSync(dest) || fs.statSync(dest).size <= 100) {
+          fs.mkdirSync(path.dirname(dest), { recursive: true });
+          fs.writeFileSync(dest, fs.readFileSync(src));
+        }
+        size = fs.statSync(dest).size;
+        ok = size > 100;
+      } catch (e) {
+        this.onLog('LIBS copy failed rel=' + rel + ' error=' + (e && e.message ? e.message : e));
+      }
+      const use = ok ? dest : src;
+      if (!ok) {
+        try { size = fs.existsSync(src) ? fs.statSync(src).size : 0; } catch (e) { size = 0; }
+      }
+      out.push(use);
+      total += size;
+      this.onLog('LIBS file rel=' + rel + ' path=' + use + ' exists=' + fs.existsSync(use) + ' size=' + size + (ok ? ' (staged)' : ' (fallback to bundled)'));
+    }
+    this.onLog('LIBS dir=' + destRoot + ' count=' + out.length + ' totalBytes=' + total);
+    return out;
+  }
+
   localFabric(mcVersion) {
     try {
       const index = JSON.parse(fs.readFileSync(path.join(this.assetsRoot(), 'fabric', 'index.json'), 'utf8'));
@@ -698,6 +734,7 @@ class Launcher {
       // entry, so the JVM never saw fabric-loader and died with
       // "ClassNotFoundException: ...knot.KnotClient".
       const cpSep = process.platform === 'win32' ? ';' : ':';
+      fabric.libraries = this.stageFabricLibs(fabric.libraries);
       prep.classpath = [prep.classpath].concat(fabric.libraries).filter(Boolean).join(cpSep);
       const loaderJar = fabric.libraries.find((j) => /fabric-loader/.test(j));
       if (loaderJar) {
@@ -713,6 +750,25 @@ class Launcher {
     }
 
     const modsDir = path.join(gameDir, 'mods');
+    // A bundled mod belongs in the profile before the game starts, even when the
+    // profile was created before the mod shipped. Copy it, then say out loud
+    // where it landed and how big it is.
+    try {
+      const modIndex = JSON.parse(fs.readFileSync(path.join(this.assetsRoot(), 'mods', 'index.json'), 'utf8'));
+      const entry = modIndex[id] && modIndex[id][wantsFabric ? 'fabric' : 'vanilla'];
+      if (entry && entry.file) {
+        const srcMod = path.join(this.assetsRoot(), 'mods', entry.file);
+        const dstMod = path.join(modsDir, entry.file);
+        fs.mkdirSync(modsDir, { recursive: true });
+        if (!fs.existsSync(dstMod) && !fs.existsSync(dstMod + '.disabled')) {
+          fs.writeFileSync(dstMod, fs.readFileSync(srcMod));
+          this.onLog('COPIED mod to=' + dstMod + ' result=ok size=' + fs.statSync(dstMod).size);
+        }
+        this.onLog('BUNDLED mod=' + dstMod + ' exists=' + fs.existsSync(dstMod) + ' size=' + (fs.existsSync(dstMod) ? fs.statSync(dstMod).size : 0));
+      }
+    } catch (e) {
+      this.onLog('BUNDLED mod missing: ' + (e && e.message ? e.message : e));
+    }
     let modFiles = [];
     try { modFiles = fs.readdirSync(modsDir).filter((n) => /\.jar(\.disabled)?$/i.test(n)); } catch (e) {}
     this.onLog('MODS dir=' + modsDir + ' count=' + modFiles.length + ' files=' + (modFiles.join(', ') || '(none)'));
@@ -800,6 +856,7 @@ class Launcher {
     }
     this.onLog('java: ' + java.path + (java.downloaded ? ' (downloaded by the launcher)' : ' (found on this machine)'));
     this.onLog('cwd: ' + gameDir);
+    this.onLog('CP0=' + String(prep.classpath).split(process.platform === 'win32' ? ';' : ':')[0]);
     this.onLog('classpath: ' + prep.classpath.split(process.platform === 'win32' ? ';' : ':').length +
       ' entries, separator "' + (process.platform === 'win32' ? ';' : ':') + '", ' + prep.classpath.length + ' chars');
     this.onLog('cmd: ' + [java.path].concat(args).map((a) => (/\s/.test(a) ? '"' + a + '"' : a)).join(' '));
