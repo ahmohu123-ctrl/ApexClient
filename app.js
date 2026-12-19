@@ -601,3 +601,166 @@
     }, true);
   }
 })();
+
+/* ============================================================ modrinth bridge
+   Download Mods and Installed Mods read from Modrinth and from the mods folder
+   on disk. Only runs inside the Electron app. */
+(function () {
+  if (!window.apexDesktop || !window.apexDesktop.mods) return;
+
+  var grid = document.getElementById("dm-grid");
+  var installedGrid = document.querySelector(".mc-grid");
+  var search = document.getElementById("mods-search");
+  var pills = document.getElementById("dm-pills");
+  var versionSelect = document.getElementById("version-select");
+  var state = { query: "", category: "all", sort: "downloads", loader: "fabric", installed: new Set() };
+
+  function currentVersion() { return versionSelect ? versionSelect.value : "1.21.4"; }
+  function fmtDownloads(n) {
+    if (!n) return "0";
+    if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
+    if (n >= 1e6) return Math.round(n / 1e6) + "M";
+    if (n >= 1e3) return Math.round(n / 1e3) + "K";
+    return String(n);
+  }
+
+  function cardHtml(h) {
+    var done = state.installed.has(h.id);
+    var icon = h.icon
+      ? '<img class="dc-thumb" src="' + h.icon + '" alt="" referrerpolicy="no-referrer">'
+      : '<span class="dc-thumb dc-thumb-empty"></span>';
+    return '<article class="dc" data-project="' + h.id + '">' +
+      '<span class="dc-plate">' + icon + '</span>' +
+      '<h3 class="dc-title">' + h.title + '</h3>' +
+      '<p class="dc-line dc-line1"><span class="dc-ver">' + (h.versions[0] || "") + '</span><span class="dc-author">' + (h.author || "") + '</span></p>' +
+      '<p class="dc-line dc-line2">' + fmtDownloads(h.downloads) + ' Downloads</p>' +
+      '<p class="dc-line dc-line3">' + (h.categories || []).slice(0, 2).join(" / ") + ' • ' + currentVersion() + '</p>' +
+      '<button class="dc-cta ' + (done ? "is-installed" : "is-get") + '" type="button" data-install="' + h.id + '">' +
+      (done ? "✓ INSTALLED" : "↓ INSTALL") + '</button>' +
+      '<p class="dc-desc">' + (h.description || "") + '</p>' +
+      '</article>';
+  }
+
+  function render(hits) {
+    if (!grid) return;
+    grid.innerHTML = hits.length ? hits.map(cardHtml).join("")
+      : '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No mods matched.</p>';
+  }
+
+  function refreshInstalled() {
+    return window.apexDesktop.mods.list({ gameVersion: currentVersion() }).then(function (res) {
+      state.installed = new Set((res.mods || []).map(function (m) { return m.id; }).filter(Boolean));
+      return res.mods || [];
+    });
+  }
+
+  function loadMods() {
+    if (!grid) return;
+    window.apexDesktop.mods.search({
+      query: state.query, loader: state.loader, gameVersion: currentVersion(),
+      category: state.category, sort: state.sort, limit: 12
+    }).then(function (res) {
+      if (!res.ok) { render([]); return; }
+      render(res.hits || []);
+    });
+  }
+
+  function renderInstalled() {
+    if (!installedGrid) return;
+    refreshInstalled().then(function (list) {
+      if (!list.length) {
+        installedGrid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No mods installed for ' + currentVersion() + ' yet. Install one from Download Mods.</p>';
+        return;
+      }
+      installedGrid.innerHTML = list.map(function (m) {
+        return '<article class="mc" data-state="' + (m.enabled ? "on" : "off") + '" data-file="' + m.file + '">' +
+          '<img class="mc-thumb" src="assets/m1.jpg" alt="">' +
+          '<h3 class="mc-title">' + m.name + '</h3>' +
+          '<p class="mc-meta">' + (m.version || "") + '</p>' +
+          '<p class="mc-author">' + (m.id || "") + '</p>' +
+          '<p class="mc-desc">' + m.file + '</p>' +
+          '<span class="mc-state">' + (m.enabled ? "ENABLED" : "DISABLED") + '</span>' +
+          '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="Toggle"><i></i></button>' +
+          '</article>';
+      }).join("");
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-install]");
+    if (btn) {
+      e.preventDefault();
+      var id = btn.getAttribute("data-install");
+      btn.textContent = "INSTALLING...";
+      window.apexDesktop.mods.install({ projectId: id, loader: state.loader, gameVersion: currentVersion() })
+        .then(function (res) {
+          if (res.ok) { btn.textContent = "✓ INSTALLED"; btn.className = "dc-cta is-installed"; state.installed.add(id); }
+          else { btn.textContent = "FAILED"; btn.className = "dc-cta is-update"; }
+        });
+      return;
+    }
+    var sw = e.target.closest && e.target.closest(".mc .sw");
+    if (sw) {
+      e.preventDefault();
+      var card = sw.closest(".mc");
+      window.apexDesktop.mods.toggle({ gameVersion: currentVersion(), file: card.getAttribute("data-file") })
+        .then(function (res) {
+          if (res.ok) {
+            card.setAttribute("data-state", res.enabled ? "on" : "off");
+            sw.classList.toggle("is-on", res.enabled);
+            card.querySelector(".mc-state").textContent = res.enabled ? "ENABLED" : "DISABLED";
+            card.setAttribute("data-file", res.file);
+          }
+        });
+      return;
+    }
+    var pill = e.target.closest && e.target.closest("#dm-pills .v3-pill");
+    if (pill && !pill.classList.contains("v3-select")) {
+      e.preventDefault();
+      pills.querySelectorAll(".v3-pill").forEach(function (p) { p.classList.remove("is-active"); });
+      pill.classList.add("is-active");
+      var label = pill.textContent.trim();
+      state.category = label === "All Mods" ? "all" : label.toLowerCase().replace(/ & /g, "-").replace(/ /g, "-");
+      loadMods();
+    }
+  }, true);
+
+  if (search) {
+    var timer = null;
+    search.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { state.query = search.value.trim(); loadMods(); }, 350);
+    });
+  }
+
+  var sortBtn = document.querySelector(".v3-select-sort");
+  if (sortBtn) {
+    sortBtn.addEventListener("click", function () {
+      var order = ["downloads", "relevance", "updated"];
+      var label = { downloads: "Most Downloaded", relevance: "Relevance", updated: "Recently Updated" };
+      var next = order[(order.indexOf(state.sort) + 1) % order.length];
+      state.sort = next;
+      sortBtn.innerHTML = 'Sort: <b>' + label[next] + '</b>';
+      loadMods();
+    });
+  }
+
+  if (versionSelect) {
+    versionSelect.addEventListener("change", function () {
+      if (document.body.getAttribute("data-route") === "installed-mods") renderInstalled();
+      else loadMods();
+    });
+  }
+
+  document.addEventListener("apex:route", function (e) {
+    var route = e.detail && e.detail.route;
+    if (route === "download-mods") loadMods();
+    if (route === "installed-mods") renderInstalled();
+  });
+
+  setTimeout(function () {
+    var route = document.body.getAttribute("data-route");
+    if (route === "download-mods") loadMods();
+    if (route === "installed-mods") renderInstalled();
+  }, 600);
+})();

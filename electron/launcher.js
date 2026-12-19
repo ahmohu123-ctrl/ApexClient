@@ -13,7 +13,7 @@ const extract = require('extract-zip');
 
 const VERSION_MANIFEST = 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json';
 const RESOURCES = 'https://resources.download.minecraft.net/';
-const ADOPTIUM = 'https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse';
+const ADOPTIUM = () => 'https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jre&os=' + (process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux') + '&vendor=eclipse';
 
 function platformName() {
   const p = process.platform;
@@ -327,7 +327,7 @@ class Launcher {
     const found = await this.findJava();
     if (found) return found;
     this.onProgress({ phase: 'java', label: 'Downloading Java 21', percent: 0 });
-    const data = await getJson(ADOPTIUM);
+    const data = await getJson(ADOPTIUM());
     const pkg = data && data[0] && data[0].binary && data[0].binary.package;
     if (!pkg || !pkg.link) throw new Error('No Java 21 build available for this platform');
     const zip = path.join(this.paths.java, 'jre21.zip');

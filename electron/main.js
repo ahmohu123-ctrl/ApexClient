@@ -1,6 +1,7 @@
 'use strict';
 const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
 const { Launcher } = require('./launcher');
+const { Mods } = require('./mods');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -95,6 +96,25 @@ app.whenReady().then(async () => {
     }
   });
   ipcMain.handle('apex:stop', () => ({ stopped: launcher.stop() }));
+  const mods = new Mods({
+    baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient'),
+    onProgress: (p) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', p); }
+  });
+  ipcMain.handle('mods:search', async (_e, opts) => {
+    try { return { ok: true, ...(await mods.search(opts)) }; } catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('mods:tags', async () => {
+    try { return { ok: true, tags: await mods.tags() }; } catch (err) { return { ok: false, error: err.message, tags: [] }; }
+  });
+  ipcMain.handle('mods:install', async (_e, opts) => {
+    try { return { ok: true, ...(await mods.install(opts.projectId, opts)) }; } catch (err) { return { ok: false, error: err.message }; }
+  });
+  ipcMain.handle('mods:list', async (_e, opts) => {
+    try { return { ok: true, mods: await mods.list(opts.gameVersion) }; } catch (err) { return { ok: false, error: err.message, mods: [] }; }
+  });
+  ipcMain.handle('mods:toggle', async (_e, opts) => {
+    try { return { ok: true, ...(await mods.toggle(opts.gameVersion, opts.file)) }; } catch (err) { return { ok: false, error: err.message }; }
+  });
   ipcMain.handle('apex:info', () => ({ gameDir: launcher.paths.base, platform: process.platform, versions: process.versions }));
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url: target }) => {

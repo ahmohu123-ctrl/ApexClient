@@ -14,5 +14,12 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   launch: (opts) => ipcRenderer.invoke('apex:launch', opts),
   stop: () => ipcRenderer.invoke('apex:stop'),
   onProgress: (cb) => ipcRenderer.on('apex:progress', (_e, p) => cb(p)),
-  onLog: (cb) => ipcRenderer.on('apex:log', (_e, line) => cb(line))
+  onLog: (cb) => ipcRenderer.on('apex:log', (_e, line) => cb(line)),
+  mods: {
+    search: (opts) => ipcRenderer.invoke('mods:search', opts),
+    tags: () => ipcRenderer.invoke('mods:tags'),
+    install: (opts) => ipcRenderer.invoke('mods:install', opts),
+    list: (opts) => ipcRenderer.invoke('mods:list', opts),
+    toggle: (opts) => ipcRenderer.invoke('mods:toggle', opts)
+  }
 });

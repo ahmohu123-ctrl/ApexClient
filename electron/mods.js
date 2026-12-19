@@ -1,0 +1,216 @@
+'use strict';
+// Modrinth: real search, real downloads into the version's mods folder, and the
+// installed list read back from the jars on disk.
+
+const fs = require('fs');
+const fsp = require('fs/promises');
+const path = require('path');
+const https = require('https');
+const yauzl = require('yauzl');
+
+const API = 'https://api.modrinth.com/v2';
+const UA = 'ApexClient/1.1.0 (github.com/ahmohu123-ctrl/ApexClient)';
+
+function getJson(url) {
+  return new Promise((resolve, reject) => {
+    https.get(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        getJson(res.headers.location).then(resolve, reject);
+        return;
+      }
+      if (res.statusCode !== 200) { res.resume(); reject(new Error('Modrinth HTTP ' + res.statusCode)); return; }
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => (body += c));
+      res.on('end', () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
+    }).on('error', reject);
+  });
+}
+
+function download(url, dest, onBytes) {
+  return new Promise((resolve, reject) => {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    const tmp = dest + '.part';
+    const file = fs.createWriteStream(tmp);
+    const go = (target) => {
+      https.get(target, { headers: { 'User-Agent': UA } }, (res) => {
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) { res.resume(); go(res.headers.location); return; }
+        if (res.statusCode !== 200) { res.resume(); file.close(); fs.rmSync(tmp, { force: true }); reject(new Error('HTTP ' + res.statusCode)); return; }
+        res.on('data', (c) => onBytes && onBytes(c.length));
+        res.pipe(file);
+        file.on('finish', () => file.close(() => { fs.renameSync(tmp, dest); resolve(dest); }));
+      }).on('error', (e) => { file.close(); fs.rmSync(tmp, { force: true }); reject(e); });
+    };
+    go(url);
+  });
+}
+
+function readEntry(zipPath, names) {
+  return new Promise((resolve) => {
+    yauzl.open(zipPath, { lazyEntries: true }, (err, zip) => {
+      if (err || !zip) return resolve(null);
+      let settled = false;
+      const finish = (val) => { if (!settled) { settled = true; try { zip.close(); } catch (e) {} resolve(val); } };
+      zip.on('entry', (entry) => {
+        if (names.includes(entry.fileName)) {
+          zip.openReadStream(entry, (e2, stream) => {
+            if (e2 || !stream) return finish(null);
+            let data = '';
+            stream.setEncoding('utf8');
+            stream.on('data', (c) => (data += c));
+            stream.on('end', () => finish({ name: entry.fileName, text: data }));
+          });
+        } else if (/\.(png|jpg|class)$/i.test(entry.fileName) === false || true) {
+          zip.readEntry();
+        }
+      });
+      zip.on('end', () => finish(null));
+      zip.on('error', () => finish(null));
+      zip.readEntry();
+    });
+  });
+}
+
+function parseToml(text) {
+  const modId = (text.match(/^\s*modId\s*=\s*["']([^"']+)["']/m) || [])[1];
+  const version = (text.match(/^\s*version\s*=\s*["']([^"']+)["']/m) || [])[1];
+  const display = (text.match(/^\s*displayName\s*=\s*["']([^"']+)["']/m) || [])[1];
+  return { id: modId, version, name: display || modId };
+}
+
+class Mods {
+  constructor(opts) {
+    this.baseDir = opts.baseDir;
+    this.onProgress = opts.onProgress || (() => {});
+  }
+
+  modsDir(gameVersion) {
+    return path.join(this.baseDir, 'game', 'mods' + (gameVersion ? '-' + gameVersion : ''));
+  }
+
+  async search({ query = '', loader = '', gameVersion = '', category = '', sort = 'downloads', limit = 12, offset = 0 } = {}) {
+    const facets = [['project_type:mod']];
+    if (loader) facets.push(['categories:' + loader]);
+    if (gameVersion) facets.push(['versions:' + gameVersion]);
+    if (category && category !== 'all') facets.push(['categories:' + category]);
+    const index = { downloads: 'downloads', relevance: 'relevance', updated: 'updated', newest: 'newest', follows: 'follows' }[sort] || 'downloads';
+    const url = API + '/search?query=' + encodeURIComponent(query) +
+      '&facets=' + encodeURIComponent(JSON.stringify(facets)) +
+      '&index=' + index + '&limit=' + limit + '&offset=' + offset;
+    const data = await getJson(url);
+    return {
+      total: data.total_hits,
+      hits: (data.hits || []).map((h) => ({
+        id: h.project_id,
+        slug: h.slug,
+        title: h.title,
+        description: h.description,
+        icon: h.icon_url,
+        downloads: h.downloads,
+        follows: h.follows,
+        author: h.author,
+        categories: h.categories,
+        versions: (h.versions || []).slice(-1),
+        updated: h.date_modified,
+        url: 'https://modrinth.com/mod/' + (h.slug || h.project_id)
+      }))
+    };
+  }
+
+  async tags() {
+    const list = await getJson(API + '/tag/category');
+    return list.filter((t) => t.project_type === 'mod').map((t) => t.name);
+  }
+
+  async versions(projectId, { loader = 'fabric', gameVersion = '' } = {}) {
+    const q = [];
+    if (loader) q.push('loaders=' + encodeURIComponent(JSON.stringify([loader])));
+    if (gameVersion) q.push('game_versions=' + encodeURIComponent(JSON.stringify([gameVersion])));
+    const url = API + '/project/' + projectId + '/version' + (q.length ? '?' + q.join('&') : '');
+    return getJson(url);
+  }
+
+  async install(projectId, { loader = 'fabric', gameVersion = '', onProgress } = {}) {
+    const versions = await this.versions(projectId, { loader, gameVersion });
+    if (!versions || !versions.length) {
+      const loose = await this.versions(projectId, { loader, gameVersion: '' });
+      if (!loose || !loose.length) throw new Error('No file matches ' + loader + ' / ' + gameVersion);
+      versions.push(...loose.slice(0, 1));
+    }
+    const v = versions[0];
+    const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
+    if (!file) throw new Error('No file in that version');
+    const dir = this.modsDir(gameVersion);
+    const dest = path.join(dir, file.filename);
+    const total = file.size || 0;
+    let done = 0;
+    const started = Date.now();
+    const emit = () => {
+      const speed = done / Math.max(1, (Date.now() - started) / 1000);
+      const payload = { phase: 'mod', label: file.filename, done, total, percent: total ? (done / total) * 100 : 0, speed };
+      if (onProgress) onProgress(payload);
+      this.onProgress(payload);
+    };
+    emit();
+    await download(file.url, dest, (n) => { done += n; emit(); });
+    return { file: file.filename, path: dest, version: v.version_number, project: projectId, size: done };
+  }
+
+  async list(gameVersion) {
+    const dir = this.modsDir(gameVersion);
+    let names = [];
+    try { names = await fsp.readdir(dir); } catch { return []; }
+    const jars = names.filter((n) => /\.jar(\.disabled)?$/i.test(n));
+    const out = [];
+    for (const file of jars) {
+      const full = path.join(dir, file);
+      const enabled = !/\.disabled$/i.test(file);
+      let meta = null;
+      try {
+        const entry = await readEntry(full, ['fabric.mod.json', 'META-INF/mods.toml', 'mcmod.info', 'quilt.mod.json']);
+        if (entry && entry.name === 'fabric.mod.json') {
+          const j = JSON.parse(entry.text);
+          meta = { id: j.id, name: j.name || j.id, version: j.version };
+        } else if (entry && entry.name === 'META-INF/mods.toml') {
+          meta = parseToml(entry.text);
+        } else if (entry && entry.name === 'quilt.mod.json') {
+          const j = JSON.parse(entry.text);
+          const q = (j.quilt_loader && j.quilt_loader.metadata) || {};
+          meta = { id: q.id, name: q.name || q.id, version: q.version };
+        } else if (entry && entry.name === 'mcmod.info') {
+          const j = JSON.parse(entry.text);
+          const m = Array.isArray(j) ? j[0] : (j.modList && j.modList[0]) || j;
+          meta = { id: m.modid, name: m.name || m.modid, version: m.version };
+        }
+      } catch (e) { meta = null; }
+      out.push({
+        file,
+        enabled,
+        name: (meta && meta.name) || file.replace(/\.jar(\.disabled)?$/i, ''),
+        id: (meta && meta.id) || null,
+        version: (meta && meta.version) || null,
+        size: (fs.statSync(full).size || 0)
+      });
+    }
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+
+  async toggle(gameVersion, file) {
+    const dir = this.modsDir(gameVersion);
+    const from = path.join(dir, file);
+    if (!fs.existsSync(from)) throw new Error('Not found: ' + file);
+    const to = /\.disabled$/i.test(file) ? from.replace(/\.disabled$/i, '') : from + '.disabled';
+    await fsp.rename(from, to);
+    return { file: path.basename(to), enabled: !/\.disabled$/i.test(to) };
+  }
+
+  async remove(gameVersion, file) {
+    const dir = this.modsDir(gameVersion);
+    await fsp.rm(path.join(dir, file), { force: true });
+    return { removed: file };
+  }
+}
+
+module.exports = { Mods };
