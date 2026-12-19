@@ -2,7 +2,7 @@
 const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
 const { Launcher } = require('./launcher');
 const { Mods } = require('./mods');
-const { Auth } = require('./auth');
+const { Auth, writeClientId } = require('./auth');
 const { Log } = require('./log');
 const path = require('path');
 const http = require('http');
@@ -364,6 +364,13 @@ app.whenReady().then(async () => {
   handle('auth:begin', async () => {
     try { return await auth.begin(pushAuth); }
     catch (err) { return { ok: false, error: err.message }; }
+  });
+  // the client id can be set from Settings: no rebuild, takes effect on the
+  // next sign-in attempt
+  handle('auth:set-client-id', async (_e, id) => {
+    const out = writeClientId(auth.baseDir, id);
+    logLine('INFO ', 'Microsoft client id saved from Settings');
+    return { ok: true, config: auth.config(), file: out.file };
   });
   handle('auth:cancel', () => { auth.cancel(); return { ok: true }; });
   handle('auth:signout', async () => { await auth.signOut(); return { ok: true }; });

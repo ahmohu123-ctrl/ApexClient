@@ -28,12 +28,44 @@ const PLACEHOLDER = 'MICROSOFT_CLIENT_ID';
 
 class AuthError extends Error {}
 
-function readConfig() {
+// Where the Azure client id can come from, highest priority first:
+//   1. %APPDATA%\ApexClient\config.json  (set from Settings, no rebuild needed)
+//   2. APEX_MS_CLIENT_ID                  (set by CI when the repo has the secret)
+//   3. electron/config.json               (baked into the build)
+function userConfigPath(baseDir) {
+  return path.join(baseDir || '', 'config.json');
+}
+
+function readUserConfig(baseDir) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(userConfigPath(baseDir), 'utf8'));
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch (e) { return {}; }
+}
+
+function readConfig(baseDir) {
   const file = path.join(__dirname, 'config.json');
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { cfg = {}; }
-  const id = (process.env.APEX_MS_CLIENT_ID || cfg.microsoftClientId || '').trim();
-  return { microsoftClientId: id, configured: !!id && id !== PLACEHOLDER };
+  const mine = readUserConfig(baseDir);
+  const id = String(mine.microsoftClientId || process.env.APEX_MS_CLIENT_ID || cfg.microsoftClientId || '').trim();
+  const source = mine.microsoftClientId ? 'settings' : (process.env.APEX_MS_CLIENT_ID ? 'environment' : (cfg.microsoftClientId && cfg.microsoftClientId !== PLACEHOLDER ? 'build' : 'none'));
+  return { microsoftClientId: id, configured: !!id && id !== PLACEHOLDER, source };
+}
+
+// Save a client id from the Settings screen. Takes effect on the next sign-in
+// attempt; nothing is rebuilt.
+function writeClientId(baseDir, id) {
+  const clean = String(id || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)) {
+    throw new Error('That does not look like an Azure application (client) id - it should look like 00000000-0000-0000-0000-000000000000.');
+  }
+  const file = userConfigPath(baseDir);
+  const current = readUserConfig(baseDir);
+  current.microsoftClientId = clean;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(current, null, 2));
+  return { ok: true, file };
 }
 
 async function postForm(url, body) {
@@ -77,7 +109,7 @@ class Auth {
     this.load();
   }
 
-  config() { return readConfig(); }
+  config() { return readConfig(this.baseDir); }
 
   // ------------------------------------------------------------------ store
   load() {
@@ -282,4 +314,4 @@ class Auth {
   }
 }
 
-module.exports = { Auth, AuthError };
+module.exports = { Auth, AuthError, readConfig, writeClientId };

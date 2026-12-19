@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     cancel: () => ipcRenderer.invoke('auth:cancel'),
     signOut: () => ipcRenderer.invoke('auth:signout'),
     open: (url) => ipcRenderer.invoke('auth:open', url),
+    setClientId: (id) => ipcRenderer.invoke('auth:set-client-id', id),
     onEvent: (cb) => ipcRenderer.on('apex:auth', (_e, evt) => cb(evt))
   },
   mods: {

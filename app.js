@@ -1396,6 +1396,25 @@
       note.textContent = "Microsoft sign-in needs the desktop app. Offline play works.";
       return;
     }
+    var setBtn = document.getElementById("ms-set-client-id");
+    if (setBtn) {
+      setBtn.addEventListener("click", function () {
+        var id = window.prompt("Azure application (client) id for Microsoft sign-in:", "");
+        if (!id || !id.trim()) return;
+        desktop.auth.setClientId(id.trim()).then(function (res) {
+          if (res && res.ok) {
+            note.removeAttribute("data-warn");
+            note.textContent = "Saved. Microsoft sign-in is configured - try the account panel.";
+            if (window.ApexEngine) window.ApexEngine.toast("Microsoft client id saved.");
+          } else {
+            note.textContent = (res && res.error && (res.error.message || res.error)) || "That client id was not accepted.";
+            note.setAttribute("data-warn", "1");
+          }
+        }).catch(function (err) {
+          note.textContent = err && err.message ? err.message : "Could not save the client id.";
+        });
+      });
+    }
     desktop.auth.status().then(function (res) {
       var cfg = (res && res.config) || {};
       if (cfg.configured) {
