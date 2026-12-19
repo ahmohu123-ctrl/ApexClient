@@ -78,6 +78,7 @@ function sendProgress(p) {
 }
 
 let launchJob = null;
+let installJob = null;
 
 async function runLaunch(opts) {
   const startedAt = Date.now();
@@ -235,6 +236,28 @@ app.whenReady().then(async () => {
     setImmediate(() => { runLaunch(job); });
     return { ok: true, state: 'starting', version: job.versionId };
   });
+  // Download one version to disk without starting it (the Install button in the
+  // Versions screen). Same prepare() the launcher runs, so the progress events
+  // reach the Downloads screen and the files land where PLAY expects them.
+  handle('apex:install', async (_e, opts) => {
+    const id = (opts && opts.versionId) || '';
+    if (!id) return { ok: false, error: { message: 'No Minecraft version was chosen.' } };
+    if (installJob) return { ok: false, error: { message: 'A download is already running.' } };
+    installJob = id;
+    logLine('INFO ', 'install requested: ' + id);
+    try {
+      await launcher.prepare(id);
+      logLine('INFO ', 'install finished: ' + id);
+      sendProgress({ phase: 'download', label: 'done', percent: 100, done: 1, total: 1, speed: 0, eta: 0, files: 1 });
+      return { ok: true, versionId: id };
+    } catch (err) {
+      logLine('ERROR', 'install failed for ' + id + ': ' + (err && err.message ? err.message : err));
+      sendProgress({ phase: 'error', label: 'Install failed: ' + (err && err.message ? err.message : err) });
+      return { ok: false, error: { message: err && err.message ? err.message : String(err) } };
+    } finally {
+      installJob = null;
+    }
+  });
   handle('apex:stop', () => ({ stopped: launcher.stop() }));
   handle('app:uninstall', async () => {
     if (process.platform !== 'win32') throw new Error('Uninstall is only available on Windows.');
@@ -335,6 +358,21 @@ app.whenReady().then(async () => {
   });
   handle('mods:install', async (_e, opts) => {
     try { return { ok: true, ...(await mods.install(opts.projectId, opts)) }; } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('mods:import', async (_e, opts) => {
+    const picked = await dialog.showOpenDialog(win, {
+      title: 'Add mod files',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Minecraft mod', extensions: ['jar'] }]
+    });
+    if (picked.canceled || !picked.filePaths.length) return { ok: true, canceled: true, imported: [] };
+    try {
+      const out = await mods.importFiles((opts || {}).gameVersion, picked.filePaths);
+      logLine('INFO ', 'imported ' + out.imported.length + ' jar(s) into ' + out.dir);
+      return { ok: true, ...out };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
   });
   handle('mods:create', async (_e, opts) => { const out = await mods.create(opts || {}); logLine('INFO ', 'project created: ' + out.dir); return { ok: true, project: out.project }; });
   handle('mods:projects', async () => ({ ok: true, projects: await mods.projects() }));

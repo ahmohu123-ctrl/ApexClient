@@ -178,6 +178,36 @@ class Mods {
     return { file: file.filename, path: dest, version: v.version_number, project: projectId, size: done };
   }
 
+  // Copy .jar files the user picked from their disk into the version's mods
+  // folder. No network, no renaming beyond collision-safe suffixes.
+  async importFiles(gameVersion, filePaths) {
+    const list = Array.isArray(filePaths) ? filePaths : [];
+    if (!list.length) return { imported: [], skipped: [] };
+    const dir = this.modsDir(gameVersion);
+    await fsp.mkdir(dir, { recursive: true });
+    const imported = [];
+    const skipped = [];
+    for (const src of list) {
+      const base = path.basename(String(src));
+      if (!/\.jar$/i.test(base)) { skipped.push({ file: base, reason: 'not a .jar' }); continue; }
+      try {
+        const stat = await fsp.stat(src);
+        if (!stat.isFile() || stat.size === 0) { skipped.push({ file: base, reason: 'empty or not a file' }); continue; }
+        let name = base;
+        let n = 1;
+        while (fs.existsSync(path.join(dir, name))) {
+          name = base.replace(/\.jar$/i, '') + '-' + n + '.jar';
+          n += 1;
+        }
+        await fsp.copyFile(src, path.join(dir, name));
+        imported.push({ file: name, size: stat.size });
+      } catch (err) {
+        skipped.push({ file: base, reason: err && err.message ? err.message : String(err) });
+      }
+    }
+    return { imported, skipped, dir };
+  }
+
   // A real, empty mod project on disk: a manifest the game loaders understand
   // plus a project.json the launcher reads back.
   async create({ name, description = '', gameVersion = '', loader = 'fabric' } = {}) {

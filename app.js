@@ -648,11 +648,45 @@
       (done ? '<button class="dl-play" type="button">PLAY</button>' : '') + '</li>';
   }
 
+  var dlFilter = "all";
+  function updatePills() {
+    var box = document.getElementById("dl-pills");
+    if (!box) return;
+    var all = Array.from(files.values());
+    var down = all.filter(function (f) { return f.state !== "done"; }).length;
+    var done = all.filter(function (f) { return f.state === "done"; }).length;
+    var labels = { all: "All", downloading: "Downloading", done: "Completed" };
+    var counts = { all: all.length, downloading: down, done: done };
+    Array.prototype.forEach.call(box.querySelectorAll("[data-dl-filter]"), function (b) {
+      var k = b.getAttribute("data-dl-filter");
+      b.textContent = labels[k] + (counts[k] ? " (" + counts[k] + ")" : "");
+      b.classList.toggle("is-active", k === dlFilter);
+    });
+    var empty = document.getElementById("dl-empty");
+    if (empty) empty.hidden = all.length > 0;
+  }
+
   function renderList() {
     if (!listEl) return;
-    var arr = Array.from(files.values()).slice(-14).reverse();
+    var arr = Array.from(files.values()).filter(function (f) {
+      if (dlFilter === "all") return true;
+      return dlFilter === "done" ? f.state === "done" : f.state !== "done";
+    }).slice(-14).reverse();
     listEl.innerHTML = arr.map(rowHtml).join("");
+    updatePills();
   }
+  window.ApexDl = {
+    render: renderList,
+    clearFinished: function () {
+      var kept = 0;
+      Array.from(files.keys()).forEach(function (k) {
+        if (files.get(k).state === "done") files.delete(k); else kept += 1;
+      });
+      renderList();
+      return kept;
+    },
+    setFilter: function (f) { dlFilter = f; renderList(); }
+  };
 
   function setStatus(text, state) {
     if (statusText) statusText.textContent = text;
@@ -675,6 +709,8 @@
         files.forEach(function (f) { f.state = "done"; });
         renderList();
       }
+      var big = document.getElementById("dl-big");
+      if (big) big.hidden = false;
       if (bigFill) bigFill.style.width = Math.min(100, p.percent || 0) + "%";
       if (bigPct) bigPct.textContent = Math.round(p.percent || 0) + "%";
       if (bigTitle) bigTitle.textContent = "Minecraft " + (versionSelect ? versionSelect.value : "");
@@ -718,7 +754,9 @@
       running = true;
       setStatus("Starting...", "running");
       armWatchdog();
-      window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: 2048 })
+      var memMb = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
+      if (!memMb) memMb = 4096;
+      window.apexDesktop.launch({ versionId: versionSelect ? versionSelect.value : "1.21.4", username: name, memoryMb: memMb })
         .then(function (res) {
           if (res && res.ok && res.state === "starting") { armWatchdog(); }
           if (!res || res.ok === false) {
@@ -1178,4 +1216,220 @@
   auth.status().then(function (res) {
     if (res && res.ok && res.account && window.ApexEngine) window.ApexEngine.setAccount(res.account);
   }).catch(function () {});
+})();
+
+/* ============================================================ wiring pass
+   The shell is a copy of the official launcher, so every control it shows has
+   to do the thing it says. Anything without a real backend was removed from the
+   markup instead of being left there looking alive. */
+(function () {
+  function toast(msg) {
+    if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(msg);
+    else if (window.console) console.log("[apex] " + msg);
+  }
+  function api() { return window.apexDesktop || null; }
+  function route(name) { if (window.ApexUI && window.ApexUI.setRoute) window.ApexUI.setRoute(name); }
+  function currentVersion() {
+    var sel = document.getElementById("version-select");
+    return sel ? sel.value : "1.21.4";
+  }
+
+  // ---------------------------------------------------------- version search
+  var vSearch = document.getElementById("versions-search");
+  var vList = document.getElementById("version-list");
+  if (vSearch && vList) {
+    var applySearch = function () {
+      var q = vSearch.value.trim().toLowerCase();
+      var rows = vList.querySelectorAll(".row");
+      var shown = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var hit = !q || String(row.getAttribute("data-version") || "").toLowerCase().indexOf(q) !== -1;
+        row.hidden = !hit;
+        if (hit) shown += 1;
+      });
+      var note = document.getElementById("version-note");
+      if (note) {
+        note.textContent = q
+          ? shown + " of " + rows.length + " versions match \"" + vSearch.value.trim() + "\""
+          : "Showing " + rows.length + " versions straight from Mojang.";
+      }
+    };
+    vSearch.addEventListener("input", applySearch);
+    document.addEventListener("apex:versions", function () { setTimeout(applySearch, 30); });
+  }
+
+  // ------------------------------------------------------- real version install
+  document.addEventListener("click", function (event) {
+    var inst = event.target.closest('[data-action="install-version"]');
+    if (!inst) return;
+    event.preventDefault();
+    var row = inst.closest("[data-version]");
+    var id = row ? row.getAttribute("data-version") : null;
+    if (!id || inst.getAttribute("data-busy") === "1") return;
+    var desktop = api();
+    if (!desktop || !desktop.install) { toast("Downloads need the desktop app."); return; }
+    var label = inst.textContent;
+    inst.setAttribute("data-busy", "1");
+    inst.textContent = "Installing...";
+    desktop.install({ versionId: id }).then(function (res) {
+      inst.removeAttribute("data-busy");
+      if (res && res.ok) { inst.textContent = "Installed"; toast("Minecraft " + id + " is on disk now."); }
+      else {
+        inst.textContent = label;
+        toast("Install failed: " + (res && res.error ? (res.error.message || res.error) : "no reason given"));
+      }
+    }).catch(function (err) {
+      inst.removeAttribute("data-busy");
+      inst.textContent = label;
+      toast("Install failed: " + (err && err.message ? err.message : String(err)));
+    });
+  });
+
+  // -------------------------------------------------------------- downloads
+  document.addEventListener("click", function (event) {
+    var pill = event.target.closest("[data-dl-filter]");
+    if (pill && window.ApexDl) { window.ApexDl.setFilter(pill.getAttribute("data-dl-filter")); return; }
+
+    var clear = event.target.closest('[data-action="clear-finished"]');
+    if (clear) {
+      if (!window.ApexDl) return;
+      var left = window.ApexDl.clearFinished();
+      toast("Cleared the finished downloads from this list (" + left + " still in progress).");
+      return;
+    }
+
+    var cancel = event.target.closest('[data-action="cancel-download"]');
+    if (cancel) {
+      var desktop = api();
+      if (!desktop || !desktop.stop) return;
+      desktop.stop().then(function (res) {
+        toast(res && res.stopped ? "Stopped the running job." : "Nothing was running.");
+      }).catch(function (err) { toast("Could not stop: " + (err && err.message ? err.message : err)); });
+      return;
+    }
+
+    var newVersion = event.target.closest('[data-action="install-new-version"]');
+    if (newVersion) { route("versions"); return; }
+
+    var playRow = event.target.closest(".dl-play");
+    if (playRow) {
+      var main = document.getElementById("play-button");
+      if (main) main.click();
+      route("home");
+      return;
+    }
+  });
+
+  // ---------------------------------------------------------------- servers
+  var serverList = document.getElementById("server-list");
+  if (serverList) {
+    var KEY = "apex.servers.v1";
+    var readServers = function () {
+      try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
+    };
+    var writeServers = function (list) { localStorage.setItem(KEY, JSON.stringify(list)); };
+
+    var paintServers = function () {
+      var list = readServers();
+      serverList.innerHTML = "";
+      list.forEach(function (srv, i) {
+        var li = document.createElement("li");
+        li.className = "row";
+        li.setAttribute("data-server", String(i));
+        li.innerHTML = '<span class="row-main"><span class="row-name"></span><span class="row-sub"></span></span>' +
+          '<span class="row-meta"></span>' +
+          '<button class="btn btn-quiet" type="button" data-remove-server="' + i + '">Remove</button>';
+        li.querySelector(".row-name").textContent = srv.name;
+        li.querySelector(".row-sub").textContent = srv.address;
+        li.querySelector(".row-meta").textContent = "saved";
+        serverList.appendChild(li);
+      });
+      var note = document.getElementById("server-note");
+      if (!note) {
+        note = document.createElement("p");
+        note.id = "server-note";
+        note.className = "panel-note";
+        serverList.parentNode.insertBefore(note, serverList.nextSibling);
+      }
+      note.textContent = list.length
+        ? list.length + " server" + (list.length === 1 ? "" : "s") + " saved on this PC."
+        : "No servers saved yet. Add one with its address (for example mc.hypixel.net).";
+    };
+
+    var addServer = document.getElementById("add-server");
+    if (addServer) {
+      addServer.addEventListener("click", function (e) {
+        e.preventDefault();
+        var address = window.prompt("Server address (for example mc.hypixel.net):", "");
+        if (!address || !address.trim()) return;
+        var name = window.prompt("Name for this server:", address.trim()) || address.trim();
+        var list = readServers();
+        list.push({ name: name.trim(), address: address.trim() });
+        writeServers(list);
+        paintServers();
+        toast("Saved " + name.trim() + ".");
+      });
+    }
+    serverList.addEventListener("click", function (e) {
+      var rm = e.target.closest("[data-remove-server]");
+      if (!rm) return;
+      var i = Number(rm.getAttribute("data-remove-server"));
+      var list = readServers();
+      var gone = list.splice(i, 1)[0];
+      writeServers(list);
+      paintServers();
+      if (gone) toast("Removed " + gone.name + ".");
+    });
+
+    var sSearch = document.getElementById("servers-search");
+    if (sSearch) {
+      sSearch.addEventListener("input", function () {
+        var q = sSearch.value.trim().toLowerCase();
+        Array.prototype.forEach.call(serverList.querySelectorAll(".row"), function (row) {
+          row.hidden = q && row.textContent.toLowerCase().indexOf(q) === -1;
+        });
+      });
+    }
+    paintServers();
+  }
+
+  // ------------------------------------------------------- memory for the game
+  var memSel = document.getElementById("settings-memory");
+  var savedMem = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
+  if (memSel) {
+    if (savedMem) memSel.value = savedMem + " GB";
+    memSel.addEventListener("change", function () {
+      var gb = parseInt(memSel.value, 10) || 4;
+      localStorage.setItem("apex.memoryMb", String(gb * 1024));
+      if (window.ApexEngine && window.ApexEngine.state && window.ApexEngine.state.settings) {
+        window.ApexEngine.state.settings.memory = gb + " GB";
+        if (window.ApexEngine.save) window.ApexEngine.save();
+      }
+      toast("The game will use " + gb + " GB of RAM.");
+    });
+  }
+
+  // -------------------------------------------------- real .jar import (both)
+  Array.prototype.forEach.call(
+    document.querySelectorAll('[data-action="add-mod-file"], [data-action="import-mod"]'),
+    function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        var desktop = api();
+        if (!desktop || !desktop.mods || !desktop.mods.importJars) { toast("Adding mod files needs the desktop app."); return; }
+        btn.setAttribute("data-busy", "1");
+        desktop.mods.importJars({ gameVersion: currentVersion() }).then(function (res) {
+          btn.removeAttribute("data-busy");
+          if (!res || res.canceled) return;
+          if (res.ok) {
+            var n = (res.imported || []).length;
+            toast(n ? "Added " + n + " mod file" + (n === 1 ? "" : "s") + " to " + currentVersion() + "." : "No .jar files were added.");
+            document.dispatchEvent(new CustomEvent("apex:mods-changed"));
+          } else {
+            toast("Could not add the file: " + (res.error || "unknown reason"));
+          }
+        }).catch(function (err) { btn.removeAttribute("data-busy"); toast("Could not add the file: " + (err && err.message ? err.message : err)); });
+      });
+    }
+  );
 })();

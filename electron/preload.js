@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   versionsList: () => ipcRenderer.invoke('apex:versions'),
   launch: (opts) => ipcRenderer.invoke('apex:launch', opts),
   stop: () => ipcRenderer.invoke('apex:stop'),
+  install: (opts) => ipcRenderer.invoke('apex:install', opts),
   onProgress: (cb) => ipcRenderer.on('apex:progress', (_e, p) => cb(p)),
   onLog: (cb) => ipcRenderer.on('apex:log', (_e, line) => cb(line)),
   uninstall: () => ipcRenderer.invoke('app:uninstall'),
@@ -53,6 +54,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     list: (opts) => ipcRenderer.invoke('mods:list', opts),
     create: (opts) => ipcRenderer.invoke('mods:create', opts),
     projects: () => ipcRenderer.invoke('mods:projects'),
-    toggle: (opts) => ipcRenderer.invoke('mods:toggle', opts)
+    toggle: (opts) => ipcRenderer.invoke('mods:toggle', opts),
+    importJars: (opts) => ipcRenderer.invoke('mods:import', opts)
   }
 });
