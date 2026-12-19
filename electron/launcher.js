@@ -392,7 +392,14 @@ class Launcher {
     if (v.arguments && v.arguments.jvm) {
       for (const a of v.arguments.jvm) {
         if (typeof a === 'string') args.push(fill(a));
-        else if (ruleAllows(a.rules)) args.push(fill(a.value.join(' ')));
+        else if (ruleAllows(a.rules)) {
+          // a.value is a string in some version files and an array in others:
+          // calling .join on the string form killed every launch of a modern
+          // version with "a.value.join is not a function".
+          if (Array.isArray(a.value)) args.push(...a.value.map(fill));
+          else if (typeof a.value === 'string') args.push(fill(a.value));
+          else if (a.value != null) args.push(fill(String(a.value)));
+        }
       }
       if (!args.some((a) => a.startsWith('-Djava.library.path'))) args.push('-Djava.library.path=' + prep.nativesDir);
       if (!args.some((a) => a === '-cp' || a.startsWith('-cp'))) { args.push('-cp', prep.classpath); }
@@ -406,7 +413,11 @@ class Launcher {
     if (v.arguments && v.arguments.game) {
       for (const a of v.arguments.game) {
         if (typeof a === 'string') args.push(fill(a));
-        else if (ruleAllows(a.rules)) args.push(...a.value.map(fill));
+        else if (ruleAllows(a.rules)) {
+          if (Array.isArray(a.value)) args.push(...a.value.map(fill));
+          else if (typeof a.value === 'string') args.push(fill(a.value));
+          else if (a.value != null) args.push(fill(String(a.value)));
+        }
       }
     } else if (v.minecraftArguments) {
       args.push(...v.minecraftArguments.split(' ').map(fill));
