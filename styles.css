@@ -690,12 +690,12 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
   cursor: pointer;
 }
 .bottombar .status-pill {
-  position: absolute; left: 793px; top: 11px; width: 200px; height: 43px;
+  position: absolute; left: 763px; top: 11px; width: 230px; height: 43px;
   border: 1px solid #2f2f3a; border-radius: 8px; background: #1f1f29;
   display: flex; align-items: center; gap: 7px; padding: 0 9px 6px;
 }
 .bottombar .status-icon { width: 11px; height: 11px; border: 0; border-radius: 0; background: none; }
-.bottombar .status-text { font: 400 11px/1 var(--ui-font); color: #cfcfd8; white-space: nowrap; }
+.bottombar .status-text { font: 400 10.5px/1 var(--ui-font); color: #cfcfd8; white-space: nowrap; }
 .bottombar .status-track { position: absolute; left: 9px; right: 9px; bottom: 7px; height: 5px; border-radius: 3px; background: #383843; }
 .bottombar .status-fill { display: block; height: 100%; width: 0; border-radius: 2px; background: #3fae4a; }
 
@@ -784,11 +784,11 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
 .dl-big-badge { position: absolute; left: 36px; top: 36px; width: 22px; height: 22px; border-radius: 50%; background: #3fae4a; border: 2px solid #22222c; display: flex; align-items: center; justify-content: center; }
 .dl-big-title { position: absolute; left: 87px; top: 17px; margin: 0; font: 700 14px/1 var(--ui-font); color: #fff; }
 .dl-big-pct { position: absolute; right: 184px; top: 17px; font: 700 13px/1 var(--ui-font); color: #fff; }
-.dl-big-track { position: absolute; left: 87px; top: 40px; width: 535px; height: 13px; border-radius: 7px; background: #34343f; overflow: hidden; }
+.dl-big-track { position: absolute; left: 87px; top: 40px; width: 615px; height: 13px; border-radius: 7px; background: #34343f; overflow: hidden; }
 .dl-big-track i { display: block; height: 100%; background: linear-gradient(#4ec455, #3a9c3f); border-radius: 7px; }
 .dl-big-meta { position: absolute; left: 87px; top: 59px; font: 400 11.5px/1 var(--ui-font); color: #9a9aa5; }
 .dl-big-eta { position: absolute; right: 184px; text-align: right; top: 59px; font: 400 11.5px/1 var(--ui-font); color: #9a9aa5; }
-.dl-big-btn { position: absolute; right: 106px; top: 30px; height: 30px; min-width: 85px; padding: 0 12px; display: flex; align-items: center; gap: 7px; justify-content: center; background: #2a2a36; border: 1px solid #3a3a48; border-radius: 7px; color: #fff; font: 700 11px/1 var(--ui-font); letter-spacing: .5px; cursor: pointer; }
+.dl-big-btn { position: absolute; right: 106px; top: 30px; height: 30px; padding: 0 9px; display: flex; align-items: center; gap: 5px; justify-content: center; background: #2a2a36; border: 1px solid #3a3a48; border-radius: 7px; color: #fff; font: 700 10.5px/1 var(--ui-font); letter-spacing: .5px; cursor: pointer; }
 .dl-big-btn.is-quiet { right: 19px; background: transparent; }
 .dl-list { position: relative; margin: 16px 0 0; padding: 0; list-style: none; background: #22222c; border: 1px solid #2f2f3a; border-radius: 10px; overflow: hidden; }
 .dl-row { position: relative; height: 42px; border-bottom: 1px solid #2b2b36; display: block; }
@@ -797,7 +797,8 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
 .dl-name { position: absolute; left: 44px; top: 15px; font: 600 13px/1 var(--ui-font); color: #fff; }
 .dl-status { position: absolute; left: 365px; top: 15px; font: 400 12.5px/1 var(--ui-font); color: #cfcfd8; display: flex; align-items: center; gap: 7px; }
 .dl-dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #8a8a96; display: block; }
-.dl-status.is-done .dl-dot { background: #3fae4a; border-color: #3fae4a; }
+.dl-st-ico { display: block; flex: 0 0 auto; }
+.dl-status.is-queued { color: #b9b9c2; }
 .dl-status.is-queued .dl-dot { border-color: #8a8a96; }
 .dl-detail { position: absolute; left: 520px; top: 15px; font: 400 12px/1 var(--ui-font); color: #9a9aa5; }
 .dl-mini { position: absolute; left: 824px; top: 18px; width: 78px; height: 6px; border-radius: 3px; background: #34343f; overflow: hidden; }
@@ -1011,3 +1012,5 @@ body[data-route="apex-settings"] .game-bg { filter: brightness(.45) saturate(.9)
 .ax-mod { padding: 5px 10px; }
 .ax-mod-icon { width: 24px; height: 24px; border-radius: 5px; object-fit: cover; flex: 0 0 24px; background: #1c1c22; }
 .ax-mod-name { font-size: 12px; }
+
+.v3-row1 > .v3-btn:first-of-type { margin-left: auto; }

@@ -1,49 +1,75 @@
-# Apex Launcher — web UI
+# Apex Client — web UI
 
-The launcher UI as HTML/CSS/JS. `index.html` is the first screen, rebuilt from Ahmed's
-official-launcher screenshot at 1344x756.
+The Apex Client launcher UI as plain HTML/CSS/JS, rebuilt screen by screen from Ahmed's
+official-launcher screenshots at 1344x756. No build step, no dependencies, no bundler.
 
-## Run
+Live: https://ahmohu123-ctrl.github.io/ApexClient/
 
-Open `index.html` in a browser. No build step, no dependencies, no network calls.
+## Screens
 
-## Language
+Every screen is the same page with a route in the URL, so a link can open straight into it:
 
-The page starts in English. The button in the title bar switches to Arabic and back; the
-same page also accepts `index.html?lang=ar` so a screenshot or a link can open straight
-into RTL.
+| Route | Screen |
+| --- | --- |
+| `/` | Home (hero, What's New carousel, PLAY) |
+| `?screen=versions` | Versions |
+| `?screen=mods` or `?screen=installed-mods` | Installed mods (per-mod toggle, search, filter, counter) |
+| `?screen=download-mods` | Download mods (Modrinth-style browser) |
+| `?screen=downloads` | Downloads & updates (progress, queue, completed) |
+| `?screen=skins` | Skins |
+| `?screen=servers` | Server browser |
+| `?screen=settings` | Launcher settings |
+| `?screen=hud` | In-game HUD overlay (FPS, key cluster, minimap) |
+| `?screen=pause` | In-game pause menu (APEX CLIENT) — ESC opens this instead of the vanilla menu |
+| `?screen=apex-settings` | APEX CLIENT SETTINGS (two tabs: MODS, HUD OVERLAYS) |
+
+`?lang=ar` opens the same page in Arabic / RTL. The title-bar button switches language.
 
 ## What is real and what is a picture
 
-Everything you can click is a real element: `<button>`, `<select>`, `<nav>`, `<article>`.
-Artwork that exists only as pixels in the screenshot is cropped from it and used as an
-image, never redrawn: `assets/hero.jpg` (the panorama with the Minecraft wordmark baked
-in), `assets/card-art.jpg`, `assets/thumb1.jpg`, `assets/thumb2.jpg`, `assets/avatar.jpg`,
-`assets/play.jpg`, and the six sidebar icons.
+Everything clickable is a real element: `<button>`, `<select>`, `<nav>`, `<article>`,
+`<input>`. Artwork that only exists as pixels in the reference screenshots is cropped out
+of them and used as an image, never redrawn: `assets/hero.jpg`, `assets/play.jpg`,
+`assets/minimap.png`, `assets/hud-world.jpg`, `assets/sb-world.jpg`, the mod icons
+(`assets/m*.jpg`, `assets/d*.jpg`), and the sidebar icons.
 
-## Wiring it to an engine later
+The controls work, they are not pictures of controls:
 
-- Nav: `data-route="home|versions|mods|skins|servers|settings"` on each `#nav-*` button.
+- Mods: the toggle flips a real state, the search filters rows, All/Enabled/Disabled
+  filters and the counter follows.
+- HUD OVERLAYS: the three elements can be dragged inside a bounded 16:9 preview box and
+  the position persists (`localStorage` key `apex.hud.cfg`); sliders resize and fade them.
+- Settings → HUD overlay turns the overlay on and off (`localStorage` key `apex.hud`).
+- ESC in game goes settings → pause menu, and pause menu → HUD overlay.
+
+## Wiring it to an engine
+
+`engine.js` holds the parts that talk to the outside world (Mojang version manifest,
+Modrinth search, the offline account in `localStorage`). `app.js` is UI only and never
+fetches anything itself.
+
+- Nav: `data-route` on each sidebar button; `ApexUI.setRoute(route)` changes screens.
 - Version: `#version-select` (fires `apex:version`).
-- Play: `#play-button` (`data-action="play"`), status text `#status-text` via `ApexUI.setStatus()`.
-- Account: `#account-chip`.
-- What's New: `#news-prev` / `#news-next`, thumbs with `data-slide`.
-- Language: `#lang-toggle`, or `ApexUI.setLanguage('ar')`.
+- Play: `#play-button` (`data-action="play"`), status text via `ApexUI.setStatus()`.
+- Account: `#account-chip`; offline sign-in stores in `localStorage` key `apex.launcher.v1`.
 - Every change also fires a DOM event (`apex:route`, `apex:version`, `apex:language`).
 
 ## Assets
 
 Type is two families, each in one CSS variable in `styles.css`:
 
-- `--label-font`: Roboto SemiBold for the sidebar labels and the language button. Measured
-  against the reference at matched cap height, Roboto is the closest of the faces tested
-  ("VERSIONS" 57px wide against 57 in the screenshot).
-- `--ui-font`: Inter for the card copy and the rest of the page, which measured closest for
-  the body text.
+- `--label-font`: Roboto SemiBold for the sidebar labels and the language button.
+- `--ui-font`: Inter for everything else.
 
-Both stacks end in `"Segoe UI", system-ui`, so on a Windows machine where the launcher's own
-face is a system font the page renders with the real thing. Swap either variable to change
-the face in one place.
+Fonts live in `assets/fonts/` and are loaded from disk, not from a CDN.
 
-Fonts: Inter and Roboto, both SIL Open Font License. Everything else in `assets/` is cropped
-from the reference screenshot.
+## Run locally
+
+Open `index.html` over HTTP (the engine fetches the version manifest, and `file://`
+blocks it):
+
+```
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000/.
