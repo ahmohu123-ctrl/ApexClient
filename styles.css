@@ -1179,3 +1179,16 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
 @media (max-width: 1150px) {
   .log-btn { display: none; }
 }
+
+/* the version / loader / sort pills are real <select> elements now */
+.v3-select { gap: 6px; }
+.v3-native {
+  appearance: none; -webkit-appearance: none;
+  background: transparent url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='6'><path d='M1 1l3.5 3.5L8 1' stroke='%23cfcfd8' stroke-width='1.4' fill='none' stroke-linecap='round'/></svg>") no-repeat right 2px center;
+  border: 0; outline: none; color: #fff; font: 500 12.5px/1 var(--ui-font);
+  padding: 0 16px 0 0; cursor: pointer; max-width: 190px;
+}
+.v3-native option { background: #22222c; color: #e9e9ee; }
+.v3-native:focus-visible { outline: 1px solid #4c8b57; outline-offset: 3px; border-radius: 4px; }
+.v3-btn-create { background: #2b8234; border-color: #3a9b45; }
+.v3-btn-create:hover { background: #339a3e; }

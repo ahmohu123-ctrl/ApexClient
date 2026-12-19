@@ -249,6 +249,10 @@
               <h1 class="v3-title">DOWNLOAD MODS / MODS BROWSER</h1>
               <p class="v3-sub">Explore, download, and install mods directly to your game</p>
             </div>
+            <button class="v3-btn v3-btn-create" type="button" id="create-mod">
+              <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
+              Create
+            </button>
             <button class="v3-btn" type="button" data-action="import-mod">
               <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
               Import Mod File (.jar)
@@ -260,12 +264,17 @@
                 <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 10l3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 <input id="mods-search" type="search" placeholder="Search mods (e.g., Create, OptiFine, JEI)...">
               </label>
-              <button class="v3-select v3-select-mc" type="button">Minecraft: <b>1.21.4</b>
-                <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
-              </button>
-              <button class="v3-select v3-select-loader" type="button">Mod Loader: <b>Fabric / Forge</b>
-                <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
-              </button>
+              <label class="v3-select v3-select-mc" for="dm-version-select">Minecraft:
+                <select class="v3-native" id="dm-version-select" aria-label="Minecraft version"></select>
+              </label>
+              <label class="v3-select v3-select-loader" for="dm-loader-select">Mod Loader:
+                <select class="v3-native" id="dm-loader-select" aria-label="Mod loader">
+                  <option value="fabric" selected>Fabric</option>
+                  <option value="forge">Forge</option>
+                  <option value="neoforge">NeoForge</option>
+                  <option value="quilt">Quilt</option>
+                </select>
+              </label>
             </div>
             <div class="v3-pills" id="dm-pills">
               <button class="seg v3-pill is-active" type="button">All Mods</button>
@@ -275,9 +284,15 @@
               <button class="seg v3-pill" type="button">Adventure &amp; Biomes</button>
               <button class="seg v3-pill" type="button">Magic</button>
               <button class="seg v3-pill" type="button">UI &amp; Tweaks</button>
-              <button class="v3-select v3-select-sort" type="button">Sort: <b>Most Downloaded</b>
-                <svg width="9" height="6" viewBox="0 0 9 6"><path d="M1 1l3.5 3.5L8 1" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
-              </button>
+              <label class="v3-select v3-select-sort" for="dm-sort-select">Sort:
+                <select class="v3-native" id="dm-sort-select" aria-label="Sort results">
+                  <option value="downloads" selected>Most Downloaded</option>
+                  <option value="relevance">Relevance</option>
+                  <option value="follows">Follows</option>
+                  <option value="newest">Newest</option>
+                  <option value="updated">Recently Updated</option>
+                </select>
+              </label>
             </div>
             <div class="dm-grid" id="dm-grid">
             <article class="dc">

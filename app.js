@@ -748,9 +748,49 @@
   var search = document.getElementById("mods-search");
   var pills = document.getElementById("dm-pills");
   var versionSelect = document.getElementById("version-select");
-  var state = { query: "", category: "all", sort: "downloads", loader: "fabric", installed: new Set() };
+  var state = { query: "", category: "all", sort: "downloads", loader: "fabric", gameVersion: "", installed: new Set() };
 
-  function currentVersion() { return versionSelect ? versionSelect.value : "1.21.4"; }
+  function currentVersion() { return state.gameVersion || (versionSelect ? versionSelect.value : "1.21.4"); }
+
+  // ---- the Minecraft / loader / sort pills are real selects -----------------
+  var dmVersion = document.getElementById("dm-version-select");
+  var dmLoader = document.getElementById("dm-loader-select");
+  var dmSort = document.getElementById("dm-sort-select");
+
+  function syncVersionSelects(v) {
+    state.gameVersion = v;
+    if (!versionSelect) return;
+    // the bottom picker only lists the newest releases: add the chosen one if it
+    // is missing, otherwise the select shows blank
+    var found = false;
+    for (var i = 0; i < versionSelect.options.length; i += 1) {
+      if (versionSelect.options[i].value === v) { found = true; break; }
+    }
+    if (!found) {
+      var opt = document.createElement("option");
+      opt.value = v; opt.textContent = "Release " + v;
+      versionSelect.appendChild(opt);
+    }
+    versionSelect.value = v;
+  }
+
+  if (dmVersion) {
+    state.gameVersion = versionSelect ? versionSelect.value : "1.21.4";
+    window.apexDesktop.versionsList().then(function (data) {
+      if (!data || !data.versions) return;
+      var releases = data.versions.filter(function (x) { return x.type === "release"; }).slice(0, 40);
+      dmVersion.innerHTML = releases.map(function (x) {
+        return '<option value="' + x.id + '"' + (x.id === currentVersion() ? " selected" : "") + ">" + x.id + "</option>";
+      }).join("");
+    }).catch(function () {});
+    dmVersion.addEventListener("change", function () { syncVersionSelects(dmVersion.value); loadMods(); });
+  }
+  if (dmLoader) {
+    dmLoader.addEventListener("change", function () { state.loader = dmLoader.value; loadMods(); });
+  }
+  if (dmSort) {
+    dmSort.addEventListener("change", function () { state.sort = dmSort.value; loadMods(); });
+  }
   function fmtDownloads(n) {
     if (!n) return "0";
     if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
