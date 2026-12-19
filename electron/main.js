@@ -1,5 +1,6 @@
 'use strict';
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const { Launcher } = require('./launcher');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -45,6 +46,8 @@ function requestedScreen() {
 }
 
 let server = null;
+let launcher = null;
+let mainWindow = null;
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
@@ -71,6 +74,28 @@ app.whenReady().then(async () => {
     }
   });
   win.setMenuBarVisibility(false);
+  mainWindow = win;
+
+  const baseDir = path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient');
+  launcher = new Launcher({
+    baseDir,
+    onProgress: (p) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:progress', p); },
+    onLog: (line) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:log', line); }
+  });
+  ipcMain.handle('apex:versions', async () => {
+    const m = await launcher.manifest();
+    return { latest: m.latest, versions: m.versions.map((v) => ({ id: v.id, type: v.type, releaseTime: v.releaseTime })) };
+  });
+  ipcMain.handle('apex:launch', async (_e, opts) => {
+    try {
+      const res = await launcher.launch({ versionId: opts.versionId, username: opts.username || 'Player', memoryMb: opts.memoryMb || 2048 });
+      return { ok: true, ...res, gameDir: launcher.paths.base };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('apex:stop', () => ({ stopped: launcher.stop() }));
+  ipcMain.handle('apex:info', () => ({ gameDir: launcher.paths.base, platform: process.platform, versions: process.versions }));
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:/i.test(target)) shell.openExternal(target);
