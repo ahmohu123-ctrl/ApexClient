@@ -1747,7 +1747,8 @@
       if (picker && picker.parentNode) picker.parentNode.insertBefore(label, picker);
     }
     if (p) {
-      label.textContent = p.name + " · " + p.version + (p.loader ? " · " + p.loader : "");
+      var loaderName = p.loader ? (p.loader.charAt(0).toUpperCase() + p.loader.slice(1)) : "Vanilla";
+      label.textContent = p.name + " · " + p.version + " · " + loaderName;
       label.hidden = false;
     } else {
       label.hidden = true;

@@ -79,7 +79,8 @@ function sendProgress(p) {
 
 let launchJob = null;
 let auth = null;
-let javaPref = null;   // Settings > Java path, wins over detection
+let javaPref = null;
+let mods = null;   // assigned in whenReady; runLaunch needs it before that   // Settings > Java path, wins over detection
 let installJob = null;
 
 async function runLaunch(opts) {
@@ -98,7 +99,7 @@ async function runLaunch(opts) {
     } catch (e) {
       logLine('WARN ', 'no Microsoft account was used (' + e.message + ') - starting with the offline identity');
     }
-    if (opts.profile && opts.profile.id) {
+    if (mods && opts.profile && opts.profile.id) {
       try { await mods.ensureBundledMods(opts.profile.version, opts.profile.loader, opts.profile.id); } catch (e) { logLine('WARN ', 'bundled mod: ' + e.message); }
     }
     launcher.manualJava = javaPref;
@@ -441,7 +442,7 @@ app.whenReady().then(async () => {
     return { ok: true };
   });
 
-  const mods = new Mods({
+  mods = new Mods({
     baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient'),
     onProgress: sendProgress
   });

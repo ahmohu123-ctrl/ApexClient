@@ -419,6 +419,62 @@ class Launcher {
     return found;
   }
 
+  // Fabric is a real loader: it replaces the main class and adds its own
+  // libraries. Without this the game runs vanilla and no mod is ever loaded.
+  async fabricProfile(mcVersion) {
+    const meta = await getJson('https://meta.fabricmc.net/v2/versions/loader/' + encodeURIComponent(mcVersion));
+    if (!Array.isArray(meta) || !meta.length) throw new Error('Fabric has no loader for Minecraft ' + mcVersion);
+    const pick = meta.find((m) => m && m.loader && m.loader.stable) || meta[0];
+    const lm = pick.launcherMeta || {};
+    const libs = [];
+    const seen = new Set();
+    const push = (name, url) => {
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      libs.push({ name: name, url: url || 'https://maven.fabricmc.net/' });
+    };
+    ((lm.libraries && lm.libraries.common) || []).forEach((l) => push(l.name, l.url));
+    ((lm.libraries && lm.libraries.client) || []).forEach((l) => push(l.name, l.url));
+    push(pick.loader && pick.loader.maven, 'https://maven.fabricmc.net/');
+    if (pick.intermediary && pick.intermediary.maven) push(pick.intermediary.maven, 'https://maven.fabricmc.net/');
+    const mc = lm.mainClass && (typeof lm.mainClass === 'string' ? lm.mainClass : lm.mainClass.client);
+    return {
+      loaderVersion: (pick.loader && pick.loader.version) || '?',
+      libraries: libs,
+      mainClass: mc || 'net.fabricmc.loader.impl.launch.knot.KnotClient'
+    };
+  }
+
+  // net.fabricmc:fabric-loader:0.20.1 -> net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar
+  mavenPath(name) {
+    const parts = String(name).split(':');
+    const group = parts[0];
+    const artifact = parts[1];
+    const version = parts[2];
+    const classifier = parts[3] ? '-' + parts[3] : '';
+    return group.replace(/\./g, '/') + '/' + artifact + '/' + version + '/' + artifact + '-' + version + classifier + '.jar';
+  }
+
+  async ensureFabricLibraries(fabric) {
+    const p = this.paths;
+    const out = [];
+    for (const lib of fabric.libraries) {
+      const rel = this.mavenPath(lib.name);
+      const dest = path.join(p.libraries, rel);
+      out.push(dest);
+      if (await exists(dest)) continue;
+      const base = lib.url && lib.url.trim() ? lib.url.replace(/\/?$/, '/') : 'https://maven.fabricmc.net/';
+      try {
+        this.step('Downloading Fabric libraries');
+        await download(base + rel, dest, () => {});
+      } catch (e) {
+        this.onLog('fabric library failed: ' + lib.name + ' (' + e.message + ')');
+        throw new Error('Could not download Fabric library ' + lib.name + ': ' + e.message);
+      }
+    }
+    return out;
+  }
+
   async findJava(manualPath) {
     const tried = [];
     const good = [];
@@ -551,6 +607,13 @@ class Launcher {
     const prep = await this.prepare(id);
     const v = prep.version;
     const java = await this.ensureJava(this.manualJava);
+    // never start with a Java the version cannot run: that is the class-version
+    // crash that reads like a random failure
+    const needMajor = this.requiredJava || 21;
+    if (java.major && java.major < needMajor) {
+      throw new Error('Minecraft ' + id + ' needs Java ' + needMajor + ' but the launcher found Java ' + java.major +
+        ' at ' + java.path + '. Set a newer Java in Settings > Java path.');
+    }
     const p = this.paths;
 
     // every profile runs in its own folder: its mods, its config, its saves
@@ -559,6 +622,26 @@ class Launcher {
     if (profile && profile.name) this.onLog('profile: ' + profile.name + ' (' + (profile.version || id) + (profile.loader ? ' / ' + profile.loader : '') + ') -> ' + gameDir);
     fs.mkdirSync(gameDir, { recursive: true });
     fs.mkdirSync(p.logs, { recursive: true });
+
+    // Fabric: real loader libraries + the loader's main class. Without this the
+    // game starts vanilla and no mod (including APEX Menu) is ever loaded.
+    let fabric = null;
+    const wantsFabric = !!(profile && profile.loader === 'fabric');
+    if (wantsFabric) {
+      this.step('Setting up Fabric for ' + id);
+      fabric = await this.fabricProfile(id);
+      const fabricLibs = await this.ensureFabricLibraries(fabric);
+      this.onLog('LOADER=fabric version=' + fabric.loaderVersion + ' libs=' + fabricLibs.length);
+      prep.classpath = prep.classpath + ':' + fabricLibs.join(':');
+      if (process.platform === 'win32') prep.classpath = prep.classpath.replace(/^:/, '');
+    } else {
+      this.onLog('LOADER=vanilla (no mods are loaded)');
+    }
+
+    const modsDir = path.join(gameDir, 'mods');
+    let modFiles = [];
+    try { modFiles = fs.readdirSync(modsDir).filter((n) => /\.jar(\.disabled)?$/i.test(n)); } catch (e) {}
+    this.onLog('MODS dir=' + modsDir + ' count=' + modFiles.length + ' files=' + (modFiles.join(', ') || '(none)'));
 
     const offlineUuid = uuid || crypto.createHash('md5').update('OfflinePlayer:' + username).digest('hex').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
 
@@ -615,7 +698,7 @@ class Launcher {
       args.push('-cp', prep.classpath);
     }
 
-    const mainClass = v.mainClass || 'net.minecraft.client.main.Main';
+    const mainClass = fabric ? fabric.mainClass : (v.mainClass || 'net.minecraft.client.main.Main');
     args.push(mainClass);
 
     if (v.arguments && v.arguments.game) {
