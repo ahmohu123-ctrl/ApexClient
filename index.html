@@ -162,6 +162,9 @@
             </button>
           </header>
           <div class="v3-body">
+            <!-- everything above the list is one sticky block: tabs, search row
+                 and filter chips stay put and only the grid scrolls under them -->
+            <div class="v3-stickyhead">
             <div class="v3-tabs" id="dm-tabs">
               <button class="v3-tab is-active" type="button" data-project="mod" data-i18n="k.mods">Mods</button>
               <button class="v3-tab" type="button" data-project="modpack" data-i18n="k.modpacks">Modpacks</button>
@@ -201,6 +204,7 @@
                   <option value="updated" data-i18n="k.sort_updated">Recently Updated</option>
                 </select>
               </label>
+            </div>
             </div>
             <div class="dm-grid" id="dm-grid">
               <p class="grid-empty" data-grid-empty data-i18n="k.search_hint">Type in the search box to find mods on Modrinth.</p>

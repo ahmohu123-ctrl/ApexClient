@@ -603,14 +603,21 @@ app.whenReady().then(async () => {
     win.webContents.once('did-finish-load', () => setTimeout(() => runUpdateSelftest(win), 2000));
   }
 
-  setTimeout(() => {
-    if (UPDATE_SELFTEST) return;
-    updater.check().then((found) => {
-      if (found && win && !win.isDestroyed()) {
-        win.webContents.send('update:available', found);
-      }
-    }).catch(() => {});
-  }, 2500);
+  // check once shortly after start and then keep checking: a launcher that was
+  // already open when a release went out never noticed it, which is exactly
+  // what happened the evening v1.5.9 shipped
+  if (!UPDATE_SELFTEST) {
+    const checkForUpdate = () => {
+      updater.check().then((found) => {
+        if (found && win && !win.isDestroyed()) {
+          win.webContents.send('update:available', found);
+        }
+      }).catch(() => {});
+    };
+    setTimeout(checkForUpdate, 2500);
+    const updateTimer = setInterval(checkForUpdate, 10 * 60 * 1000);
+    if (updateTimer.unref) updateTimer.unref();
+  }
 
 
   // dev hook: APEX_SHOT=/path.png renders the window once and exits (used to verify builds)

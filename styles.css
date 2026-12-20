@@ -1529,3 +1529,17 @@ html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
 /* thumb2.jpg carries a bright strip of the neighbouring card baked into its
    left edge; anchoring that tile's crop to the right drops it. */
 .thumb[data-slide="1"] img { object-position: 100% 50%; }
+
+/* one sticky block for tabs + search + chips: three separate sticky rows with
+   hand-computed offsets drifted apart as soon as one of them changed height,
+   and the chips row scrolled away under the grid */
+.v3-stickyhead {
+  position: sticky; top: 0; z-index: 7;
+  background: #131217;
+  margin: 0 0 4px;
+}
+.v3-stickyhead .v3-tabs,
+.v3-stickyhead .v3-row1,
+.v3-stickyhead .v3-pills { position: static; top: auto; }
+.v3-stickyhead .v3-tabs { margin: 2px 0 8px; }
+.v3-stickyhead .v3-pills { padding-bottom: 8px; }
