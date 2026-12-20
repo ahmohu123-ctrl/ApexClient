@@ -16,7 +16,7 @@
   "1.21.1": {
     "fabric": {
       "file": "apexmenu-1.21.1-1.1.0.jar",
-      "sha1": "d93c7fca15f5c7323ff7c5c6bf7524b08eb78e84",
+      "sha1": "66e6cb60c753a22a7452a3b106b6e43e38c32505",
       "name": "APEX Menu",
       "version": "1.1.0"
     },
@@ -30,7 +30,31 @@
   "1.21.11": {
     "fabric": {
       "file": "apexmenu-1.21.11-1.1.0.jar",
-      "sha1": "8a78ebc63d19635caaa6c48f00533a0995f56e2b",
+      "sha1": "08b42a67b804f2d262a3ca8ba86070f84f53f3b5",
+      "name": "APEX Menu",
+      "version": "1.1.0"
+    }
+  },
+  "26.4.1": {
+    "fabric": {
+      "file": "apexmenu-26.4.1-1.1.0.jar",
+      "sha1": "d3d2dcdc03c1d1352e8580d65b87b0e784552202",
+      "name": "APEX Menu",
+      "version": "1.1.0"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "file": "apexmenu-26.1.2-1.1.0.jar",
+      "sha1": "250251db4463bef6b3f08ceae401482ce03b4e95",
+      "name": "APEX Menu",
+      "version": "1.1.0"
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "file": "apexmenu-26.3-1.1.0.jar",
+      "sha1": "7d686bb1715f2b51d90144213e99c55c006c11f2",
       "name": "APEX Menu",
       "version": "1.1.0"
     }
