@@ -1606,6 +1606,14 @@
     if (route === "download-mods") loadMods(true);
     if (route === "installed-mods") renderInstalled();
   }, 600);
+
+  // A live language switch must repaint the cards too: their buttons and the
+  // "Downloads" word are written at render time, not through the i18n table.
+  document.addEventListener("apex:language", function () {
+    var route = document.body.getAttribute("data-route");
+    if (route === "download-mods") loadMods();
+    if (route === "installed-mods") renderInstalled();
+  });
 })();
 
 /* ======================================================== microsoft account
@@ -1763,7 +1771,7 @@
   window.addEventListener("load", function () { setTimeout(paintInstalledCount, 1200); });
 
   // ------------------------------------------------------- Java on this PC
-  (function () {
+  function refreshJavaNote() {
     var note = document.getElementById("java-note");
     if (!note) return;
     var desktop = window.apexDesktop;
@@ -1796,10 +1804,12 @@
     if (auto) auto.addEventListener("click", function () {
       desktop.java.auto().then(function (res) { paint(res, "Detected"); if (window.ApexEngine) window.ApexEngine.toast("Java detection reset."); }).catch(function () {});
     });
-  })();
+  }
+  refreshJavaNote();
+  document.addEventListener("apex:language", refreshJavaNote);
 
   // -------------------------------------- Microsoft sign-in configuration
-  (function () {
+  function refreshMsNote() {
     var note = document.getElementById("ms-config-note");
     if (!note) return;
     note.textContent = T("k.checking", "Checking...");
@@ -1846,7 +1856,9 @@
     }).catch(function () {
       note.textContent = T("k.ms_read_failed", "Could not read the sign-in configuration. Offline play works.");
     });
-  })();
+  }
+  refreshMsNote();
+  document.addEventListener("apex:language", refreshMsNote);
 
   // ------------------------------- manual: put APEX Menu in this profile now
   (function () {

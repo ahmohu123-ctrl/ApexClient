@@ -327,25 +327,16 @@
               "مش قادر يقرأ قائمة إصدارات موجانج: " + err.message));
     });
 
-    var search = document.getElementById("mods-search");
-    if (search) {
-      var timer = null;
-      search.addEventListener("input", function () {
-        clearTimeout(timer);
-        var q = search.value.trim();
-        timer = setTimeout(function () {
-          if (q.length < 2) return;
-          searchMods(q, { loader: "fabric", limit: 9 }).then(renderMods).catch(function (err) {
-            toast(t("Modrinth: " + err.message, "مودرينث: " + err.message));
-          });
-        }, 350);
-      });
-    }
+    // The Download Mods grid is painted by the app's Modrinth bridge (app.js),
+    // which installs real jars and reads the profile's loader and game version.
+    // A second renderer here used to race it with fake "Fabric / Forge" chips.
   }
 
+  var lastVersionList = null;
   function renderVersions(all) {
     var list = document.getElementById("version-list");
     if (!list) return;
+    lastVersionList = all;
     list.innerHTML = "";
     all.forEach(function (v) {
       var li = document.createElement("li");
@@ -364,37 +355,20 @@
       list.appendChild(li);
     });
   }
+  // Rows carry translated badges and buttons written at render time, so a live
+  // language switch has to paint them again.
+  document.addEventListener("apex:language", function () {
+    if (lastVersionList) renderVersions(lastVersionList);
+  });
 
-  function renderMods(hits) {
-    var grid = document.getElementById("dm-grid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    hits.forEach(function (hit) {
-      var card = document.createElement("article");
-      card.className = "dc";
-      card.innerHTML =
-        '<span class="dc-plate"><img class="dc-thumb" alt=""></span>' +
-        '<h3 class="dc-title"></h3>' +
-        '<p class="dc-line dc-line1"><span class="dc-ver"></span><span class="dc-author"></span></p>' +
-        '<p class="dc-line dc-line2"></p>' +
-        '<p class="dc-line dc-line3"></p>' +
-        '<button class="dc-cta is-install" type="button"></button>' +
-        '<p class="dc-desc"></p>';
-      card.querySelector(".dc-thumb").src = hit.icon || "";
-      card.querySelector(".dc-title").textContent = hit.title;
-      card.querySelector(".dc-ver").textContent = hit.version ? "v" + hit.version : "";
-      card.querySelector(".dc-author").textContent = hit.author;
-      card.querySelector(".dc-line2").textContent = Math.round(hit.downloads / 1000) + "M Downloads";
-      card.querySelector(".dc-line3").textContent = [hit.author ? "Fabric / Forge" : "", "1.21.4"].filter(Boolean).join(" • ");
-      card.querySelector(".dc-desc").textContent = hit.description;
-      var cta = card.querySelector(".dc-cta");
-      cta.textContent = t("INSTALL", "تثبيت");
-      cta.addEventListener("click", function () {
-        window.open(hit.url, "_blank", "noopener");
-      });
-      grid.appendChild(card);
-    });
+  function fmtDownloads(n) {
+    n = Number(n) || 0;
+    if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, "") + "B Downloads";
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M Downloads";
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K Downloads";
+    return n + " Downloads";
   }
+
 
   window.ApexEngine = {
     state: state,
