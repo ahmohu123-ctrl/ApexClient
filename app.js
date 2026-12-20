@@ -51,6 +51,8 @@
       "k.versions_match": "versions match",
       "k.versions_from_mojang": "versions straight from Mojang.",
       "k.versions_showing": "Showing",
+      "k.versions_all": "Showing {n} versions straight from Mojang.",
+      "k.versions_filtered": "{shown}/{total} versions match \"{q}\"",
       "k.ms_read_failed": "Could not read the sign-in configuration. Offline play works.",
       "k.ms_howto": "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.",
       "k.ms_configured_tail": ". Sign in from the account panel.",
@@ -125,7 +127,7 @@
       "account.ms": "Sign in with Microsoft",
       "account.cancel": "Cancel",
       "k.checking_java": "Checking what is on this PC...",
-      "k.installed": "INSTALLED",
+      "k.installed": "INSTALLED", "k.installed_word": "Installed", "k.log": "LOG",
       "k.minecraft_java_edition_launcher": "Minecraft: Java Edition launcher",
       "k.java_path": "Java path",
       "k.microsoft_sign_in": "Microsoft sign-in",
@@ -162,8 +164,8 @@
       "nav.download": "تنزيل مودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات",
       "nav.servers": "السيرفرات", "v.servers.title": "متصفح السيرفرات", "nav.settings": "الإعدادات",
       "news.title": "الجديد",
-      "news.body": "صور التحديث لأغلب نسخة 1.21/1.22",
-      "news.third": "ملاحظات الإصدار", "news.third.body": "ملاحظات ومشاكل معروفة",
+      "news.body": "صور التحديث لأحدث نسخة 1.21/1.22",
+      "news.third": "ملاحظات الإصدار", "news.third.body": "ملاحظات ومشاكل",
       "account.online": "متصل", "versions.label": "الإصدارات", "k.version_one": "الإصدار", "status.ready": "جاهز للعب",
       "play": "العب",
       "mods.installApex": "تثبيت APEX Menu", "mods.addJar": "إضافة مود (.jar)",
@@ -189,8 +191,8 @@
       "dialog.mod.note": "بيعمل فولدر مشروع حقيقي مع ملف اللودر، وبيظهر تحت المودات المثبتة.",
       "dialog.mod.create": "إنشاء المشروع",
       "k.profiles": "البروفايلات", "k.versions_word": "الإصدارات",
-      "k.search_mods_short": "ابحث في المودات...", "k.no_mods_for_version": "مفيش مودات متثبتة لـ {v} لسه. ثبّت واحد من تنزيل مودات.",
-      "k.mods_word": "مودات", "k.mods_manager": "مدير المودات / المكتبة", "k.desktop_only": "تطبيق الديسكتوب بس", "k.no_mods_yet": "مفيش مودات متثبتة للبروفايل ده لسه.", "k.search_hint": "اكتب في خانة البحث تلاقي مودات على مودرينث.",
+      "k.search_mods_short": "ابحث في المودات...", "k.no_mods_for_version": "مفيش مودات مثبّتة لـ {v} لسه. ثبّت واحد من تنزيل مودات.",
+      "k.mods_word": "مودات", "k.mods_manager": "مدير المودات / المكتبة", "k.desktop_only": "من تطبيق الديسكتوب بس", "k.no_mods_yet": "مفيش مودات مثبّتة للبروفايل ده لسه.", "k.search_hint": "اكتب في خانة البحث تلاقي مودات على مودرينث.",
       "k.auto_java": "تلقائي - جافا 21", "k.open_browser": "افتح المتصفح",
       "k.ms_waiting": "مستنيينك تخلص في المتصفح...",
       "k.checking_pc": "بنتأكد إيه الموجود على الجهاز...",
@@ -202,13 +204,15 @@
       "k.versions_match": "إصدار مطابق",
       "k.versions_from_mojang": "إصدار من موجانج.",
       "k.versions_showing": "بيظهر",
+      "k.versions_all": "بيظهر {n} إصدار مباشرة من موجانج.",
+      "k.versions_filtered": "بيظهر {shown} من {total} إصدار مطابق لـ \"{q}\"",
       "k.ms_read_failed": "مش قادر أقرأ إعدادات الدخول. اللعب بالحساب المحلي شغال.",
       "k.ms_howto": "الدخول بمايكروسوفت محتاج معرّف تطبيق بتاعك: اضغط تعيين معرّف التطبيق والصق Application (client) id لتطبيق أزور تملكه (portal.azure.com ثم App registrations ثم تطبيقك)، وفعّل public client flows، وبعدها سجّل الدخول من لوحة الحساب. اللعب بالحساب المحلي شغال.",
       "k.ms_configured_tail": ". سجّل الدخول من لوحة الحساب.",
       "k.ms_configured": "متظبط — معرّف تطبيق أزور ",
       "k.java_word": "جافا",
       "k.using": "بيستخدم",
-      "k.java_needs_desktop": "كشف جافا محتاج تطبيق سطح المكتب.",
+      "k.java_needs_desktop": "معرفة جافا محتاجة تطبيق الديسكتوب.",
       "k.search_versions": "ابحث في الإصدارات",
       "k.end_of_results": "خلصت النتائج",
       "k.loading_more": "بنجيب المزيد…",
@@ -226,25 +230,25 @@
       "k.sort_follows": "الأكثر متابعة",
       "k.sort_relevance": "الأكثر صلة",
       "k.sort_downloads": "الأكثر تحميلًا",
-      "k.snapshot": "سنابشوت",
+      "k.snapshot": "تجريبي",
       "k.release": "إصدار",
       "k.update_available": "تحديث متاح",
       "k.disabled": "معطّل",
       "k.enabled": "مُفعّل", "k.disabled": "معطّل",
       "k.mods_manager": "مدير المودات / المكتبة",
       "k.no_java_note": "مفيش جافا على الجهاز. زرار اللعب هينزّل جافا 21 (حوالي 45 ميجا) أول مرة.",
-      "k.ms_needs_desktop_offline": "تسجيل الدخول بمايكروسوفت محتاج تطبيق سطح المكتب. اللعب بالحساب المحلي شغال.",
-      "k.ms_needs_desktop": "تسجيل الدخول بمايكروسوفت محتاج تطبيق سطح المكتب.",
+      "k.ms_needs_desktop_offline": "الدخول بمايكروسوفت محتاج تطبيق الديسكتوب. اللعب بالحساب المحلي شغال.",
+      "k.ms_needs_desktop": "الدخول بمايكروسوفت محتاج تطبيق الديسكتوب.",
       "v.versions.sub": "كل إصدار بينزّله موجانج، جاهز للتثبيت.",
       "v.versions.kicker": "الإصدارات",
       "v.skins.sub": "جلدك وكابك من حسابك على طول.",
       "v.skins.kicker": "الجلود",
       "v.settings.version": "الإصدار",
-      "v.settings.updates.note": "عند البدء وكل ساعة.",
+      "v.settings.updates.note": "مع بداية التشغيل وكل ساعة.",
       "v.settings.updates": "التحقق من التحديثات",
       "v.settings.sub": "اللغة والذاكرة وجافا والتحديثات.",
       "v.settings.never": "أبدًا",
-      "v.settings.memory.note": "المخصص للعبة.",
+      "v.settings.memory.note": "المساحة المخصّصة للعبة.",
       "v.settings.memory": "الذاكرة",
       "v.settings.language.note": "بتنطبق على اللانشر واللعبة.",
       "v.settings.language": "اللغة",
@@ -276,7 +280,7 @@
       "account.ms": "الدخول بمايكروسوفت",
       "account.cancel": "إلغاء",
       "k.checking_java": "بنتأكد إيه الموجود على الجهاز...",
-      "k.installed": "مثبّت",
+      "k.installed": "مثبّت", "k.installed_word": "مثبّتة", "k.log": "السجل",
       "k.minecraft_java_edition_launcher": "لانشر ماين كرافت: جافا إديشن",
       "k.java_path": "مسار جافا",
       "k.microsoft_sign_in": "تسجيل الدخول بمايكروسوفت",
@@ -297,7 +301,7 @@
       "k.updates": "التحديثات",
       "k.about": "حول",
       "k.download_mods_mods_browser": "تنزيل المودات / متصفح المودات",
-      "k.explore_download_and_install_mods_directly_to": "اكتشف ونزّل وثبّت المودات على لعبتك على طول",
+      "k.explore_download_and_install_mods_directly_to": "اكتشف مودات ونزّلها وثبّتها في لعبتك على طول.",
       "k.mods": "مودات",
       "k.modpacks": "باكدجات",
       "k.shaders": "شيدرز",
@@ -1513,7 +1517,7 @@
 
   function updateCounts(list) {
     var pill = document.querySelector('#mods-filter [data-filter="on"]');
-    if (pill) pill.textContent = "Installed (" + list.length + ")";
+    if (pill) pill.textContent = T("k.installed_word", "Installed") + " (" + list.length + ")";
     var enabled = list.filter(function (m) { return m.enabled; }).length;
     if (document.body.getAttribute("data-route") !== "downloads") {
       var st = document.getElementById("status-text");
@@ -1801,8 +1805,9 @@
       var note = document.getElementById("version-note");
       if (note) {
         note.textContent = q
-          ? T("k.versions_match", "versions match") + " " + shown + "/" + rows.length + " \"" + vSearch.value.trim() + "\""
-          : T("k.versions_showing", "Showing") + " " + rows.length + " " + T("k.versions_from_mojang", "versions straight from Mojang.");
+          ? T("k.versions_filtered", "{shown}/{total} versions match \"{q}\"")
+              .replace("{shown}", shown).replace("{total}", rows.length).replace("{q}", vSearch.value.trim())
+          : T("k.versions_all", "Showing {n} versions straight from Mojang.").replace("{n}", rows.length);
       }
     };
     vSearch.addEventListener("input", applySearch);

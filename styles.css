@@ -231,7 +231,9 @@ html, body {
   width: 7px;
   height: 7px;
   border-top: 2px solid currentColor;
-  border-inline-end: 2px solid currentColor;
+  /* physical, not logical: a flipped base chevron plus a rotation produced a
+     downward arrow in Arabic */
+  border-right: 2px solid currentColor;
 }
 .news-arrow.prev { left: 217px; }
 .news-arrow.prev::after { transform: rotate(-135deg); margin-inline-start: 4px; }
@@ -1514,4 +1516,8 @@ html[dir="rtl"] .dc-desc { text-align: right; }
 html[dir="rtl"] .news-thumbs { right: 271px; left: auto; }
 html[dir="rtl"] .thumb { min-width: 0; }
 /* an Arabic tile heading is wider than the tile: let it take two lines */
-html[dir="rtl"] .thumb-head { font-size: 9px; white-space: normal; line-height: 1.15; }
+html[dir="rtl"] .thumb-head { font-size: 9px; white-space: normal; line-height: 1.25; }
+/* Arabic descenders sit lower than the Latin ones; give the body room so the
+   bottom of the words is not cut by the tile edge. */
+html[dir="rtl"] .thumb-text { padding: 6px 6px 9px; gap: 2px; }
+html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
