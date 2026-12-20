@@ -820,7 +820,10 @@ body[data-route="hud"] .hud-standalone {
   background: url("assets/home-default.jpg") center/cover no-repeat;
 }
 .hud-layer { position: fixed; inset: 0; pointer-events: none; z-index: 960; display: none; }
-body[data-route="hud"] .hud-layer, .hud-layer.is-edit, .hud-layer.is-on { display: block; }
+body[data-route="hud"] .hud-layer, .hud-layer.is-edit { display: block; }
+/* the overlay belongs to the game, not to the launcher: it must never sit over
+   the Create and Import buttons or the APEX logo */
+body[data-route="pause"] .hud-layer.is-on { display: block; }
 
 .hud-fps {
   position: absolute; left: 14px; top: 14px; padding: 5px 9px 4px; border-radius: 3px;

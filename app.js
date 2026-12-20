@@ -20,6 +20,7 @@
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.downloads_word": "Downloads",
       "k.checking": "Checking...",
       "k.java_check_failed": "Could not check for Java.",
       "k.try_again": "Try again",
@@ -129,6 +130,7 @@
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.downloads_word": "تحميل",
       "k.checking": "بنتأكد...",
       "k.java_check_failed": "مش قادر أتأكد من جافا.",
       "k.try_again": "جرّب تاني",
@@ -1257,9 +1259,9 @@
       : '<span class="dc-thumb dc-thumb-empty"></span>';
     return '<article class="dc" data-project="' + h.id + '">' +
       '<span class="dc-plate">' + icon + '</span>' +
-      '<h3 class="dc-title">' + h.title + '</h3>' +
+      '<h3 class="dc-title" title="' + String(h.title || "").replace(/"/g, "&quot;") + '">' + h.title + '</h3>' +
       '<p class="dc-line dc-line1"><span class="dc-ver">' + (h.versions[0] || "") + '</span><span class="dc-author">' + String(h.author || "").split(",")[0].slice(0, 13) + '</span></p>' +
-      '<p class="dc-line dc-line2">' + fmtDownloads(h.downloads) + ' Downloads</p>' +
+      '<p class="dc-line dc-line2">' + fmtDownloads(h.downloads) + ' ' + T("k.downloads_word", "Downloads") + '</p>' +
       '<p class="dc-line dc-line3">' + (h.categories || []).slice(0, 2).join(" / ") + ' • ' + currentVersion() + '</p>' +
       '<button class="dc-cta ' + (done ? "is-installed" : "is-get") + '" type="button" data-install="' + h.id + '">' +
       (done ? "✓ " + T("k.installed", "INSTALLED") : "↓ " + T("k.install", "INSTALL")) + '</button>' +

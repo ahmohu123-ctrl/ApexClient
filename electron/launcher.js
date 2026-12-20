@@ -475,6 +475,14 @@ class Launcher {
     const out = [];
     let total = 0;
     for (const src of jars) {
+      // a jar that is already in the staging directory is used as it is; running
+      // path.relative() on it produced "../../libs/fabric/..." and the doubled
+      // prefix we saw in the classpath
+      if (src.startsWith(destRoot)) {
+        out.push(src);
+        try { total += fs.statSync(src).size; } catch (e) {}
+        continue;
+      }
       const rel = path.relative(srcRoot, src);
       const dest = path.join(destRoot, rel);
       let size = 0;
@@ -650,7 +658,12 @@ class Launcher {
       got += n;
       this._lastEmit = Date.now();
       this._step = 'downloading Java 21 (' + Math.round(got / 1048576) + ' MB)';
-      this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
+      // one progress line four times a second, not one per chunk
+      const now = Date.now();
+      if (!this._javaEmitAt || now - this._javaEmitAt > 250) {
+        this._javaEmitAt = now;
+        this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
+      }
     });
     this.step('Unpacking Java');
     await this.unpackArchive(archive, this.paths.java);
@@ -760,7 +773,15 @@ class Launcher {
         const srcMod = path.join(this.assetsRoot(), 'mods', entry.file);
         const dstMod = path.join(modsDir, entry.file);
         fs.mkdirSync(modsDir, { recursive: true });
-        if (!fs.existsSync(dstMod) && !fs.existsSync(dstMod + '.disabled')) {
+        // if he installed APEX Menu by hand under another name, ours would be a
+        // second copy of the same mod id, and Fabric refuses the pair
+        let handInstalled = null;
+        try {
+          handInstalled = fs.readdirSync(modsDir).find((n) => /^apexmenu.*\.jar$/i.test(n) && n !== entry.file);
+        } catch (e) {}
+        if (handInstalled) {
+          this.onLog('BUNDLED skipped: APEX Menu is already in mods as ' + handInstalled + ' (not adding a second copy)');
+        } else if (!fs.existsSync(dstMod) && !fs.existsSync(dstMod + '.disabled')) {
           fs.writeFileSync(dstMod, fs.readFileSync(srcMod));
           this.onLog('COPIED mod to=' + dstMod + ' result=ok size=' + fs.statSync(dstMod).size);
         }
