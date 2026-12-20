@@ -76,33 +76,47 @@ function writeClientId(baseDir, id) {
   return { ok: true, file };
 }
 
+// No fetch had a deadline. On a bad line the sign-in sat on a request that would
+// never answer, with no message and no way out.
+function withTimeout(ms) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return { signal: c.signal, done: () => clearTimeout(t) };
+}
+
 async function postForm(url, body) {
-  const res = await fetch(url, {
+  const guard = withTimeout(20000);
+  const res = await fetch(url, { signal: guard.signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
     body: new URLSearchParams(body).toString()
   });
   const text = await res.text();
+  guard.done();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text }; }
   return { status: res.status, ok: res.ok, data };
 }
 
 async function postJson(url, body) {
-  const res = await fetch(url, {
+  const guard = withTimeout(20000);
+  const res = await fetch(url, { signal: guard.signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body)
   });
   const text = await res.text();
+  guard.done();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text }; }
   return { status: res.status, ok: res.ok, data };
 }
 
 async function getJson(url, token) {
-  const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' } });
+  const guard = withTimeout(20000);
+  const res = await fetch(url, { signal: guard.signal, headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' } });
   const text = await res.text();
+  guard.done();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text }; }
   return { status: res.status, ok: res.ok, data };
@@ -170,7 +184,15 @@ class Auth {
     if (!this.account) return null;
     const soon = Date.now() > (this.account.expiresAt || 0) - 5 * 60 * 1000;
     if (soon && this.account.refreshToken) {
-      try { await this.refresh(); } catch (e) { /* keep the old token; the caller sees the error on launch */ }
+      try {
+        await this.refresh();
+      } catch (e) {
+        // Handing out a token we know has expired starts the game and moves the
+        // failure inside Minecraft, where he sees a kick instead of a reason.
+        if (Date.now() > (this.account.expiresAt || 0)) {
+          throw new AuthError('Your Microsoft session expired and could not be renewed. Sign in again.');
+        }
+      }
     }
     return this.publicAccount();
   }

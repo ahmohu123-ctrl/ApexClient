@@ -171,20 +171,14 @@
     setStatus(t("Preparing " + profile.version + "…", "بيجهّز " + profile.version + "…"), "launching");
     document.dispatchEvent(new CustomEvent("apex:launch-request", { detail: request }));
 
-    var bridge = window.apex && window.apex.launch;
-    if (typeof bridge === "function") {
-      Promise.resolve(bridge(request)).then(function () {
-        setStatus(t("Game started", "اللعبة بدأت"), "running");
-      }).catch(function (err) {
-        setStatus(t("Launch failed: " + err.message, "فشل التشغيل: " + err.message), "error");
-      });
-      return;
-    }
-    // no desktop shell: be honest about it instead of faking a launch
+    // There is one launch path, in app.js, and it goes through apexDesktop.launch.
+    // This second one called window.apex, which the preload never exposes, so it
+    // was dead code standing next to a live path: one line away from launching a
+    // game twice. Only the honest fallback is kept.
     setTimeout(function () {
-      setStatus(t("Engine not connected", "المحرّك مش موصول"), "blocked");
+      setStatus(t("Engine not connected", "المحرّك غير موصول"), "blocked");
       toast(t("The browser page cannot start Minecraft by itself. The same request was fired as apex:launch-request for the desktop shell to pick up.",
-              "الصفحة في المتصفح مش بتقدر تشغّل ماينكرافت لوحدها. الطلب اتبعت كـ apex:launch-request للمحرّك بتاع الديسكتوب."));
+              "صفحة المتصفح لا تستطيع تشغيل Minecraft وحدها. أُرسل الطلب نفسه باسم apex:launch-request ليلتقطه تطبيق سطح المكتب."));
     }, 350);
   }
 
