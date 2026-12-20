@@ -22,8 +22,27 @@ Every screen is the same page with a route in the URL, so a link can open straig
 | `?screen=hud` | In-game HUD overlay (FPS, key cluster, minimap) |
 | `?screen=pause` | In-game pause menu (APEX CLIENT) — ESC opens this instead of the vanilla menu |
 | `?screen=apex-settings` | APEX CLIENT SETTINGS (two tabs: MODS, HUD OVERLAYS) |
+| `?focus=demo` | APEX FOCUS, the pre-launch screen, with sample data |
 
 `?lang=ar` opens the same page in Arabic / RTL. The title-bar button switches language.
+
+## APEX FOCUS (what PLAY does first)
+
+Pressing PLAY opens APEX FOCUS before anything downloads or starts: every app that
+owns a window on this PC, the RAM it is holding right now, and a CLOSE / KEEP switch
+for each one. The left card adds up what the game gets back and shows its memory
+before and after (`4.0 GB -> 9.4 GB`). The choice for each executable is saved in
+`prefs.json` (`focusChoices`), so the next PLAY is one click; "remember my choice"
+turns that off. EN and AR, following the launcher's language toggle.
+
+- `electron/focus.js` (main process) reads the live process table with PowerShell
+  (`Get-Process`, visible windows only, real working set), falls back to `tasklist`,
+  and closes an app the way its X button would (`taskkill`, then `/F` only if it
+  refuses). The Windows shell, security processes and the launcher itself are never
+  listed and never closed.
+- `focus-ui.js` is the screen. It is the only file that talks to the bridge.
+- `?focus=demo` opens the screen in a plain browser with sample data, which is how
+  its screenshots are taken. The real list only exists inside the desktop app.
 
 ## What is real and what is a picture
 

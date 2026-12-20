@@ -1554,3 +1554,183 @@ html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
 }
 .mod-note[hidden] { display: none; }
 .mod-note-dot { width: 7px; height: 7px; border-radius: 50%; background: #e0a33c; flex: none; }
+
+/* ============================================================= APEX FOCUS */
+/* The pre-launch screen: what PLAY opens before Minecraft starts. It covers
+   the launcher window, so it reads as one more screen of the app, and it uses
+   the same mark, green and pixel edges as the pause menu. */
+.focus-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background:
+    radial-gradient(80% 62% at 50% 8%, rgba(63, 174, 74, .13), rgba(16, 17, 22, 0) 64%),
+    #101116;
+  display: grid; place-items: center;
+}
+.focus-layer[hidden] { display: none; }
+.focus-layer::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .03) 1px, transparent 1px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(72% 64% at 50% 42%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(72% 64% at 50% 42%, #000 0%, transparent 100%);
+}
+.focus-panel {
+  position: relative; width: 1120px; height: 606px;
+  background: #1a1c21;
+  border: 1px solid rgba(255, 255, 255, .09); border-radius: 14px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .05);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
+}
+.focus-panel::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, #3fae4a, #7de08a 42%, #2a7d34);
+}
+.focus-head { display: flex; align-items: center; gap: 14px; padding: 20px 26px 12px; }
+.focus-head .apex-mark { width: 26px; height: 22px; flex: 0 0 auto; }
+.focus-head-copy { flex: 1 1 auto; min-width: 0; }
+.focus-kicker {
+  margin: 0 0 5px; font: 700 10.5px/1 var(--label-font);
+  letter-spacing: 2.6px; color: #5fce6d;
+}
+.focus-title { margin: 0; font: 800 24px/1.15 var(--ui-font); color: #fff; }
+.focus-x {
+  width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04);
+  color: #b9b9c4; font-size: 12px; line-height: 1;
+}
+.focus-x:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+.focus-body {
+  min-height: 0;
+  display: grid; grid-template-columns: 322px 1fr; grid-template-rows: minmax(0, 1fr);
+  gap: 24px; padding: 4px 26px 0;
+}
+.focus-gain {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 18px; border-radius: 12px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+.focus-gain-label {
+  margin: 0; font: 700 10.5px/1 var(--label-font); letter-spacing: 1.6px;
+  color: #8b8b97; text-transform: uppercase;
+}
+.focus-gain-value { margin: 2px 0 0; font: 800 42px/1 var(--ui-font); color: #7de08a; letter-spacing: -.5px; direction: ltr; unicode-bidi: isolate; text-align: left; }
+.focus-bar {
+  display: flex; height: 15px; border-radius: 4px; overflow: hidden;
+  background: #22242a;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 13px);
+}
+.focus-bar-game { width: 100%; background: linear-gradient(180deg, #3fae4a, #2b7f35); transition: width .28s ease; }
+.focus-bar-free {
+  width: 0; background: linear-gradient(180deg, #9bf2a6, #5fd06f);
+  box-shadow: 0 0 14px rgba(125, 224, 138, .7); transition: width .28s ease;
+}
+.focus-before { margin: 0; font: 700 13px/1 var(--ui-font); color: #d8d8e0; direction: ltr; unicode-bidi: isolate; text-align: left; }
+.focus-gain-note { margin: 2px 0 0; font: 500 11px/1.5 var(--ui-font); color: #82828e; }
+.focus-stat {
+  margin: 6px 0 0; padding: 8px 10px; border-radius: 8px;
+  background: rgba(63, 174, 74, .08); border: 1px solid rgba(63, 174, 74, .22);
+  font: 600 11px/1.3 var(--ui-font); color: #a8e0b0;
+}
+.focus-legend { display: flex; gap: 16px; margin-top: 2px; }
+.focus-legend span { display: flex; align-items: center; gap: 6px; font: 500 10.5px/1 var(--ui-font); color: #8b8b97; }
+.focus-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.focus-dot.game { background: #3fae4a; }
+.focus-dot.free { background: #9bf2a6; box-shadow: 0 0 8px rgba(125, 224, 138, .7); }
+.focus-how { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(255, 255, 255, .07); display: flex; flex-direction: column; gap: 7px; }
+.focus-how p { margin: 0; font: 500 11px/1.45 var(--ui-font); color: #8b8b97; }
+.focus-how b { color: #cfcfd8; font-weight: 600; }
+.focus-only {
+  margin: auto 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .07);
+  font: 600 10.5px/1.4 var(--ui-font); color: #5fce6d;
+}
+
+.focus-list-wrap { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.focus-list-wrap::after {
+  content: ""; position: absolute; left: 0; right: 8px; bottom: 0; height: 26px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(26, 28, 33, 0), #1a1c21);
+}
+.focus-list-head { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 6px 8px; }
+.focus-list-title {
+  font: 700 10.5px/1 var(--label-font); letter-spacing: 1.6px;
+  color: #8b8b97; text-transform: uppercase;
+}
+.focus-count { font: 600 11px/1 var(--ui-font); color: #6f6f7b; }
+.focus-list {
+  list-style: none; margin: 0; padding: 0 6px 2px 0; flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+  scrollbar-width: thin;
+}
+.focus-list::-webkit-scrollbar { width: 8px; }
+.focus-list::-webkit-scrollbar-thumb { background: #33333d; border-radius: 8px; }
+.focus-row {
+  display: flex; align-items: center; gap: 12px; padding: 9px 12px;
+  border-radius: 10px; background: #202228; border: 1px solid rgba(255, 255, 255, .05);
+}
+.focus-row.is-closing { opacity: .65; }
+.focus-row.is-closed { opacity: .4; }
+.focus-row.is-closed .focus-name { text-decoration: line-through; }
+.focus-icon {
+  width: 26px; height: 26px; border-radius: 7px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  font: 800 12px/1 var(--ui-font); color: #0d1410;
+  background: linear-gradient(160deg, #8fe39b, #3fae4a);
+}
+.focus-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.focus-name {
+  font: 600 13px/1.2 var(--ui-font); color: #f2f2f6;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.focus-sub {
+  font: 500 10.5px/1.2 var(--ui-font); color: #7c7c88;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.focus-ram { font: 700 12px/1 var(--ui-font); color: #cfcfd8; min-width: 62px; text-align: end; direction: ltr; unicode-bidi: isolate; }
+.focus-switch {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  min-width: 92px; height: 28px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05);
+  color: #a9a9b4; font: 700 10px/1 var(--label-font); letter-spacing: 1.1px;
+}
+.focus-switch.is-close {
+  background: linear-gradient(180deg, #2f9b3d, #237a30); border-color: #63d06f;
+  color: #f2fff3; box-shadow: 0 0 14px rgba(70, 200, 90, .3);
+}
+.focus-switch-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
+.focus-empty { margin: 10px 4px; font: 500 12px/1.5 var(--ui-font); color: #8b8b97; }
+.focus-scanning { list-style: none; padding: 14px 6px; color: #8b8b97; font: 500 12px/1 var(--ui-font); }
+
+.focus-foot {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 10px; padding: 13px 26px 16px; border-top: 1px solid rgba(255, 255, 255, .06);
+  background: #1a1c21;
+}
+.focus-remember { display: flex; align-items: center; gap: 8px; cursor: pointer; font: 500 12px/1 var(--ui-font); color: #a9a9b4; }
+.focus-remember input { width: 14px; height: 14px; accent-color: #3fae4a; }
+.focus-actions { display: flex; gap: 10px; }
+.focus-btn {
+  height: 38px; padding: 0 18px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06);
+  color: #e8e8ee; font: 700 11.5px/1 var(--label-font); letter-spacing: 1.1px;
+}
+.focus-btn:hover { background: rgba(255, 255, 255, .11); }
+.focus-btn.is-green {
+  background: linear-gradient(180deg, #2f9b3d, #237a30); border-color: #63d06f;
+  box-shadow: 0 0 0 1px rgba(99, 208, 111, .35), 0 0 18px rgba(70, 200, 90, .38);
+  color: #f4fff5;
+}
+.focus-btn:disabled { opacity: .72; cursor: default; }
+
+/* numbers stay numbers: a value like "+5.4 GB" must never be reordered by the
+   Arabic paragraph around it */
+html[dir="rtl"] .focus-gain-value,
+html[dir="rtl"] .focus-before { text-align: right; }
+html[dir="rtl"] .focus-ram { text-align: left; }
+.focus-stat bdi { font-weight: 700; }

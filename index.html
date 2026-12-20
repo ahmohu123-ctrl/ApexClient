@@ -398,6 +398,65 @@
   </div>
 </div>
 
+  <!-- ============================================================ APEX FOCUS -->
+  <!-- what PLAY opens before the game starts: every background app with its real
+       memory, and how much of it the game gets back when it closes -->
+  <div class="focus-layer" id="focus-layer" hidden aria-hidden="true">
+    <div class="focus-panel" role="dialog" aria-modal="true" aria-labelledby="focus-title">
+      <header class="focus-head">
+        <span class="apex-mark" aria-hidden="true"></span>
+        <div class="focus-head-copy">
+          <p class="focus-kicker" id="focus-kicker" data-i18n="focus.kicker">APEX FOCUS</p>
+          <h1 class="focus-title" id="focus-title" data-i18n="focus.title">Close what the game doesn't need</h1>
+        </div>
+        <button class="focus-x" id="focus-close" type="button" data-focus-action="cancel" aria-label="Back">&#10005;</button>
+      </header>
+
+      <div class="focus-body">
+        <aside class="focus-gain">
+          <p class="focus-gain-label" data-i18n="focus.gain">RAM back for the game</p>
+          <p class="focus-gain-value" id="focus-gain">+0 MB</p>
+          <div class="focus-bar" id="focus-bar" role="img" aria-label="RAM the game gets">
+            <span class="focus-bar-game" id="focus-bar-game"></span>
+            <span class="focus-bar-free" id="focus-bar-free"></span>
+          </div>
+          <p class="focus-before" id="focus-before">4.0 GB &nbsp;&rarr;&nbsp; 4.0 GB</p>
+          <div class="focus-legend">
+            <span><i class="focus-dot game"></i><span data-i18n="focus.legendGame">Game now</span></span>
+            <span><i class="focus-dot free"></i><span data-i18n="focus.legendFree">Freed for it</span></span>
+          </div>
+          <p class="focus-gain-note" data-i18n="focus.sub">Measured on this PC right now, not guessed.</p>
+          <p class="focus-stat" id="focus-stat"></p>
+          <div class="focus-how">
+            <p><b data-i18n="focus.howCloseTitle">CLOSE</b> <span data-i18n="focus.howClose">quits the app, the same as its X button.</span></p>
+            <p><b data-i18n="focus.howKeepTitle">KEEP</b> <span data-i18n="focus.howKeep">leaves it running and the game shares the RAM.</span></p>
+          </div>
+          <p class="focus-only" data-i18n="focus.onlyUs">Only Apex Client does this before PLAY.</p>
+        </aside>
+
+        <section class="focus-list-wrap">
+          <div class="focus-list-head">
+            <span class="focus-list-title" data-i18n="focus.apps">Running in the background</span>
+            <span class="focus-count" id="focus-count">0 apps</span>
+          </div>
+          <ul class="focus-list" id="focus-list"></ul>
+          <p class="focus-empty" id="focus-empty" hidden data-i18n="focus.empty">Nothing heavy is running. The game already has the machine.</p>
+        </section>
+      </div>
+
+      <footer class="focus-foot">
+        <label class="focus-remember">
+          <input type="checkbox" id="focus-remember" checked>
+          <span data-i18n="focus.remember">Remember my choice for each app</span>
+        </label>
+        <div class="focus-actions">
+          <button class="focus-btn" id="focus-skip" type="button" data-focus-action="skip" data-i18n="focus.skip">Play without closing</button>
+          <button class="focus-btn is-green" id="focus-launch" type="button" data-focus-action="launch" data-i18n="focus.launch">Close and play</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
   <!-- account dialog: new UI, sits over the launcher, hidden until the chip is clicked -->
   <div class="dialog-backdrop" id="account-dialog" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
@@ -490,6 +549,7 @@
   <div class="toast" id="toast" hidden></div>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script src="focus-ui.js"></script>
 <script src="update-ui.js"></script>
 
   <!-- ================================================================ HUD overlay -->

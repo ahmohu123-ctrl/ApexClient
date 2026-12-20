@@ -51,6 +51,10 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     pick: () => ipcRenderer.invoke('bg:pick'),
     reset: () => ipcRenderer.invoke('bg:reset')
   },
+  focus: {
+    scan: () => ipcRenderer.invoke('focus:scan'),
+    close: (opts) => ipcRenderer.invoke('focus:close', opts)
+  },
   log: {
     path: () => ipcRenderer.invoke('log:path'),
     note: (text) => ipcRenderer.invoke('log:note', text),

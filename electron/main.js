@@ -5,6 +5,7 @@ const { Launcher } = require('./launcher');
 const { Mods } = require('./mods');
 const { Auth, writeClientId } = require('./auth');
 const { Log } = require('./log');
+const focus = require('./focus');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -319,6 +320,22 @@ app.whenReady().then(async () => {
   javaPref = readPrefs().javaPath || null;
   launcher.cachedJava = readPrefs().lastGoodJava || null;
   if (launcher.cachedJava) logLine('INFO ', 'java remembered from the last launch: ' + launcher.cachedJava);
+  // APEX FOCUS: what PLAY asks before the game starts. The list is the live
+  // process table on this machine, and closing is the same as clicking the X.
+  handle('focus:scan', async () => {
+    const out = await focus.scan();
+    logLine('FOCUS', out.ok
+      ? 'scan: ' + out.apps.length + ' window apps, ' + Math.round((out.totalMb || 0) / 1024 * 10) / 10 + ' GB in use'
+      : 'scan unavailable: ' + (out.reason || 'unknown'));
+    return out;
+  });
+  handle('focus:close', async (_e, opts) => {
+    const pid = Number(opts && opts.pid) || 0;
+    if (!pid) return { ok: false, error: { message: 'no pid' } };
+    const res = await focus.closePid(pid);
+    logLine('FOCUS', 'close pid ' + pid + ': ' + (res.ok ? (res.forced ? 'closed (forced)' : 'closed') : 'refused'));
+    return res;
+  });
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {
     const next = Object.assign(readPrefs(), patch || {});
