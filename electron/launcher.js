@@ -1018,6 +1018,37 @@ class Launcher {
       aliveCheck = setTimeout(() => { announceRunning('process alive after 4s'); }, 4000);
       if (aliveCheck.unref) aliveCheck.unref();
     }
+    // A process that exits is not a launch that failed: on Windows the process
+    // the launcher starts can hand the game off and die while the game itself
+    // keeps running and opens its window a moment later. So a non-zero exit is
+    // only the beginning of the question - a window is the answer.
+    const windowExists = (cb) => {
+      if (process.platform !== 'win32') return cb(false);
+      const probe = [
+        "$ErrorActionPreference='SilentlyContinue';",
+        "$w=Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and ($_.ProcessName -match 'java|minecraft') };",
+        "if($w){ 'WINDOW' } else { 'NONE' }"
+      ].join(' ');
+      execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', probe],
+        { windowsHide: true, timeout: 15000 }, (err, stdout) => cb(String(stdout || '').trim() === 'WINDOW'));
+    };
+    // after a failure has been shown, keep looking for the window for a minute:
+    // a message the game itself contradicts is worse than no message
+    const recoverIfWindowAppears = () => {
+      if (process.platform !== 'win32') return;
+      let tries = 0;
+      const t = setInterval(() => {
+        tries += 1;
+        if (tries > 20) { clearInterval(t); return; }
+        windowExists((found) => {
+          if (!found) return;
+          clearInterval(t);
+          this.onLog('a game window appeared after the failure was shown - clearing it');
+          this.onProgress({ phase: 'running', label: 'Minecraft is running', percent: 100, recovered: true });
+        });
+      }, 3000);
+      if (t.unref) t.unref();
+    };
     child.on('exit', (code) => {
       if (aliveCheck) clearTimeout(aliveCheck);
       if (watcher) { try { watcher.kill(); } catch (e) {} }
@@ -1025,22 +1056,12 @@ class Launcher {
       logStream.end();
       const lived = Date.now() - startedAt;
       if (code !== 0 && lived < 30000) {
-        this.onLog('game exited early: code=' + code + ' after ' + Math.round(lived / 1000) + 's');
-        const why = tail.filter((l) => /error|exception|denied|not found/i.test(l)).slice(-2).join(' / ') || tail.slice(-2).join(' / ');
-        // name the file the reason is in, so he never has to hunt for it: the
-        // launcher's own copy of this launch, plus the game's latest.log and any
-        // crash report the game wrote for itself
-        const gameLog = path.join(p.logs, path.basename(logStream.path || 'game.log'));
-        const latest = path.join(gameDir, 'logs', 'latest.log');
-        const crashDir = path.join(gameDir, 'crash-reports');
-        let crashFile = '';
-        try {
-          const f = fs.readdirSync(crashDir).filter((n) => /crash-.*\.txt$/.test(n)).sort().pop();
-          if (f) crashFile = path.join(crashDir, f);
-        } catch (e) { crashFile = ''; }
-        const where = ' - log: ' + gameLog + (crashFile ? ' | crash report: ' + crashFile : ' | game log: ' + latest);
-        this.onLog('game log file: ' + gameLog + (crashFile ? ' crash report: ' + crashFile : ''));
-        this.onProgress({ phase: 'error', label: 'Minecraft closed right after starting (code ' + code + ')' + (why ? ': ' + why.slice(0, 160) : '') + where, logFile: gameLog, crashFile: crashFile || null });
+        // the process is gone, but the game may have been handed off
+        windowExists((found) => {
+          if (found) { announceRunning('window is open although the started process exited'); return; }
+          this.reportLaunchFailure({ code, lived, tail, logStream, gameDir, p });
+          recoverIfWindowAppears();
+        });
         return;
       }
       this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100 });
@@ -1054,6 +1075,29 @@ class Launcher {
       this.onProgress({ phase: 'error', label: msg });
     });
     return { pid: child.pid, java: java.path, javaDownloaded: java.downloaded, args: args.length };
+  }
+
+  // The one place a launch is called failed. It runs only after the window
+  // question has been asked and answered, and it names the file the reason is in.
+  reportLaunchFailure({ code, lived, tail, logStream, gameDir, p }) {
+    this.onLog('game exited early: code=' + code + ' after ' + Math.round(lived / 1000) + 's and no game window');
+    const why = tail.filter((l) => /error|exception|denied|not found/i.test(l)).slice(-2).join(' / ') || tail.slice(-2).join(' / ');
+    const gameLog = path.join(p.logs, path.basename(logStream.path || 'game.log'));
+    const latest = path.join(gameDir, 'logs', 'latest.log');
+    const crashDir = path.join(gameDir, 'crash-reports');
+    let crashFile = '';
+    try {
+      const f = fs.readdirSync(crashDir).filter((n) => /crash-.*\.txt$/.test(n)).sort().pop();
+      if (f) crashFile = path.join(crashDir, f);
+    } catch (e) { crashFile = ''; }
+    const where = ' - log: ' + gameLog + (crashFile ? ' | crash report: ' + crashFile : ' | game log: ' + latest);
+    this.onLog('game log file: ' + gameLog + (crashFile ? ' crash report: ' + crashFile : ''));
+    this.onProgress({
+      phase: 'error',
+      label: 'Minecraft closed right after starting (code ' + code + ')' + (why ? ': ' + why.slice(0, 160) : '') + where,
+      logFile: gameLog,
+      crashFile: crashFile || null
+    });
   }
 
   watchGameLog(logFile, modsDir) {

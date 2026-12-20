@@ -1148,7 +1148,14 @@
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Minecraft is running", "running");
       if (setPlay) setPlay("running", "GAME RUNNING");
-      if (window.ApexEngine) window.ApexEngine.toast("Minecraft is running.");
+      // a failure shown a moment ago is not true any more: the window is up, so
+      // the red state and its message are cleared rather than left standing
+      if (playEl) playEl.title = "";
+      var toastEl = document.getElementById("toast");
+      if (toastEl) { toastEl.hidden = true; toastEl.textContent = ""; }
+      if (window.ApexEngine && window.ApexEngine.toast) {
+        window.ApexEngine.toast(p.recovered ? "Minecraft is running." : "Minecraft is running.");
+      }
     } else if (p.phase === "exited") {
       running = false;
       setStatus("Ready to play", "ready");
