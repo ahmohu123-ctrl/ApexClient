@@ -324,17 +324,25 @@ class Mods {
     return getJson(url);
   }
 
-  async install(projectId, { loader = 'fabric', gameVersion = '', profileId = null, onProgress } = {}) {
-    const versions = await this.versions(projectId, { loader, gameVersion });
-    if (!versions || !versions.length) {
-      const loose = await this.versions(projectId, { loader, gameVersion: '' });
-      if (!loose || !loose.length) throw new Error('No file matches ' + loader + ' / ' + gameVersion);
-      versions.push(...loose.slice(0, 1));
-    }
+  // where a non-mod project belongs: the folder Minecraft itself reads
+  contentDir(kind, gameVersion, profileId) {
+    const folder = kind === 'resourcepack' ? 'resourcepacks' : kind === 'shader' ? 'shaderpacks' : 'modpacks';
+    return path.join(path.dirname(this.modsDir(gameVersion, profileId)), folder);
+  }
+
+  async install(projectId, { loader = 'fabric', gameVersion = '', profileId = null, projectType = 'mod', onProgress } = {}) {
+    // a resource pack or a shader is not a mod: Modrinth tags those versions
+    // with the "minecraft" loader, and they belong in their own folder
+    const kind = projectType || 'mod';
+    const wantLoader = kind === 'mod' ? loader : 'minecraft';
+    let versions = await this.versions(projectId, { loader: wantLoader, gameVersion });
+    if (!versions || !versions.length) versions = await this.versions(projectId, { loader: wantLoader, gameVersion: '' });
+    if (!versions || !versions.length) versions = await this.versions(projectId, { loader: '', gameVersion });
+    if (!versions || !versions.length) throw new Error('No file matches ' + wantLoader + ' / ' + gameVersion);
     const v = versions[0];
     const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
     if (!file) throw new Error('No file in that version');
-    const dir = this.modsDir(gameVersion, profileId);
+    const dir = kind === 'mod' ? this.modsDir(gameVersion, profileId) : this.contentDir(kind, gameVersion, profileId);
     const dest = path.join(dir, file.filename);
     const total = file.size || 0;
     let done = 0;

@@ -1646,7 +1646,7 @@
       btn.className = "dc-cta is-busy";
       btn.innerHTML = '<span class="cta-fill"></span><span class="cta-label">DOWNLOADING 0%</span>';
       pendingInstall = { btn: btn, id: id };
-      window.apexDesktop.mods.install({ projectId: id, loader: currentLoader(), gameVersion: currentVersion(), profileId: profileId() })
+      window.apexDesktop.mods.install({ projectId: id, loader: currentLoader(), gameVersion: currentVersion(), profileId: profileId(), projectType: state.projectType })
         .then(function (res) {
           if (pendingInstall && pendingInstall.btn === btn) pendingInstall = null;
           if (res.ok) {
