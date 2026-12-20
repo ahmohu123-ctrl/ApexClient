@@ -23,6 +23,9 @@
     "focus.appsCount": "{n} apps",
     "focus.appsCountOne": "1 app",
     "focus.empty": "Nothing heavy is running. The game already has the machine.",
+    "focus.emptyWhy": "Could not read the apps on this PC: {why}. You can still play.",
+    "focus.procs": "{n} processes",
+    "focus.procsOne": "1 process",
     "focus.remember": "Remember my choice for each app",
     "focus.skip": "Play without closing",
     "focus.launch": "Close and play",
@@ -55,6 +58,9 @@
     "focus.appsCount": "{n} برامج",
     "focus.appsCountOne": "برنامج واحد",
     "focus.empty": "مفيش حاجة تقيلة شغالة. اللعبة واخدة الجهاز خلاص.",
+    "focus.emptyWhy": "مقدرتش أقرأ البرامج اللي على الجهاز: {why}. تقدر تلعب عادي.",
+    "focus.procs": "{n} عمليات",
+    "focus.procsOne": "عملية واحدة",
     "focus.remember": "افتكر اختياري لكل برنامج",
     "focus.skip": "العب من غير ما تقفل",
     "focus.launch": "اقفل والعب",
@@ -100,6 +106,8 @@
     pick: {},          // app key -> true when it closes
     remember: true,
     bypass: false,     // set while we replay the PLAY click
+    scanNote: "",      // why the list is empty, when it is
+    scanMethod: "",
     gameMb: 4096
   };
 
@@ -147,15 +155,15 @@
   // Preview only (?focus=demo). Never used when the desktop bridge is present.
   function demoApps() {
     return [
-      { pid: 7180, key: "chrome.exe", name: "Google Chrome", exe: "chrome.exe", ramMb: 1846, title: "YouTube - Google Chrome" },
-      { pid: 9024, key: "robloxstudiobeta.exe", name: "Roblox Studio", exe: "RobloxStudioBeta.exe", ramMb: 1182, title: "Baseplate - Roblox Studio" },
-      { pid: 4412, key: "discord.exe", name: "Discord", exe: "Discord.exe", ramMb: 764, title: "Discord" },
-      { pid: 3390, key: "code.exe", name: "Visual Studio Code", exe: "Code.exe", ramMb: 612, title: "app.js - ApexClient - Visual Studio Code" },
-      { pid: 5561, key: "spotify.exe", name: "Spotify", exe: "Spotify.exe", ramMb: 428, title: "Spotify Premium" },
-      { pid: 8820, key: "msedge.exe", name: "Microsoft Edge", exe: "msedge.exe", ramMb: 391, title: "Modrinth - Microsoft Edge" },
-      { pid: 2104, key: "steam.exe", name: "Steam", exe: "steam.exe", ramMb: 306, title: "Steam" },
-      { pid: 6633, key: "whatsapp.exe", name: "WhatsApp", exe: "WhatsApp.exe", ramMb: 244, title: "WhatsApp" },
-      { pid: 1177, key: "obs64.exe", name: "OBS Studio", exe: "obs64.exe", ramMb: 198, title: "OBS 31.0.0" }
+      { pid: 7180, pids: [7180, 7192, 7204, 7216, 7230, 7244, 7258, 7266, 7280, 7294, 7308, 7320], processes: 12, key: "chrome.exe", name: "Google Chrome", exe: "chrome.exe", ramMb: 1846, title: "YouTube - Google Chrome" },
+      { pid: 9024, pids: [9024], processes: 1, key: "robloxstudiobeta.exe", name: "Roblox Studio", exe: "RobloxStudioBeta.exe", ramMb: 1182, title: "Baseplate - Roblox Studio" },
+      { pid: 4412, pids: [4412, 4430, 4451, 4466, 4480, 4492], processes: 6, key: "discord.exe", name: "Discord", exe: "Discord.exe", ramMb: 764, title: "Discord" },
+      { pid: 3390, pids: [3390, 3402, 3418, 3430], processes: 4, key: "code.exe", name: "Visual Studio Code", exe: "Code.exe", ramMb: 612, title: "app.js - ApexClient - Visual Studio Code" },
+      { pid: 5561, pids: [5561, 5575, 5589], processes: 3, key: "spotify.exe", name: "Spotify", exe: "Spotify.exe", ramMb: 428, title: "Spotify Premium" },
+      { pid: 8820, pids: [8820, 8834, 8850], processes: 3, key: "msedge.exe", name: "Microsoft Edge", exe: "msedge.exe", ramMb: 391, title: "Modrinth - Microsoft Edge" },
+      { pid: 2104, pids: [2104, 2118], processes: 2, key: "steam.exe", name: "Steam", exe: "steam.exe", ramMb: 306, title: "Steam" },
+      { pid: 6633, pids: [6633], processes: 1, key: "whatsapp.exe", name: "WhatsApp", exe: "WhatsApp.exe", ramMb: 244, title: "WhatsApp" },
+      { pid: 1177, pids: [1177], processes: 1, key: "obs64.exe", name: "OBS Studio", exe: "obs64.exe", ramMb: 198, title: "OBS 31.0.0" }
     ];
   }
 
@@ -168,14 +176,23 @@
       return '<li class="focus-row" data-key="' + app.key + '">' +
         '<span class="focus-icon" aria-hidden="true">' + app.name.charAt(0).toUpperCase() + '</span>' +
         '<span class="focus-copy"><span class="focus-name">' + esc(app.name) + '</span>' +
-        '<span class="focus-sub">' + esc(app.exe) + (app.title ? " · " + esc(app.title) : "") + '</span></span>' +
-        '<span class="focus-ram">' + fmtMb(app.ramMb) + '</span>' +
+        '<span class="focus-sub">' + esc(app.exe) + subFor(app) + '</span></span>' +
+        '<span class="focus-ram" dir="ltr">' + fmtMb(app.ramMb) + '</span>' +
         '<button class="focus-switch' + (on ? " is-close" : "") + '" type="button" data-focus-toggle="' + app.key + '" aria-pressed="' + (on ? "true" : "false") + '">' +
         '<span class="focus-switch-dot"></span><span class="focus-switch-label">' + (on ? t("focus.close") : t("focus.keep")) + '</span></button>' +
         '</li>';
     }).join("");
+    var wrap = document.querySelector(".focus-list-wrap");
+    if (wrap) wrap.classList.toggle("is-empty", !state.apps.length);
     var empty = $("focus-empty");
-    if (empty) empty.hidden = state.apps.length > 0;
+    if (empty) {
+      empty.hidden = state.apps.length > 0;
+      if (!state.apps.length) {
+        empty.textContent = state.scanNote
+          ? t("focus.emptyWhy", { why: state.scanNote })
+          : t("focus.empty");
+      }
+    }
     var stat = $("focus-stat");
     if (stat) {
       var used = state.apps.reduce(function (sum, app) { return sum + app.ramMb; }, 0);
@@ -191,6 +208,12 @@
         : t("focus.appsCount", { n: state.apps.length });
     }
     paintGain();
+  }
+
+  function subFor(app) {
+    var procs = Number(app.processes) || 1;
+    var tail = procs > 1 ? (procs === 1 ? t("focus.procsOne") : t("focus.procs", { n: procs })) : (app.title || "");
+    return tail ? " · " + esc(tail) : "";
   }
 
   function esc(s) {
@@ -212,7 +235,7 @@
     var gain = $("focus-gain");
     if (gain) gain.textContent = (freed ? "+" : "") + fmtMb(freed);
     var before = $("focus-before");
-    if (before) before.textContent = fmtMb(game) + "  →  " + fmtMb(game + freed);
+    if (before) before.textContent = fmtMb(game) + " \u2192 " + fmtMb(game + freed);
     var gameBar = $("focus-bar-game");
     var freeBar = $("focus-bar-free");
     var total = Math.max(1, game + freed);
@@ -288,19 +311,24 @@
       var b0 = bridge();
       if (!b0) { close(); return; }
       b0.scan().then(function (res) {
-        if (!res || res.ok === false || res.unsupported) {
-          close();
-          if (window.ApexEngine) window.ApexEngine.toast(t("focus.empty"));
-          return;
-        }
-        state.apps = (res.apps || []).slice(0, 24);
+        var failed = !res || res.ok === false;
+        state.scanNote = (res && (res.reason || res.note)) || (failed ? "no answer from the launcher" : "");
+        state.scanMethod = (res && res.method) || "";
+        state.apps = failed ? [] : (res.apps || []).slice(0, 24);
         applyRemembered();
         renderRows();
         if (launch) launch.disabled = false;
-        if (window.ApexDesktopNote) window.ApexDesktopNote(t("focus.apps") + ": " + state.apps.length);
-      }).catch(function () {
-        close();
-        playNow();
+        // the screen never pretends: an empty or unreadable list says which it is
+        if (window.ApexDesktopNote) {
+          window.ApexDesktopNote(failed
+            ? t("focus.emptyWhy", { why: state.scanNote })
+            : t("focus.apps") + ": " + state.apps.length);
+        }
+      }).catch(function (err) {
+        state.apps = [];
+        state.scanNote = (err && err.message) || "scan failed";
+        renderRows();
+        if (launch) launch.disabled = false;
       });
     });
     return;
@@ -377,7 +405,7 @@
       }
       var row = document.querySelector('.focus-row[data-key="' + app.key + '"]');
       if (row) row.classList.add("is-closing");
-      b.close({ pid: app.pid }).then(function (res) {
+      b.close({ pids: app.pids || [app.pid] }).then(function (res) {
         if (row) row.classList.toggle("is-closed", !!(res && res.ok));
         if (!res || !res.ok) failed.push(app.name);
         step();
@@ -462,6 +490,7 @@
     preview: function (apps) {
       state.demo = true;
       state.apps = apps || demoApps();
+    state.scanNote = "";
       var layer = $("focus-layer");
       if (layer) {
         layer.hidden = false;

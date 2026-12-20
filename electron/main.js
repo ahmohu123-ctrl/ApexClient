@@ -324,17 +324,33 @@ app.whenReady().then(async () => {
   // process table on this machine, and closing is the same as clicking the X.
   handle('focus:scan', async () => {
     const out = await focus.scan();
-    logLine('FOCUS', out.ok
-      ? 'scan: ' + out.apps.length + ' window apps, ' + Math.round((out.totalMb || 0) / 1024 * 10) / 10 + ' GB in use'
-      : 'scan unavailable: ' + (out.reason || 'unknown'));
+    if (!out.ok) {
+      logLine('FOCUS', 'scan unavailable: ' + (out.reason || out.note || 'unknown'));
+      return out;
+    }
+    // Every scan leaves a line that names what it read and, when the list comes
+    // back empty, why - so a screenshot of the log explains the screen.
+    logLine('FOCUS', 'scan via ' + out.method + ': ' + out.processRows + ' processes -> ' + out.apps.length +
+      ' apps, ' + Math.round((out.totalMb || 0) / 1024 * 10) / 10 + ' GB in use' +
+      (out.apps.length ? '' : ' | ' + (out.reason || 'empty')));
+    if (out.note) logLine('FOCUS', 'scan notes: ' + out.note);
     return out;
   });
   handle('focus:close', async (_e, opts) => {
-    const pid = Number(opts && opts.pid) || 0;
-    if (!pid) return { ok: false, error: { message: 'no pid' } };
-    const res = await focus.closePid(pid);
-    logLine('FOCUS', 'close pid ' + pid + ': ' + (res.ok ? (res.forced ? 'closed (forced)' : 'closed') : 'refused'));
-    return res;
+    // a program is usually several processes (Chrome is a dozen); the screen
+    // closes all of them and reports what refused
+    const list = Array.isArray(opts && opts.pids)
+      ? opts.pids.map(Number).filter(Boolean)
+      : [Number(opts && opts.pid) || 0].filter(Boolean);
+    if (!list.length) return { ok: false, error: { message: 'no pid' } };
+    const closed = [];
+    const failed = [];
+    for (const pid of list) {
+      const res = await focus.closePid(pid);
+      if (res.ok) closed.push(pid); else failed.push(pid);
+      logLine('FOCUS', 'close pid ' + pid + ': ' + (res.ok ? (res.forced ? 'closed (forced)' : 'closed') : 'refused'));
+    }
+    return { ok: closed.length > 0, closed, failed, pids: list.length };
   });
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {

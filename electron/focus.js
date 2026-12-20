@@ -6,6 +6,11 @@
  * player wants closed before PLAY. Everything here is measured on the machine
  * it runs on - no estimates, no made-up numbers.
  *
+ * The list is built per PROGRAM, not per window: an app that is minimised to the
+ * tray still holds its memory, and asking for a window handle is what made the
+ * first version come back empty on a real PC. Chrome with twelve processes is
+ * one row with twelve processes, not twelve rows.
+ *
  * Windows is the only target. On anything else scan() says so instead of
  * pretending, and the launcher falls back to a plain PLAY.
  */
@@ -15,131 +20,214 @@ const { execFile } = require('child_process');
 // Never offered, never closed. The shell, the security stack and this launcher
 // itself. Closing any of these breaks Windows or the launcher mid-launch.
 const NEVER_CLOSE = new Set([
-  'system', 'registry', 'memcompression', 'secure system', 'idle',
+  'system', 'registry', 'memcompression', 'secure system', 'idle', 'system idle process',
   'smss.exe', 'csrss.exe', 'wininit.exe', 'winlogon.exe', 'services.exe', 'lsass.exe',
   'svchost.exe', 'dwm.exe', 'explorer.exe', 'sihost.exe', 'taskhostw.exe', 'ctfmon.exe',
   'fontdrvhost.exe', 'spoolsv.exe', 'audiodg.exe', 'conhost.exe', 'dllhost.exe',
   'wmiprvse.exe', 'runtimebroker.exe', 'searchapp.exe', 'searchhost.exe', 'searchindexer.exe',
-  'startmenuexperiencehost.exe', 'shellexperiencehost.exe', 'textinputhost.exe',
+  'searchui.exe', 'startmenuexperiencehost.exe', 'shellexperiencehost.exe', 'textinputhost.exe',
   'applicationframehost.exe', 'lockapp.exe', 'useroobebroker.exe', 'securityhealthservice.exe',
   'securityhealthsystray.exe', 'msmpeng.exe', 'nissrv.exe', 'mpdefendercoreservice.exe',
   'widgets.exe', 'widgetservice.exe', 'phoneexperiencehost.exe', 'yourphone.exe',
-  'node.exe', 'electron.exe', 'cmd.exe', 'powershell.exe', 'pwsh.exe', 'conhost.exe',
-  'tasklist.exe', 'taskkill.exe', 'wscript.exe', 'cscript.exe', 'msiexec.exe',
-  'apex client.exe', 'apexclient.exe', 'apex launcher.exe', 'java.exe', 'javaw.exe'
+  'backgroundtaskhost.exe', 'smartscreen.exe', 'taskmgr.exe', 'registry.exe',
+  'node.exe', 'electron.exe', 'cmd.exe', 'powershell.exe', 'pwsh.exe', 'wscript.exe',
+  'cscript.exe', 'msiexec.exe', 'tasklist.exe', 'taskkill.exe', 'werfault.exe',
+  'apex client.exe', 'apexclient.exe', 'apex launcher.exe', 'java.exe', 'javaw.exe',
+  'javaws.exe', 'minecraft.exe', 'minecraftlauncher.exe'
 ]);
 
 // Names worth spelling the way the player knows them.
 const FRIENDLY = {
   chrome: 'Google Chrome', msedge: 'Microsoft Edge', firefox: 'Firefox', opera: 'Opera',
   brave: 'Brave', vivaldi: 'Vivaldi', discord: 'Discord', spotify: 'Spotify', steam: 'Steam',
-  'steamwebhelper': 'Steam', code: 'Visual Studio Code', 'code - insiders': 'VS Code Insiders',
-  obs64: 'OBS Studio', obs32: 'OBS Studio', 'robloxstudiobeta': 'Roblox Studio',
+  steamwebhelper: 'Steam', code: 'Visual Studio Code', 'code - insiders': 'VS Code Insiders',
+  obs64: 'OBS Studio', obs32: 'OBS Studio', robloxstudiobeta: 'Roblox Studio',
   robloxplayerbeta: 'Roblox', whatsapp: 'WhatsApp', telegram: 'Telegram', slack: 'Slack',
   teams: 'Microsoft Teams', 'ms-teams': 'Microsoft Teams', zoom: 'Zoom', skype: 'Skype',
   epicgameslauncher: 'Epic Games Launcher', 'battle.net': 'Battle.net', riotclientservices: 'Riot Client',
   'riot client': 'Riot Client', leagueclient: 'League of Legends', valorant: 'VALORANT',
   eaapp: 'EA App', origin: 'Origin', goggalaxy: 'GOG Galaxy', minecraftlauncher: 'Minecraft Launcher',
-  tlauncher: 'TLauncher', javaw: 'Java', photoshop: 'Photoshop', illustrator: 'Illustrator',
+  tlauncher: 'TLauncher', photoshop: 'Photoshop', illustrator: 'Illustrator',
   figma: 'Figma', notion: 'Notion', word: 'Microsoft Word', excel: 'Microsoft Excel',
-  powerpnt: 'PowerPoint', outlook: 'Outlook', onenote: 'OneNote', 'acrobat': 'Acrobat',
-  thunderbird: 'Thunderbird', 'vlc': 'VLC', 'potplayermini64': 'PotPlayer', 'mpc-hc64': 'MPC-HC',
-  'audacity': 'Audacity', 'obs': 'OBS Studio', 'blender': 'Blender', 'unity': 'Unity',
-  'unrealengine': 'Unreal Engine', 'epicgameslauncherhelper': 'Epic Games',
-  'battle.net helper': 'Battle.net', 'curseforge': 'CurseForge', 'modrinth app': 'Modrinth App',
-  'prismlauncher': 'Prism Launcher', 'lunarclient': 'Lunar Client', 'badlion': 'Badlion Client',
-  'trafficmonitor': 'TrafficMonitor', 'everything': 'Everything', '7zfm': '7-Zip',
-  'winrar': 'WinRAR', 'notepad': 'Notepad', 'notepad++': 'Notepad++', 'sublime_text': 'Sublime Text',
-  'postman': 'Postman', 'docker desktop': 'Docker Desktop', 'wslservice': 'WSL'
+  powerpnt: 'PowerPoint', outlook: 'Outlook', onenote: 'OneNote', acrobat: 'Acrobat',
+  thunderbird: 'Thunderbird', vlc: 'VLC', potplayermini64: 'PotPlayer', 'mpc-hc64': 'MPC-HC',
+  audacity: 'Audacity', obs: 'OBS Studio', blender: 'Blender', unity: 'Unity',
+  unrealengine: 'Unreal Engine', epicgameslauncherhelper: 'Epic Games',
+  'battle.net helper': 'Battle.net', curseforge: 'CurseForge', 'modrinth app': 'Modrinth App',
+  prismlauncher: 'Prism Launcher', lunarclient: 'Lunar Client', badlion: 'Badlion Client',
+  trafficmonitor: 'TrafficMonitor', everything: 'Everything', '7zfm': '7-Zip',
+  winrar: 'WinRAR', notepad: 'Notepad', 'notepad++': 'Notepad++', sublime_text: 'Sublime Text',
+  postman: 'Postman', 'docker desktop': 'Docker Desktop', wslservice: 'WSL'
 };
 
-function prettyName(processName, exePath) {
+function prettyName(processName) {
   const raw = String(processName || '').trim();
+  if (!raw) return 'Unknown app';
   const key = raw.toLowerCase();
   if (FRIENDLY[key]) return FRIENDLY[key];
-  const base = String(exePath || '').split(/[\\/]/).pop().replace(/\.exe$/i, '');
-  if (base && FRIENDLY[base.toLowerCase()]) return FRIENDLY[base.toLowerCase()];
-  if (!raw) return 'Unknown app';
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-function exeName(app) {
-  const fromPath = String(app.exe || '').split(/[\\/]/).pop();
-  if (fromPath) return fromPath.toLowerCase();
-  return (String(app.name || '') + '.exe').toLowerCase();
+function exeKey(processName) {
+  const base = String(processName || '').trim().toLowerCase();
+  if (!base) return '';
+  return /\.exe$/.test(base) ? base : base + '.exe';
 }
-
-// One PowerShell pass: every process that owns a visible window, with its real
-// working set. A process without a window is a service or a helper and is not
-// something a player should be asked to close.
-const SCAN_PS = [
-  "$ProgressPreference='SilentlyContinue';",
-  "$me=$PID;$list=@();",
-  "Get-Process | Where-Object { $_.Id -ne $me -and $_.MainWindowHandle -ne 0 } | ForEach-Object {",
-  "  $p=$_; $path=''; try { $path=[string]$p.Path } catch { $path='' };",
-  "  $list += [pscustomobject]@{ pid=$p.Id; name=$p.ProcessName; exe=$path;",
-  "    title=([string]$p.MainWindowTitle); ramMb=[int][math]::Round($p.WorkingSet64/1MB) } };",
-  "ConvertTo-Json -InputObject @($list) -Compress -Depth 4"
-].join(' ');
 
 function run(file, args, timeout) {
   return new Promise((resolve) => {
-    execFile(file, args, { windowsHide: true, timeout: timeout || 20000, maxBuffer: 8 * 1024 * 1024 },
-      (err, stdout) => resolve({ err, stdout: String(stdout || '') }));
+    execFile(file, args, { windowsHide: true, timeout: timeout || 25000, maxBuffer: 16 * 1024 * 1024 },
+      (err, stdout, stderr) => resolve({
+        err,
+        code: err && typeof err.code !== 'undefined' ? err.code : 0,
+        message: err ? String(err.message || err) : '',
+        stdout: String(stdout || ''),
+        stderr: String(stderr || '')
+      }));
   });
+}
+
+// Every process, with its real working set. No window filter: an app minimised
+// to the tray still holds RAM, and that is exactly what this screen is about.
+const SCAN_PS = [
+  "$ErrorActionPreference='SilentlyContinue';",
+  "$me=$PID;",
+  "Get-Process | Where-Object { $_.Id -ne $me } | ForEach-Object {",
+  "  [pscustomobject]@{ pid=$_.Id; name=$_.ProcessName; ram=[int64]$_.WorkingSet64;",
+  "    title=[string]$_.MainWindowTitle } } |",
+  "ConvertTo-Json -Compress -Depth 3"
+].join(' ');
+
+const SCAN_CIM = [
+  "$ErrorActionPreference='SilentlyContinue';",
+  "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID } |",
+  "Select-Object ProcessId,Name,WorkingSetSize | ConvertTo-Json -Compress -Depth 3"
+].join(' ');
+
+function parsePowerShell(text) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return { rows: [], why: 'powershell printed nothing' };
+  // PowerShell can print a warning line before the JSON; take the last JSON line
+  const start = trimmed.search(/[[{]/);
+  if (start < 0) return { rows: [], why: 'powershell printed no json' };
+  try {
+    const parsed = JSON.parse(trimmed.slice(start));
+    const rows = Array.isArray(parsed) ? parsed : [parsed];
+    return { rows, why: '' };
+  } catch (e) {
+    return { rows: [], why: 'json parse failed: ' + e.message };
+  }
+}
+
+function parseTasklist(text) {
+  const rows = [];
+  String(text || '').split(/\r?\n/).forEach((line) => {
+    const cells = line.match(/"([^"]*)"/g);
+    if (!cells || cells.length < 5) return;
+    const image = cells[0].replace(/"/g, '').trim();
+    const pid = Number(cells[1].replace(/"/g, ''));
+    const kb = Number(cells[4].replace(/[^0-9]/g, ''));
+    if (!image || !pid || !kb) return;
+    rows.push({ pid, name: image.replace(/\.exe$/i, ''), ram: kb * 1024, title: '' });
+  });
+  return rows;
+}
+
+/* Turn raw process rows into the list the screen shows: one row per program,
+   memory summed across its processes, biggest first. */
+function buildApps(rows) {
+  const byProgram = new Map();
+  let counted = 0;
+  for (const item of rows) {
+    const name = String(item.name || '').trim();
+    if (!name) continue;
+    const key = exeKey(name);
+    if (!key) continue;
+    if (NEVER_CLOSE.has(key) || NEVER_CLOSE.has(name.toLowerCase())) continue;
+    const ramMb = Math.round((Number(item.ram) || 0) / (1024 * 1024));
+    if (!ramMb) continue;
+    counted += 1;
+    const prev = byProgram.get(key);
+    if (prev) {
+      prev.ramMb += ramMb;
+      prev.processes += 1;
+      if (!prev.title && item.title) prev.title = String(item.title);
+      if (item.pid) prev.pids.push(Number(item.pid));
+    } else {
+      byProgram.set(key, {
+        key,
+        name: prettyName(name),
+        exe: key,
+        ramMb,
+        processes: 1,
+        title: String(item.title || ''),
+        pids: item.pid ? [Number(item.pid)] : []
+      });
+    }
+  }
+  const apps = Array.from(byProgram.values())
+    .filter((a) => a.ramMb >= 120)   // below this it is noise, not a decision
+    .sort((a, b) => b.ramMb - a.ramMb)
+    .slice(0, 16);
+  return { apps, counted };
 }
 
 async function scan() {
   if (process.platform !== 'win32') {
     return { ok: false, unsupported: true, apps: [], totalMb: 0, reason: 'process list needs Windows' };
   }
+
+  const notes = [];
   const ps = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCAN_PS]);
-  let raw = [];
-  const text = ps.stdout.trim();
-  if (text) {
-    try {
-      const parsed = JSON.parse(text);
-      raw = Array.isArray(parsed) ? parsed : [parsed];
-    } catch (e) {
-      raw = [];
-    }
-  }
-  if (!raw.length) {
-    // PowerShell blocked or slow: tasklist is still a true reading, just with
-    // less detail (no window title, memory in KB).
-    const tl = await run('tasklist.exe', ['/fo', 'csv', '/nh']);
-    raw = tl.stdout.split(/\r?\n/).map((line) => {
-      const cells = line.match(/"([^"]*)"/g);
-      if (!cells || cells.length < 5) return null;
-      const name = cells[0].replace(/"/g, '');
-      const pid = Number(cells[1].replace(/"/g, ''));
-      const kb = Number(cells[4].replace(/[^0-9]/g, ''));
-      if (!pid || !kb) return null;
-      return { pid, name: name.replace(/\.exe$/i, ''), exe: name, title: '', ramMb: Math.round(kb / 1024) };
-    }).filter(Boolean);
+  if (ps.err) notes.push('powershell failed: ' + (ps.message || 'exit ' + ps.code));
+  if (ps.stderr.trim()) notes.push('powershell stderr: ' + ps.stderr.trim().split(/\r?\n/)[0].slice(0, 200));
+  const psParsed = parsePowerShell(ps.stdout);
+  if (psParsed.why) notes.push(psParsed.why);
+
+  let rows = psParsed.rows;
+  let method = 'powershell';
+
+  if (!rows.length) {
+    // A second way to ask the same question: some locked-down machines block
+    // Get-Process but answer CIM.
+    const cim = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCAN_CIM]);
+    if (cim.err) notes.push('cim failed: ' + (cim.message || 'exit ' + cim.code));
+    const cimParsed = parsePowerShell(cim.stdout);
+    if (cimParsed.why) notes.push('cim: ' + cimParsed.why);
+    rows = cimParsed.rows.map((r) => ({
+      pid: r.ProcessId, name: r.Name, ram: r.WorkingSetSize, title: ''
+    }));
+    if (rows.length) method = 'cim';
   }
 
-  const selfNames = new Set(['apex client.exe', 'apexclient.exe', 'electron.exe']);
-  const apps = [];
-  for (const item of raw) {
-    const name = String(item.name || '').trim();
-    if (!name) continue;
-    const exe = exeName(item);
-    if (NEVER_CLOSE.has(exe) || NEVER_CLOSE.has(name.toLowerCase()) || selfNames.has(exe)) continue;
-    const ramMb = Math.max(0, Number(item.ramMb) || 0);
-    if (ramMb < 24) continue; // a window that holds 12 MB is not worth a decision
-    apps.push({
-      pid: Number(item.pid) || 0,
-      key: exe,
-      name: prettyName(name, item.exe),
-      exe,
-      title: String(item.title || ''),
-      ramMb
-    });
+  if (!rows.length) {
+    // PowerShell blocked, slow or unusable: tasklist is still a true reading,
+    // just without window titles.
+    const tl = await run('tasklist.exe', ['/fo', 'csv', '/nh']);
+    if (tl.err) notes.push('tasklist failed: ' + (tl.message || 'exit ' + tl.code));
+    rows = parseTasklist(tl.stdout);
+    method = 'tasklist';
+    if (!rows.length) notes.push('tasklist returned no parsable rows (' + tl.stdout.trim().split(/\r?\n/).length + ' lines)');
   }
-  apps.sort((a, b) => b.ramMb - a.ramMb);
+
+  const { apps, counted } = buildApps(rows);
   const totalMb = apps.reduce((sum, a) => sum + a.ramMb, 0);
-  return { ok: true, apps, totalMb, platform: process.platform, scannedAt: Date.now() };
+  const result = {
+    ok: true,
+    apps,
+    totalMb,
+    method,
+    processRows: rows.length,
+    countedProcesses: counted,
+    scannedAt: Date.now(),
+    note: notes.join(' | ')
+  };
+  if (!apps.length) {
+    result.reason = rows.length
+      ? 'read ' + rows.length + ' processes, none of them a program worth closing'
+      : 'could not read the process list';
+  }
+  return result;
 }
 
 async function closePid(pid) {
@@ -155,4 +243,4 @@ async function closePid(pid) {
   return { pid, ok: !forced.err, forced: true };
 }
 
-module.exports = { scan, closePid, NEVER_CLOSE, prettyName };
+module.exports = { scan, closePid, buildApps, parseTasklist, parsePowerShell, NEVER_CLOSE, prettyName };

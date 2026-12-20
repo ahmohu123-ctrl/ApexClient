@@ -1703,7 +1703,13 @@ html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
   color: #f2fff3; box-shadow: 0 0 14px rgba(70, 200, 90, .3);
 }
 .focus-switch-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
-.focus-empty { margin: 10px 4px; font: 500 12px/1.5 var(--ui-font); color: #8b8b97; }
+.focus-list-wrap.is-empty .focus-list { display: none; }
+.focus-list-wrap.is-empty::after { display: none; }
+.focus-empty {
+  margin: 8px 4px; padding: 14px 16px; border-radius: 10px;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08);
+  font: 500 12.5px/1.6 var(--ui-font); color: #b6b6c0;
+}
 .focus-scanning { list-style: none; padding: 14px 6px; color: #8b8b97; font: 500 12px/1 var(--ui-font); }
 
 .focus-foot {

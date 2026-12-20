@@ -35,11 +35,15 @@ before and after (`4.0 GB -> 9.4 GB`). The choice for each executable is saved i
 `prefs.json` (`focusChoices`), so the next PLAY is one click; "remember my choice"
 turns that off. EN and AR, following the launcher's language toggle.
 
-- `electron/focus.js` (main process) reads the live process table with PowerShell
-  (`Get-Process`, visible windows only, real working set), falls back to `tasklist`,
-  and closes an app the way its X button would (`taskkill`, then `/F` only if it
-  refuses). The Windows shell, security processes and the launcher itself are never
-  listed and never closed.
+- `electron/focus.js` (main process) reads the live process table and sums it per
+  program: Chrome with twelve processes is one row of 1.8 GB, not twelve rows. It
+  asks three ways before giving up - `Get-Process`, `Get-CimInstance Win32_Process`,
+  then `tasklist` - so a blocked or slow PowerShell still yields a real list, and
+  closing is what the X button does (`taskkill`, then `/F` only if it refuses). The
+  Windows shell, security processes, Java/Minecraft and the launcher itself are never
+  listed and never closed. A scan that cannot read anything says why: the screen shows
+  the reason instead of an empty list, and the launcher log gets a `FOCUS` line with
+  the method, the process count and the note.
 - `focus-ui.js` is the screen. It is the only file that talks to the bridge.
 - `?focus=demo` opens the screen in a plain browser with sample data, which is how
   its screenshots are taken. The real list only exists inside the desktop app.
