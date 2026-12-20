@@ -329,8 +329,8 @@
               <div class="setting" data-group="general">
                 <div class="setting-copy"><h3 data-i18n="k.java_path">Java path</h3><p id="java-note" data-i18n="k.checking_pc">Checking what is on this PC...</p></div>
                 <span class="setting-actions">
-                  <button class="btn btn-quiet" type="button" id="java-browse" data-i18n="k.browse">Browse</button>
-                  <button class="btn btn-quiet" type="button" id="java-auto" data-i18n="k.auto_detect">Auto-detect</button>
+                  <button class="btn btn-quiet" type="button" id="java-browse" data-java-browse="1" data-i18n="k.browse">Browse</button>
+                  <button class="btn btn-quiet" type="button" id="java-auto" data-java-auto="1" data-i18n="k.auto_detect">Auto-detect</button>
                 </span>
               </div>
               <div class="setting" data-group="general">
@@ -356,7 +356,8 @@
               </div>
               <div class="setting" data-group="java">
                 <div class="setting-copy"><h3 data-i18n="v.settings.javaruntime">Java runtime</h3><p id="java-path">Auto · Java 21</p></div>
-                <button class="btn btn-quiet" type="button" data-action="pick-java" data-i18n="v.settings.browse">Browse</button>
+                <button class="btn btn-quiet" type="button" data-java-browse="1" data-action="pick-java" data-i18n="v.settings.browse">Browse</button>
+                <button class="btn btn-quiet" type="button" data-java-auto="1" data-i18n="k.auto_detect">Auto-detect</button>
               </div>
               <div class="setting" data-group="updates">
                 <div class="setting-copy"><h3 data-i18n="v.settings.updates">Check for updates</h3><p data-i18n="v.settings.updates.note">On start, and every hour.</p></div>

@@ -47,7 +47,7 @@
       "k.checking_pc": "Checking what is on this PC...",
       "k.install_new_version": "Install New Version",
 
-      "perf.label": "Performance mods", "perf.install": "Install missing", "k.pick_profile_first": "pick a profile first", "k.status_ready_mods": "Ready to play ({on} of {n} mods loaded)", "k.mods_folder_unreadable": "could not read the mods folder",
+      "perf.label": "Performance mods", "perf.install": "Install missing", "k.pick_profile_first": "pick a profile first", "k.status_ready_mods": "Ready to play ({on} of {n} mods loaded)", "k.mods_folder_unreadable": "could not read the mods folder", "k.install_failed": "The install did not finish. Try again.", "k.toggle_failed": "That mod could not be switched.", "k.java_unusable": "That file is not a usable Java.", "k.detected": "Detected", "k.java_reset": "Java detection reset.",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
       "k.versions_match": "versions match",
@@ -205,7 +205,7 @@
       "k.checking_pc": "بنتأكد إيه الموجود على الجهاز...",
       "k.install_new_version": "تثبيت إصدار جديد",
 
-      "perf.label": "مودات الأداء", "k.pick_profile_first": "اختر بروفايل أولًا", "k.status_ready_mods": "جاهز للعب ({on} من {n} مود محمّل)", "k.mods_folder_unreadable": "تعذّرت قراءة مجلد المودات", "perf.install": "تثبيت الناقص",
+      "perf.label": "مودات الأداء", "k.pick_profile_first": "اختر بروفايل أولًا", "k.status_ready_mods": "جاهز للعب ({on} من {n} مود محمّل)", "k.mods_folder_unreadable": "تعذّرت قراءة مجلد المودات", "k.install_failed": "التثبيت لم يكتمل. جرّب مرة أخرى.", "k.toggle_failed": "تعذّر تشغيل هذا المود أو إيقافه.", "k.java_unusable": "هذا الملف ليس Java صالحًا.", "k.detected": "تم الكشف", "k.java_reset": "تمت إعادة كشف Java.", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير بروفايل", "prof.import": "استيراد بروفايل",
       "k.versions_match": "إصدار مطابق",
@@ -1763,6 +1763,13 @@
             if (window.ApexEngine) window.ApexEngine.toast("Install failed: " + why);
             if (window.apexDesktop.log && window.apexDesktop.log.note) window.apexDesktop.log.note("mod install failed: " + id + " :: " + why);
           }
+        }).catch(function (err) {
+          if (pendingInstall && pendingInstall.btn === btn) pendingInstall = null;
+          btn.className = "dc-cta is-get";
+          btn.textContent = "↓ " + T("k.install", "INSTALL");
+          if (window.ApexEngine && window.ApexEngine.toast) {
+            window.ApexEngine.toast((err && err.message) ? err.message : T("k.install_failed", "The install did not finish. Try again."));
+          }
         });
       return;
     }
@@ -1777,6 +1784,13 @@
             sw.classList.toggle("is-on", res.enabled);
             card.querySelector(".mc-state").textContent = res.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED");
             card.setAttribute("data-file", res.file);
+          } else if (window.ApexEngine && window.ApexEngine.toast) {
+            window.ApexEngine.toast((res && res.error && (res.error.message || res.error)) || T("k.toggle_failed", "That mod could not be switched."));
+          }
+        }).catch(function (err) {
+          // a toggle on a stale card used to move nothing and say nothing
+          if (window.ApexEngine && window.ApexEngine.toast) {
+            window.ApexEngine.toast((err && err.message) ? err.message : T("k.toggle_failed", "That mod could not be switched."));
           }
         });
       return;
@@ -2032,8 +2046,12 @@
     desktop.java.detect().then(function (res) { paint(res); }).catch(function () {
       note.textContent = T("k.java_check_failed", "Could not check for Java.");
     });
-    var browse = document.getElementById("java-browse");
-    if (browse) browse.addEventListener("click", function () {
+    // Two places show the same Java setting. Both get the same two controls, and
+    // both are bound here: before, Settings > Java offered Browse only.
+    Array.prototype.forEach.call(document.querySelectorAll("[data-java-browse], #java-browse"), function (browse) {
+      if (browse.getAttribute("data-bound") === "1") return;
+      browse.setAttribute("data-bound", "1");
+      browse.addEventListener("click", function () {
       desktop.java.choose().then(function (res) {
         if (!res || res.canceled) return;
         if (res.ok) { paint(res, T("k.using", "Using")); if (window.ApexEngine) window.ApexEngine.toast("Java path saved."); }
@@ -2041,11 +2059,15 @@
           note.setAttribute("data-warn", "1");
           note.textContent = (res.error && (res.error.message || res.error)) || "That file is not a usable Java.";
         }
-      }).catch(function (err) { note.textContent = err && err.message ? err.message : "Could not use that file."; });
+      }).catch(function (err) { note.textContent = err && err.message ? err.message : T("k.java_unusable", "That file is not a usable Java."); });
+      });
     });
-    var auto = document.getElementById("java-auto");
-    if (auto) auto.addEventListener("click", function () {
-      desktop.java.auto().then(function (res) { paint(res, "Detected"); if (window.ApexEngine) window.ApexEngine.toast("Java detection reset."); }).catch(function () {});
+    Array.prototype.forEach.call(document.querySelectorAll("[data-java-auto], #java-auto"), function (auto) {
+      if (auto.getAttribute("data-bound") === "1") return;
+      auto.setAttribute("data-bound", "1");
+      auto.addEventListener("click", function () {
+        desktop.java.auto().then(function (res) { paint(res, T("k.detected", "Detected")); if (window.ApexEngine) window.ApexEngine.toast(T("k.java_reset", "Java detection reset.")); }).catch(function () {});
+      });
     });
   }
   refreshJavaNote();

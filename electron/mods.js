@@ -15,7 +15,7 @@ const UA = 'ApexClient/1.1.0 (github.com/ahmohu123-ctrl/ApexClient)';
 
 function getJson(url) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } }, (res) => {
+    const req = https.get(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         getJson(res.headers.location).then(resolve, reject);
@@ -26,7 +26,12 @@ function getJson(url) {
       res.setEncoding('utf8');
       res.on('data', (c) => (body += c));
       res.on('end', () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
+      // a body cut off mid-stream used to leave this promise unsettled: the card
+      // stayed on "DOWNLOADING 0%" and nothing ever said why
+      res.on('error', reject);
+      res.on('aborted', () => reject(new Error('the connection closed before the answer finished')));
     }).on('error', reject);
+    req.setTimeout(15000, () => req.destroy(new Error('Modrinth did not answer within 15 seconds')));
   });
 }
 
@@ -35,12 +40,27 @@ function download(url, dest, onBytes) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     const tmp = dest + '.part';
     const file = fs.createWriteStream(tmp);
+    let settled = false;
+    // A failed download used to leave <file>.part behind, and the next attempt
+    // APPENDED to it: a retry wrote a second copy on top of the truncated one and
+    // moved the result into mods/ as a valid-looking jar.
+    const fail = (e) => {
+      if (settled) return;
+      settled = true;
+      try { file.close(); } catch (e2) {}
+      try { fs.rmSync(tmp, { force: true }); } catch (e3) {}
+      reject(e);
+    };
+    const ok = (v) => { if (settled) return; settled = true; resolve(v); };
     const go = (target) => {
       https.get(target, { headers: { 'User-Agent': UA } }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) { res.resume(); go(res.headers.location); return; }
-        if (res.statusCode !== 200) { res.resume(); file.close(); fs.rmSync(tmp, { force: true }); reject(new Error('HTTP ' + res.statusCode)); return; }
+        if (res.statusCode !== 200) { res.resume(); fail(new Error('HTTP ' + res.statusCode)); return; }
+        res.on('error', fail);
+        res.on('aborted', () => fail(new Error('the download was cut off')));
         res.on('data', (c) => onBytes && onBytes(c.length));
         res.pipe(file);
+        file.on('error', fail);
         file.on('finish', () => file.close(() => {
           // a locked destination must fail this one file, not the app
           try {
@@ -49,13 +69,12 @@ function download(url, dest, onBytes) {
               try { fs.rmSync(dest, { force: true }); } catch (e2) {}
               fs.renameSync(tmp, dest);
             }
-            resolve(dest);
+            ok(dest);
           } catch (e) {
-            try { fs.rmSync(tmp, { force: true }); } catch (e3) {}
-            reject(new Error('Could not save ' + path.basename(dest) + ' (' + (e.code || e.message) + ')'));
+            fail(new Error('Could not save ' + path.basename(dest) + ' (' + (e.code || e.message) + ')'));
           }
         }));
-      }).on('error', (e) => { file.close(); fs.rmSync(tmp, { force: true }); reject(e); });
+      }).on('error', fail);
     };
     go(url);
   });
@@ -76,7 +95,7 @@ function readEntry(zipPath, names) {
             stream.on('data', (c) => (data += c));
             stream.on('end', () => finish({ name: entry.fileName, text: data }));
           });
-        } else if (/\.(png|jpg|class)$/i.test(entry.fileName) === false || true) {
+        } else {
           zip.readEntry();
         }
       });
@@ -354,19 +373,39 @@ class Mods {
     const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
     if (!file) throw new Error('No file in that version');
     const dir = kind === 'mod' ? this.modsDir(gameVersion, profileId) : this.contentDir(kind, gameVersion, profileId);
-    const dest = path.join(dir, file.filename);
+    // The API name is not a path: a name carrying ../ wrote outside the mods
+    // folder. Keep the name, drop anything that can leave the folder.
+    const safeName = path.basename(String(file.filename || '').replace(/[\\/]/g, '_')).replace(/[<>:"|?*]/g, '_') || (projectId + '.jar');
+    const dest = path.join(dir, safeName);
     const total = file.size || 0;
     let done = 0;
     const started = Date.now();
     const emit = () => {
       const speed = done / Math.max(1, (Date.now() - started) / 1000);
-      const payload = { phase: 'mod', label: file.filename, done, total, percent: total ? (done / total) * 100 : 0, speed };
+      const payload = { phase: 'mod', label: safeName, done, total, percent: total ? (done / total) * 100 : 0, speed };
       if (onProgress) onProgress(payload);
       this.onProgress(payload);
     };
     emit();
     await download(file.url, dest, (n) => { done += n; emit(); });
-    return { file: file.filename, path: dest, version: v.version_number, project: projectId, size: done };
+    // Modrinth hands out sha1 and sha512 with every file and nothing checked them:
+    // a truncated jar looked installed and crashed the game later.
+    const want = file.hashes && (file.hashes.sha1 || file.hashes.sha512);
+    if (want) {
+      const algo = file.hashes.sha1 ? 'sha1' : 'sha512';
+      const got = await new Promise((res2, rej2) => {
+        const h = crypto.createHash(algo);
+        const st = fs.createReadStream(dest);
+        st.on('data', (d) => h.update(d));
+        st.on('end', () => res2(h.digest('hex')));
+        st.on('error', rej2);
+      }).catch(() => null);
+      if (got && got.toLowerCase() !== String(want).toLowerCase()) {
+        try { fs.rmSync(dest, { force: true }); } catch (e) {}
+        throw new Error('The downloaded file did not match its checksum, so it was deleted. Try again.');
+      }
+    }
+    return { file: safeName, path: dest, version: v.version_number, project: projectId, size: done };
   }
 
   // Copy .jar files the user picked from their disk into the version's mods
@@ -479,12 +518,23 @@ class Mods {
         name: (meta && meta.name) || tidyName(file),
         id: (meta && meta.id) || null,
         version: (meta && meta.version) || versionFromName(file),
-        size: (fs.statSync(full).size || 0)
+        // a jar that a virus scanner is holding, or one removed between readdir
+        // and stat, used to reject the whole list: he saw an empty screen
+        size: (() => { try { return fs.statSync(full).size || 0; } catch (e) { return 0; } })()
       });
     }
-    for (const item of out) {
-      item.icon = await this.iconFor(item.id, item.name);
-    }
+    // One request per mod, one after another, meant a hundred sequential round
+    // trips before the list painted, and one hung connection froze it for good.
+    // Six at a time, each with a timeout, and a mod without an icon is a blank
+    // tile rather than a stall.
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < out.length) {
+        const item = out[cursor++];
+        try { item.icon = await this.iconFor(item.id, item.name); } catch (e) { item.icon = null; }
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
     out.sort((a, b) => a.name.localeCompare(b.name));
     return out;
   }
