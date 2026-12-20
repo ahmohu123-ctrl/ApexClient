@@ -115,6 +115,7 @@ async function runLaunch(opts) {
       profile: opts.profile || null
     });
     logLine('INFO ', 'launch finished in ' + Math.round((Date.now() - startedAt) / 1000) + 's: pid=' + res.pid + ' java=' + res.java);
+    if (launcher.lastJavaPath) rememberJava(launcher.lastJavaPath);
     sendProgress({ phase: 'launching', label: 'Minecraft ' + opts.versionId + ' is running', percent: 100 });
     return res;
   } catch (err) {
@@ -268,12 +269,28 @@ app.whenReady().then(async () => {
   // Small user preferences (saved servers, memory) live in a real file so they
   // survive a restart, a crash or a hard kill - localStorage did not.
   const prefsFile = path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient', 'prefs.json');
+
+  // The java that actually started a game is remembered, so the next PLAY uses
+  // it directly instead of walking the disk again - a search on every launch is
+  // what left a working machine on a search loop.
+  function rememberJava(exe) {
+    launcher.cachedJava = exe;
+    try {
+      const next = Object.assign(readPrefs(), { lastGoodJava: exe });
+      fs.mkdirSync(path.dirname(prefsFile), { recursive: true });
+      fs.writeFileSync(prefsFile, JSON.stringify(next, null, 2));
+      logLine('INFO ', 'java remembered for the next PLAY: ' + exe);
+    } catch (e) {
+      logLine('WARN ', 'could not store the java path: ' + e.message);
+    }
+  }
   function readPrefs() {
     try { return JSON.parse(fs.readFileSync(prefsFile, 'utf8')) || {}; } catch (e) { return {}; }
   }
   // Java: what is on this machine, and letting the user point at their own.
   handle('java:detect', async () => {
-    const found = await launcher.findJava(javaPref);
+    // a background check must not paint the PLAY button
+    const found = await launcher.findJava(javaPref, false);
     return { ok: true, java: found, path: found ? found.path : null, major: found ? found.major : null, manual: javaPref };
   });
   handle('java:choose', async () => {
@@ -296,10 +313,12 @@ app.whenReady().then(async () => {
     javaPref = null;
     const next = Object.assign(readPrefs(), { javaPath: null });
     try { fs.writeFileSync(prefsFile, JSON.stringify(next, null, 2)); } catch (e) {}
-    const found = await launcher.findJava(null);
+    const found = await launcher.findJava(null, false);
     return { ok: true, path: found ? found.path : null, major: found ? found.major : null };
   });
   javaPref = readPrefs().javaPath || null;
+  launcher.cachedJava = readPrefs().lastGoodJava || null;
+  if (launcher.cachedJava) logLine('INFO ', 'java remembered from the last launch: ' + launcher.cachedJava);
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {
     const next = Object.assign(readPrefs(), patch || {});

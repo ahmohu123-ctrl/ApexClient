@@ -557,11 +557,14 @@ class Launcher {
     return out;
   }
 
-  async findJava(manualPath) {
+  async findJava(manualPath, announce) {
     // announce it: without a step of its own the window sat on the previous
     // label ("downloading done") for minutes while this walked every JDK on the
-    // machine, each probe allowed 8s, and it looked like a frozen download
-    this.step('Looking for Java');
+    // machine, each probe allowed 8s, and it looked like a frozen download.
+    // A background detection must NOT announce: the page reads the last step as
+    // the state of the PLAY button, and a detection loop painted "Looking for
+    // Java" on a button that nothing was launching.
+    if (announce !== false) this.step('Looking for Java');
     const tried = [];
     const good = [];
     const seen = new Set();
@@ -584,7 +587,11 @@ class Launcher {
       if (fs.existsSync(exe)) await tryOne(exe, 'PATH');
     }
     for (const root of this.javaSearchRoots()) {
-      for (const exe of this.findJavaExes(root.dir, root.depth)) await tryOne(exe, root.why);
+      if (Date.now() > deadline) { this.onLog('java search: deadline reached, not looking further'); break; }
+      for (const exe of this.findJavaExes(root.dir, root.depth)) {
+        if (Date.now() > deadline) break;
+        await tryOne(exe, root.why);
+      }
       if (good.length && good.some((g) => g.major >= 21)) break;
     }
     // a JRE this launcher downloaded earlier is still a valid answer, but only
@@ -608,7 +615,7 @@ class Launcher {
 
   javaMajor(exe) {
     return new Promise((resolve) => {
-      execFile(exe, ['-version'], { timeout: 8000 }, (err, stdout, stderr) => {
+      execFile(exe, ['-version'], { timeout: 4000 }, (err, stdout, stderr) => {
         const out = String(stderr || '') + String(stdout || '');
         const m = out.match(/version "?(\d+)(?:\.(\d+))?/);
         if (!m) return resolve(null);
@@ -647,9 +654,22 @@ class Launcher {
   }
 
   async ensureJava(manualPath) {
-    const found = await this.findJava(manualPath);
+    // the path that launched this profile last time is the answer, not a hint:
+    // searching every launch is how a working machine ended up on a search loop
+    const cached = this.cachedJava || null;
+    if (cached && fs.existsSync(cached)) {
+      const major = await this.javaMajor(cached);
+      if (major && major >= (this.requiredJava || 21)) {
+        this.onLog('java: reusing ' + cached + ' from the last launch (Java ' + major + ')');
+        this.lastJavaPath = cached;
+        return { path: cached, major, ok: true, why: 'last launch' };
+      }
+      this.onLog('java: the last launch used ' + cached + ' but it is not usable now (' + (major ? 'Java ' + major : 'no version') + ') - searching');
+    }
+    const found = await this.findJava(manualPath, true);
     if (found) {
       this.onLog('java: using ' + found.path + ' (' + found.why + ')');
+      this.lastJavaPath = found.path;
       return found;
     }
     const need = this.requiredJava || 21;
