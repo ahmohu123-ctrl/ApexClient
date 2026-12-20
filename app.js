@@ -12,6 +12,8 @@
       "nav.servers": "SERVERS", "v.servers.title": "SERVER BROWSER", "nav.settings": "SETTINGS",
       "news.title": "WHAT'S NEW",
       "news.body": "Update artwork for the latest version, 1.21/1.22",
+      "news.slide2": "Mod library: search, filters and real download counts",
+      "news.slide3": "Patch notes for 1.21.4 and the fixes in this build",
       "news.third": "Patch Notes", "news.third.body": "Patch notes and known issues",
       "account.online": "Online", "versions.label": "VERSIONS", "k.version_one": "VERSION", "status.ready": "Ready to play",
       "play": "PLAY",
@@ -166,6 +168,8 @@
       "nav.servers": "السيرفرات", "v.servers.title": "متصفح السيرفرات", "nav.settings": "الإعدادات",
       "news.title": "الجديد",
       "news.body": "صور التحديث لأحدث نسخة 1.21/1.22",
+      "news.slide2": "مكتبة المودات: بحث وفلاتر وأرقام تحميل حقيقية",
+      "news.slide3": "ملاحظات إصدار 1.21.4 والإصلاحات في هذا البناء",
       "news.third": "ملاحظات الإصدار", "news.third.body": "ملاحظات ومشاكل معروفة",
       "account.online": "متصل", "versions.label": "الإصدارات", "k.version_one": "الإصدار", "status.ready": "جاهز للعب",
       "play": "العب",
@@ -316,18 +320,13 @@
 }
   };
 
-  var SLIDES = {
-    en: [
-      { body: "Update artwork for most update version 1.21/1.22" },
-      { body: "Mod library: search, filters and real download counts" },
-      { body: "Patch notes for 1.21.4 and the fixes in this build" }
-    ],
-    ar: [
-      { body: "صور التحديث لأغلب نسخة 1.21/1.22" },
-      { body: "مكتبة المودات: بحث وفلاتر وأرقام تحميل حقيقية" },
-      { body: "ملاحظات إصدار 1.21.4 والإصلاحات في هذا البناء" }
-    ]
-  };
+  // One source of copy: the card reads the same string table as everything
+  // else, so a fix in STRINGS reaches the screen.
+  var SLIDES = [
+    { key: "news.body" },
+    { key: "news.slide2" },
+    { key: "news.slide3" }
+  ];
 
   var state = { lang: "en", slide: 0, route: "mods", version: "1.21.4" };
 
@@ -397,7 +396,7 @@
   }
 
   function renderSlide(index) {
-    var list = SLIDES[state.lang];
+    var list = SLIDES.map(function (sl) { return { body: T(sl.key, "") }; });
     state.slide = (index + list.length) % list.length;
     $("news-card").setAttribute("data-slide", String(state.slide));
     $("news-text").textContent = list[state.slide].body;
@@ -1519,7 +1518,7 @@
 
   function updateCounts(list) {
     var pill = document.querySelector('#mods-filter [data-filter="on"]');
-    if (pill) pill.textContent = T("k.installed_word", "Installed") + " (" + list.length + ")";
+    if (pill) pill.textContent = T("k.installed_word", "Installed") + " (" + list.length + ")";  // the only writer
     var enabled = list.filter(function (m) { return m.enabled; }).length;
     if (document.body.getAttribute("data-route") !== "downloads") {
       var st = document.getElementById("status-text");
@@ -1878,14 +1877,9 @@
     }
   });
 
-  // ------------------------------------- installed mods: real count on the pill
-  function paintInstalledCount() {
-    var pill = document.querySelector('#mods-filter [data-filter="on"]');
-    if (!pill) return;
-    var cards = Array.prototype.slice.call(document.querySelectorAll(".mc-grid > *"));
-    var on = cards.filter(function (c) { return c.getAttribute("data-state") !== "off" && !c.querySelector(".is-disabled"); }).length;
-    pill.textContent = T("mods.enabled", "Enabled") + (on ? " (" + on + ")" : "");
-  }
+  // The Installed pill has one writer (updateCounts). This used to write the
+  // same element with a different word, so the pill depended on which ran last.
+  function paintInstalledCount() {}
   document.addEventListener("apex:mods-changed", function () { setTimeout(paintInstalledCount, 400); });
   document.addEventListener("apex:profile-changed", function () {
     setTimeout(function () {

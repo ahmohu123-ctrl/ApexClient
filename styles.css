@@ -1516,12 +1516,13 @@ html[dir="rtl"] .dc-desc { text-align: right; }
 html[dir="rtl"] .news-thumbs { right: 271px; left: auto; }
 html[dir="rtl"] .thumb { min-width: 0; }
 /* an Arabic tile heading is wider than the tile: let it take two lines */
-html[dir="rtl"] .thumb-head { font-size: 9px; line-height: 1.2; }
+html[dir="rtl"] .thumb-head { font-size: 8.8px; line-height: 1.2; }
 /* Arabic descenders sit lower than the Latin ones; give the body room so the
    bottom of the words is not cut by the tile edge. */
 /* the Arabic heading has to sit on one line: the text tile takes the width it
    needs and the two image tiles share what is left */
-html[dir="rtl"] .thumb-text { flex: 0 0 96px; width: 96px; padding: 6px 6px 9px; gap: 2px; }
+html[dir="rtl"] .news-thumbs { gap: 4px; }
+html[dir="rtl"] .thumb-text { flex: 0 0 90px; width: 90px; padding: 6px 6px 9px; gap: 2px; }
 html[dir="rtl"] .thumb-head { white-space: nowrap; }
 html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
 
