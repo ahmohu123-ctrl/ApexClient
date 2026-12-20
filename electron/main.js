@@ -346,15 +346,22 @@ app.whenReady().then(async () => {
     const list = Array.isArray(opts && opts.pids)
       ? opts.pids.map(Number).filter(Boolean)
       : [Number(opts && opts.pid) || 0].filter(Boolean);
-    if (!list.length) return { ok: false, error: { message: 'no pid' } };
+    if (!list.length) {
+      logLine('FOCUS', 'close refused: the scan gave no process id for this app');
+      return { ok: false, closed: [], failed: [], reason: 'the scan found no process id for this app' };
+    }
     const closed = [];
     const failed = [];
+    const reasons = [];
     for (const pid of list) {
       const res = await focus.closePid(pid);
-      if (res.ok) closed.push(pid); else failed.push(pid);
-      logLine('FOCUS', 'close pid ' + pid + ': ' + (res.ok ? (res.forced ? 'closed (forced)' : 'closed') : 'refused'));
+      if (res.ok) closed.push(pid);
+      else { failed.push(pid); if (res.reason) reasons.push(res.reason); }
+      logLine('FOCUS', 'close pid ' + pid + ': ' + (res.ok ? (res.forced ? 'closed (forced)' : 'closed') : 'refused - ' + (res.reason || 'no reason given')));
     }
-    return { ok: closed.length > 0, closed, failed, pids: list.length };
+    // ok only when every process of that program is gone; a partial close leaves
+    // the app running and must not look like success
+    return { ok: failed.length === 0 && closed.length > 0, closed, failed, pids: list.length, reason: reasons.join('; ') };
   });
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {

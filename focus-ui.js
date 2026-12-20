@@ -35,6 +35,8 @@
     "focus.scanning": "Reading what is running…",
     "focus.closing": "Closing {n}…",
     "focus.failed": "could not be closed",
+    "focus.closing": "CLOSING",
+    "focus.closed": "CLOSED",
     "focus.onlyUs": "Only Apex Client does this before PLAY.",
     "focus.legendGame": "Game now",
     "focus.legendFree": "Freed for it",
@@ -397,7 +399,7 @@
       var app = queue.shift();
       if (!app) {
         if (failed.length && window.ApexEngine) {
-          window.ApexEngine.toast(failed.join(", ") + " " + t("focus.failed"));
+          window.ApexEngine.toast(failed.join(", ") + " " + t("focus.failed") + " - the game still starts");
         }
         close();
         playNow();
@@ -407,10 +409,24 @@
       if (row) row.classList.add("is-closing");
       b.close({ pids: app.pids || [app.pid] }).then(function (res) {
         if (row) row.classList.toggle("is-closed", !!(res && res.ok));
-        if (!res || !res.ok) failed.push(app.name);
+        if (!res || !res.ok) {
+          failed.push(app.name);
+          // a refusal has to say why on the row itself: a button that appears to
+          // do nothing is the thing he reported, and silence is the worst answer
+          if (row) {
+            row.classList.add("is-failed");
+            var sub = row.querySelector(".focus-sub");
+            if (sub) sub.textContent = (res && res.reason) ? res.reason : t("focus.failed");
+          }
+        }
         step();
-      }).catch(function () {
+      }).catch(function (e) {
         failed.push(app.name);
+        if (row) {
+          row.classList.add("is-failed");
+          var sub2 = row.querySelector(".focus-sub");
+          if (sub2) sub2.textContent = (e && e.message) ? e.message : t("focus.failed");
+        }
         step();
       });
     }
@@ -450,6 +466,45 @@
       var label = toggle.querySelector(".focus-switch-label");
       if (label) label.textContent = state.pick[key] ? t("focus.close") : t("focus.keep");
       paintGain();
+      // Pressing CLOSE closes that app now, not only at launch: that is what the
+      // word means, and a switch that only remembered a choice looked like a
+      // button that did nothing. The choice stays for the launch path too.
+      var rowEl = toggle.closest(".focus-row");
+      var app = null;
+      for (var ai = 0; ai < state.apps.length; ai++) { if (state.apps[ai].key === key) { app = state.apps[ai]; break; } }
+      if (state.pick[key] && app && !state.demo && bridge()) {
+        if (rowEl) rowEl.classList.add("is-closing");
+        if (label) label.textContent = t("focus.closing");
+        bridge().close({ pids: app.pids || [app.pid] }).then(function (res) {
+          if (rowEl) rowEl.classList.remove("is-closing");
+          if (res && res.ok) {
+            if (rowEl) rowEl.classList.add("is-closed");
+            if (label) label.textContent = t("focus.closed");
+            if (state.remember) {
+              var keep = Object.assign(readPrefs().choices || {}, {});
+              keep[app.key] = "close";
+              writePrefs({ choices: keep, remember: true });
+            }
+            paintGain();
+          } else {
+            if (rowEl) rowEl.classList.add("is-failed");
+            var sub = rowEl ? rowEl.querySelector(".focus-sub") : null;
+            if (sub) sub.textContent = (res && res.reason) ? res.reason : t("focus.failed");
+            if (label) label.textContent = t("focus.keep");
+            state.pick[key] = false;
+            toggle.classList.remove("is-close");
+            toggle.setAttribute("aria-pressed", "false");
+            paintGain();
+          }
+        }).catch(function (e) {
+          if (rowEl) { rowEl.classList.remove("is-closing"); rowEl.classList.add("is-failed"); }
+          var sub2 = rowEl ? rowEl.querySelector(".focus-sub") : null;
+          if (sub2) sub2.textContent = (e && e.message) ? e.message : t("focus.failed");
+          if (label) label.textContent = t("focus.keep");
+          state.pick[key] = false;
+          paintGain();
+        });
+      }
       return;
     }
     var action = event.target.closest("[data-focus-action]");

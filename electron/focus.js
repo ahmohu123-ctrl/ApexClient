@@ -231,16 +231,29 @@ async function scan() {
 }
 
 async function closePid(pid) {
-  if (process.platform !== 'win32' || !pid) return { pid, ok: false, reason: 'not windows' };
+  if (process.platform !== 'win32') return { pid, ok: false, reason: 'closing apps needs Windows' };
+  if (!pid) return { pid, ok: false, reason: 'this app has no process id from the scan' };
   // Ask the app to close first, the way clicking its X would: it saves its
   // state and exits on its own terms. Force only what refuses.
-  await run('taskkill.exe', ['/PID', String(pid)], 8000);
+  const ask = await run('taskkill.exe', ['/PID', String(pid)], 8000);
   await new Promise((r) => setTimeout(r, 1200));
   const alive = await run('tasklist.exe', ['/FI', 'PID eq ' + pid, '/NH'], 8000);
   const stillThere = /\d/.test(alive.stdout) && !/no tasks/i.test(alive.stdout);
   if (!stillThere) return { pid, ok: true, forced: false };
+  // It refused to close on its own terms. Force it, and keep what Windows said
+  // so the screen can print a reason instead of a button that does nothing.
   const forced = await run('taskkill.exe', ['/PID', String(pid), '/F'], 8000);
-  return { pid, ok: !forced.err, forced: true };
+  if (!forced.err) return { pid, ok: true, forced: true };
+  const said = String((forced.stderr || '') + ' ' + (forced.stdout || '')).trim();
+  const denied = /access is denied|access denied|5\b/i.test(said);
+  return {
+    pid,
+    ok: false,
+    forced: true,
+    reason: denied
+      ? 'Windows refused: this app belongs to another user or needs administrator rights'
+      : (said.split(/\r?\n/).filter(Boolean).pop() || 'Windows refused to close it').slice(0, 160)
+  };
 }
 
 module.exports = { scan, closePid, buildApps, parseTasklist, parsePowerShell, NEVER_CLOSE, prettyName };

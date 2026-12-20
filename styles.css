@@ -1767,3 +1767,6 @@ html[dir="rtl"] .focus-ram { text-align: left; }
   width: auto; max-width: 620px; height: 30px; padding: 0 14px; z-index: 40;
 }
 .bottombar .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 590px; }
+/* a close that Windows refused says so on the row, in the danger colour */
+.focus-row.is-failed .focus-sub { color: #ff7b72; }
+.focus-row.is-failed { border-color: rgba(196, 60, 54, .55); }
