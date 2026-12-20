@@ -1496,3 +1496,5 @@ html[dir="rtl"] .panel-note {
 /* the version chip never pushes the author line past the card edge */
 .dc-line1 { min-width: 0; }
 .dc-ver { max-width: 92px; }
+
+.grid-empty { grid-column: 1/-1; color: #9a9aa5; font: 400 13px/1.4 var(--ui-font); padding: 18px 4px; }
