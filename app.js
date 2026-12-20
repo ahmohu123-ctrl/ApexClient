@@ -20,6 +20,13 @@
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.ms_read_failed": "Could not read the sign-in configuration. Offline play works.",
+      "k.ms_howto": "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.",
+      "k.ms_configured_tail": ". Sign in from the account panel.",
+      "k.ms_configured": "Configured - Azure client id ",
+      "k.java_word": "Java",
+      "k.using": "Using",
+      "k.java_needs_desktop": "Java detection needs the desktop app.",
       "k.search_versions": "Search versions",
       "k.end_of_results": "End of results",
       "k.loading_more": "Loading more…",
@@ -133,6 +140,13 @@
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.ms_read_failed": "مش قادر أقرأ إعدادات الدخول. اللعب بالحساب المحلي شغال.",
+      "k.ms_howto": "الدخول بمايكروسوفت محتاج معرّف تطبيق بتاعك: اضغط تعيين معرّف التطبيق والصق Application (client) id لتطبيق أزور تملكه (portal.azure.com ثم App registrations ثم تطبيقك)، وفعّل public client flows، وبعدها سجّل الدخول من لوحة الحساب. اللعب بالحساب المحلي شغال.",
+      "k.ms_configured_tail": ". سجّل الدخول من لوحة الحساب.",
+      "k.ms_configured": "متظبط — معرّف تطبيق أزور ",
+      "k.java_word": "جافا",
+      "k.using": "بيستخدم",
+      "k.java_needs_desktop": "كشف جافا محتاج تطبيق سطح المكتب.",
       "k.search_versions": "ابحث في الإصدارات",
       "k.end_of_results": "خلصت النتائج",
       "k.loading_more": "بنجيب المزيد…",
@@ -1747,12 +1761,12 @@
     var note = document.getElementById("java-note");
     if (!note) return;
     var desktop = window.apexDesktop;
-    if (!desktop || !desktop.java) { note.textContent = "Java detection needs the desktop app."; return; }
+    if (!desktop || !desktop.java) { note.textContent = T("k.java_needs_desktop", "Java detection needs the desktop app."); return; }
     function paint(res, prefix) {
       if (res && res.path) {
         var short = String(res.path).replace(/^.*[\\\/]([^\\\/]+[\\\/][^\\\/]+)$/, "...$1");
         note.removeAttribute("data-warn");
-        note.textContent = (prefix || "Using") + " Java " + (res.major || "?") + " - " + short;
+        note.textContent = (prefix || T("k.using", "Using")) + " " + T("k.java_word", "Java") + " " + (res.major || "?") + " - " + short;
       } else {
         note.setAttribute("data-warn", "1");
         note.textContent = T("k.no_java_note", "No Java found on this PC. PLAY will download Java 21 (about 45 MB) the first time.");
@@ -1765,7 +1779,7 @@
     if (browse) browse.addEventListener("click", function () {
       desktop.java.choose().then(function (res) {
         if (!res || res.canceled) return;
-        if (res.ok) { paint(res, "Using"); if (window.ApexEngine) window.ApexEngine.toast("Java path saved."); }
+        if (res.ok) { paint(res, T("k.using", "Using")); if (window.ApexEngine) window.ApexEngine.toast("Java path saved."); }
         else {
           note.setAttribute("data-warn", "1");
           note.textContent = (res.error && (res.error.message || res.error)) || "That file is not a usable Java.";
@@ -1818,13 +1832,13 @@
       var cfg = (res && res.config) || {};
       if (cfg.configured) {
         var id = String(cfg.microsoftClientId || "");
-        note.textContent = "Configured - Azure client id " + id.slice(0, 4) + "..." + id.slice(-4) + ". Sign in from the account panel.";
+        note.textContent = T("k.ms_configured", "Configured - Azure client id ") + id.slice(0, 4) + "..." + id.slice(-4) + T("k.ms_configured_tail", ". Sign in from the account panel.");
       } else {
-        note.textContent = "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.";
+        note.textContent = T("k.ms_howto", "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.");
         note.setAttribute("data-warn", "1");
       }
     }).catch(function () {
-      note.textContent = "Could not read the sign-in configuration. Offline play works.";
+      note.textContent = T("k.ms_read_failed", "Could not read the sign-in configuration. Offline play works.");
     });
   })();
 
