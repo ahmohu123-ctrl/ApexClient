@@ -57,6 +57,7 @@
       "k.ms_howto": "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.",
       "k.ms_configured_tail": ". Sign in from the account panel.",
       "k.ms_configured": "Configured - Azure client id ",
+      "k.ms_configured_full": "Configured - Azure client id {id}. Sign in from the account panel.",
       "k.java_word": "Java",
       "k.using": "Using",
       "k.java_needs_desktop": "Java detection needs the desktop app.",
@@ -210,6 +211,7 @@
       "k.ms_howto": "الدخول بمايكروسوفت محتاج معرّف تطبيق بتاعك: اضغط تعيين معرّف التطبيق والصق Application (client) id لتطبيق أزور تملكه (portal.azure.com ثم App registrations ثم تطبيقك)، وفعّل public client flows، وبعدها سجّل الدخول من لوحة الحساب. اللعب بالحساب المحلي شغال.",
       "k.ms_configured_tail": ". سجّل الدخول من لوحة الحساب.",
       "k.ms_configured": "متظبط — معرّف تطبيق أزور ",
+      "k.ms_configured_full": "متظبط — معرّف تطبيق أزور {id}. سجّل الدخول من لوحة الحساب.",
       "k.java_word": "جافا",
       "k.using": "بيستخدم",
       "k.java_needs_desktop": "معرفة جافا محتاجة تطبيق الديسكتوب.",
@@ -1978,7 +1980,7 @@
       var cfg = (res && res.config) || {};
       if (cfg.configured) {
         var id = String(cfg.microsoftClientId || "");
-        note.textContent = T("k.ms_configured", "Configured - Azure client id ") + id.slice(0, 4) + "..." + id.slice(-4) + T("k.ms_configured_tail", ". Sign in from the account panel.");
+        note.textContent = T("k.ms_configured_full", "Configured - Azure client id {id}. Sign in from the account panel.").replace("{id}", id.slice(0, 4) + "..." + id.slice(-4));
       } else {
         note.textContent = T("k.ms_howto", "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.");
         note.setAttribute("data-warn", "1");

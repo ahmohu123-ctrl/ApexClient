@@ -1524,3 +1524,7 @@ html[dir="rtl"] .thumb-head { font-size: 9px; line-height: 1.2; }
 html[dir="rtl"] .thumb-text { flex: 0 0 96px; width: 96px; padding: 6px 6px 9px; gap: 2px; }
 html[dir="rtl"] .thumb-head { white-space: nowrap; }
 html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
+
+/* thumb2.jpg carries a bright strip of the neighbouring card baked into its
+   left edge; anchoring that tile's crop to the right drops it. */
+.thumb[data-slide="1"] img { object-position: 100% 50%; }
