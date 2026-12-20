@@ -322,6 +322,16 @@ class Launcher {
             }
             await download(job.url, job.dest, (n) => { done += n; emit(job.label); });
             if (!job.size) done += 1;
+            // Every file in the version JSON carries a sha1 and nothing compared
+            // them: a truncated jar or a page of HTML saved as a library was
+            // "downloaded" and the game died later inside Java.
+            if (job.sha1) {
+              const got = await hashFile(job.dest);
+              if (String(got).toLowerCase() !== String(job.sha1).toLowerCase()) {
+                try { fs.rmSync(job.dest, { force: true }); } catch (e2) {}
+                throw new Error('checksum mismatch (' + String(got).slice(0, 8) + ' != ' + String(job.sha1).slice(0, 8) + ')');
+              }
+            }
             lastErr = null;
           } catch (e) {
             lastErr = e;
@@ -864,6 +874,12 @@ class Launcher {
       }
       this.onLog('CLASSPATH fabric entries present=' + fabric.libraries.every((j) => prep.classpath.split(cpSep).indexOf(j) !== -1) +
         ' separator="' + cpSep + '" total=' + prep.classpath.split(cpSep).length);
+    } else if (profile && profile.loader && profile.loader !== 'vanilla') {
+      // Starting vanilla and saying nothing is how a Forge profile "worked" while
+      // loading no mods. Only Fabric is wired up in this build.
+      throw new Error(profile.loader.charAt(0).toUpperCase() + profile.loader.slice(1) +
+        ' is not set up in this build yet, so the game would start without it and none of your mods would load. ' +
+        'Pick Fabric or Vanilla for this profile.');
     } else {
       this.onLog('LOADER=vanilla (no mods are loaded)');
     }
@@ -1099,7 +1115,10 @@ class Launcher {
       this.child = null;
       logStream.end();
       const lived = Date.now() - startedAt;
-      if (code !== 0 && lived < 30000) {
+      // A process that exits in seconds did not play the game, whatever its exit
+      // code says. This used to ask only when the code was non-zero, so a game
+      // that died in two seconds with code 0 fell through to "Ready to play".
+      if (lived < 30000) {
         // the process is gone, but the game may have been handed off
         windowExists((found) => {
           if (found) { announceRunning('window is open although the started process exited'); return; }
