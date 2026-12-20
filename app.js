@@ -248,13 +248,15 @@
   var state = { lang: "en", slide: 0, route: "mods", version: "1.21.4" };
 
   /* every dynamic string goes through the same table as the markup */
-  function T(key, fallback) {
-    // read the language off the document, which is what the screen is actually
-    // showing, so a runtime string can never disagree with the markup around it
+  // one translator for the whole app: it reads the language off the document,
+  // which is what the screen is actually showing, and it is on window so every
+  // scope (the mods screen included) uses the same table
+  window.STRINGS = STRINGS;
+  window.T = function (key, fallback) {
     var lang = document.documentElement.lang === "ar" ? "ar" : "en";
-    var table = STRINGS[lang] || STRINGS.en;
+    var table = (window.STRINGS && (window.STRINGS[lang] || window.STRINGS.en)) || {};
     return table[key] || fallback || key;
-  }
+  };
 
 
   /* One version number for the whole app: whatever the installed build is. */
@@ -350,24 +352,10 @@
     $("status-pill").setAttribute("data-state", state_ || "ready");
   }
 
-  // ------------------------------------------------------------------- HUD
-  function hudOn() { return localStorage.getItem("apex.hud") === "1"; }
-  function applyHud() {
-    var layer = document.getElementById("hud-layer");
-    var btn = document.getElementById("hud-toggle");
-    if (layer) layer.classList.toggle("is-on", hudOn());
-    if (btn) btn.setAttribute("aria-pressed", hudOn() ? "true" : "false");
-  }
-  document.addEventListener("DOMContentLoaded", applyHud);
-  if (document.readyState !== "loading") applyHud();
+  // The HUD belongs to the in-game client, which has its own HUD OVERLAYS tab.
+  // The launcher no longer carries a switch for it, so there is nothing here.
 
   document.addEventListener("click", function (event) {
-    var hudBtn = event.target.closest('[data-action="toggle-hud"]');
-    if (hudBtn) {
-      localStorage.setItem("apex.hud", hudOn() ? "0" : "1");
-      applyHud();
-      return;
-    }
 
     // only the sidebar navigates: body carries data-route too, and matching it
     // here swallowed every other click (tabs, filters, thumbnails)
@@ -713,10 +701,8 @@
       active.blur();
       return;
     }
-    // the in-game preview screens step back; a launcher screen does nothing at all
-    var r = document.body.getAttribute("data-route");
-    if (r === "pause") { setRoute("hud"); }
-    else if (r === "apex-settings") { setRoute("pause"); }
+    // nothing else: the in-game screens live in the mod, inside the game, and the
+    // launcher has no preview of them any more
   });
 
   document.addEventListener("click", function (e) {
@@ -736,9 +722,6 @@
     var act = e.target.closest("[data-action]");
     if (!act) return;
     switch (act.getAttribute("data-action")) {
-      case "resume": setRoute("hud"); break;
-      case "open-apex-settings": setRoute("apex-settings"); setAxTab("hud"); break;
-      case "back-to-menu": setRoute("pause"); break;
       case "hud-save": saveHudCfg(); break;
       case "hud-reset":
         hudCfg = JSON.parse(JSON.stringify(HUD_DEFAULTS));
@@ -755,8 +738,6 @@
 
   document.addEventListener("apex:route", function (ev) {
     var r = ev.detail.route;
-    if (r === "apex-settings") { renderApexMods(); renderHudRows(); }
-    if (r === "pause" || r === "apex-settings" || r === "hud") { applyHudCfg(); }
   });
 
   function bootGameScreens() {

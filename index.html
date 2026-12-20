@@ -234,11 +234,11 @@
             </div>
             <button class="v3-btn v3-btn-create" type="button" id="create-mod">
               <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
-              Create
+              <span data-i18n="k.create">Create</span>
             </button>
             <button class="v3-btn" type="button" data-action="import-mod">
               <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
-              Import Mod File (.jar)
+              <span data-i18n="k.import_jar">Import Mod File (.jar)</span>
             </button>
           </header>
           <div class="v3-body">
@@ -510,10 +510,6 @@
                   <option>2 GB</option><option selected>4 GB</option><option>6 GB</option><option>8 GB</option>
                 </select>
               </div>
-              <div class="setting" data-group="general">
-                <div class="setting-copy"><h3 data-i18n="k.hud_overlay">HUD overlay</h3><p data-i18n="k.fps_counter_keystrokes_and_minimap_over_the_l">FPS counter, keystrokes and minimap over the launcher.</p></div>
-                <button class="toggle" type="button" data-action="toggle-hud" id="hud-toggle" aria-pressed="true"><span></span></button>
-              </div>
               <div class="setting" data-group="appearance">
                 <div class="setting-copy"><h3 data-i18n="k.home_background">Home background</h3><p data-i18n="k.the_picture_behind_the_home_screen">The picture behind the home screen.</p></div>
                 <div class="btn-row">
@@ -664,15 +660,6 @@
 
   <!-- ================================================================ HUD overlay -->
   <div class="hud-standalone" id="hud-standalone" aria-hidden="true"></div>
-  <div class="hud-layer" id="hud-layer" aria-hidden="true">
-    <div class="hud-fps">FPS: 133</div>
-    <img class="hud-minimap" src="assets/minimap.png" alt="">
-    <div class="hud-keys">
-      <div class="hud-row"><span class="hud-key">W</span></div>
-      <div class="hud-row"><span class="hud-key">A</span><span class="hud-key">S</span><span class="hud-key">D</span></div>
-      <div class="hud-row"><span class="hud-mouse is-lmb">LMB</span><span class="hud-mouse">RMB</span></div>
-      <div class="hud-row"><span class="hud-space"></span></div>
-    </div>
   </div>
 
   <!-- ============================================================ game screens -->
