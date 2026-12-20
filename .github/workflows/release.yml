@@ -91,6 +91,10 @@ jobs:
             dist/latest.yml
           fail_on_unmatched_files: false
           generate_release_notes: true
+          # a tag must never become the answer to releases/latest on its own:
+          # every build is a prerelease until someone deliberately publishes it,
+          # so an update bar can never pull a build nobody has tested
+          prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
