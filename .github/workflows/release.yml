@@ -197,9 +197,10 @@ jobs:
           if (-not $state.available) { throw "the installed 1.5.4 did not see the published release" }
           if (-not $state.downloaded) { throw "the setup did not download" }
           Start-Process -FilePath $state.path -ArgumentList '/S' -Wait
-          $pkg = Join-Path $env:LOCALAPPDATA 'Programs\Apex Client\resources\app\package.json'
-          if (-not (Test-Path $pkg)) { throw "installed app package.json not found" }
-          $version = (Get-Content $pkg -Raw | ConvertFrom-Json).version
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Apex Client\Apex Client.exe'
+          if (-not (Test-Path $exe)) { throw "installed exe not found after the update" }
+          # the app is packaged in an asar, so the version comes from the exe itself
+          $version = (Get-Item $exe).VersionInfo.ProductVersion
           Write-Host "installed version after update: $version (expected $($state.available))"
           if ($version -ne $state.available) { throw "after the update the install is $version, expected $($state.available)" }
       - uses: actions/upload-artifact@v4
