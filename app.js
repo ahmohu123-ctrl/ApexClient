@@ -332,7 +332,7 @@
     { key: "news.slide3" }
   ];
 
-  var state = { lang: "en", slide: 0, route: "mods", version: "1.21.4" };
+  var state = { lang: "en", slide: 0, route: "mods", version: "" };
 
   /* every dynamic string goes through the same table as the markup */
   // one translator for the whole app: it reads the language off the document,
@@ -439,9 +439,14 @@
     document.dispatchEvent(new CustomEvent("apex:route", { detail: { route: route } }));
   }
 
+  // One writer for the status line. #status-pill no longer exists, so this must
+  // not assume it does; the launch path uses its own writer further down, and
+  // both write the same element.
   function setStatus(text, state_) {
-    $("status-text").textContent = text;
-    $("status-pill").setAttribute("data-state", state_ || "ready");
+    var el = document.getElementById("status-text");
+    if (el) el.textContent = text;
+    var pill = document.getElementById("status-pill");
+    if (pill) pill.setAttribute("data-state", state_ || "ready");
   }
 
   // The HUD belongs to the in-game client, which has its own HUD OVERLAYS tab.
@@ -1237,6 +1242,9 @@
   window.apexDesktop.versionsList().then(function (data) {
     if (!versionSelect || !data || !data.versions) return;
     barVersions = data.versions;
+    // the newest release, from the API, is the only honest fallback: a typed
+    // "1.21.4" can name a version that is not installed or does not exist
+    if (data.latest && data.latest.release) window.__apexLatest = data.latest.release;
     var releases = data.versions.filter(function (v) { return v.type === "release"; }).slice(0, 25);
     versionSelect.innerHTML = releases.map(function (v) {
       return '<option value="' + v.id + '"' + (v.id === data.latest.release ? " selected" : "") + ">" + T("k.release", "Release") + " " + v.id + "</option>";
@@ -1285,7 +1293,7 @@
       window.ApexJoinServer = null;
       var prof = window.ApexProfile && window.ApexProfile.active();
       window.apexDesktop.launch({
-        versionId: prof ? prof.version : (versionSelect ? versionSelect.value : "1.21.4"),
+        versionId: prof ? prof.version : (versionSelect ? versionSelect.value : (window.__apexLatest || "")),
         username: name, memoryMb: memMb, server: joinTo, fullscreen: fullscreenPref,
         profile: prof ? { id: prof.id, name: prof.name, version: prof.version, loader: prof.loader } : null
       })
@@ -1352,7 +1360,7 @@
   function currentVersion() {
     var p = window.ApexProfile && window.ApexProfile.active();
     if (p) return p.version;
-    return resolveVersionValue(state.gameVersion) || resolveVersionValue(versionSelect ? versionSelect.value : "") || "1.21.4";
+    return resolveVersionValue(state.gameVersion) || resolveVersionValue(versionSelect ? versionSelect.value : "") || window.__apexLatest || "";
   }
   function currentLoader() {
     var p = window.ApexProfile && window.ApexProfile.active();
@@ -1663,7 +1671,7 @@
         installedGrid.insertAdjacentHTML("afterbegin", projects.map(function (p) {
           return '<article class="mc is-project">' +
             '<span class="mc-thumb mc-thumb-empty" aria-hidden="true">+</span>' +
-            '<h3 class="mc-title">' + p.name + '</h3>' +
+            '<h3 class="mc-title">' + esc(p.name) + '</h3>' +
             '<p class="mc-meta">' + (p.gameVersion || "") + '</p>' +
             '<p class="mc-author">' + p.loader + '</p>' +
             '<p class="mc-desc">project · ' + p.id + '</p>' +
@@ -1679,7 +1687,7 @@
           installedGrid.innerHTML = "";
           installedGrid.insertAdjacentHTML("afterbegin", projects.map(function (p) {
             return '<article class="mc is-project"><span class="mc-thumb mc-thumb-empty" aria-hidden="true">+</span>' +
-              '<h3 class="mc-title">' + p.name + '</h3><p class="mc-meta">' + (p.gameVersion || "") + '</p>' +
+              '<h3 class="mc-title">' + esc(p.name) + '</h3><p class="mc-meta">' + esc(p.gameVersion || "") + '</p>' +
               '<p class="mc-author">' + p.loader + '</p><p class="mc-desc">project · ' + p.id + '</p>' +
               '<span class="mc-state">PROJECT</span></article>';
           }).join(""));
@@ -1945,7 +1953,7 @@
   function route(name) { if (window.ApexUI && window.ApexUI.setRoute) window.ApexUI.setRoute(name); }
   function currentVersion() {
     var sel = document.getElementById("version-select");
-    return sel ? sel.value : "1.21.4";
+    return sel && sel.value ? sel.value : (window.__apexLatest || "");
   }
 
   // ---------------------------------------------------------- version search
