@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "apexoptimize",
+  "version": "1.0.0",
+  "name": "ApeX Optimize",
+  "description": "APEX performance mod: auto-tuned settings for the machine, particle budget, entity render culling.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.apex.optimize.ApexOptimize"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~26.3",
+    "java": ">=21"
+  },
+  "mixins": [
+    "apexopt.mixins.json"
+  ]
+}
