@@ -295,11 +295,9 @@
         if (activeP) select.value = "profile:" + activeP.id;
       } else if (select) {
         select.innerHTML = "";
-        // the active installation comes first, then the real Mojang releases
-        var profileOpt = document.createElement("option");
-        profileOpt.value = "profile:fabric-1.21.4";
-        profileOpt.textContent = "Fabric 1.21.4 (Mods)";
-        select.appendChild(profileOpt);
+        // Only real options: the app paints the user's own profiles into this
+        // picker. A made-up "Fabric 1.21.4 (Mods)" entry used to sit at the top
+        // and send "profile:fabric-1.21.4" to Modrinth as a game version.
         releases.slice(0, 6).forEach(function (v) {
           var opt = document.createElement("option");
           opt.value = v.id;
@@ -312,8 +310,7 @@
           opt.textContent = t("Snapshot ", "سنابشوت ") + v.id;
           select.appendChild(opt);
         });
-        var modsRoute = /installed-mods|download-mods|mods/.test(location.search);
-        var fallback = modsRoute ? "profile:fabric-1.21.4" : (releases[0] ? releases[0].id : "profile:fabric-1.21.4");
+        var fallback = releases[0] ? releases[0].id : (select.options[0] ? select.options[0].value : "");
         select.value = chosen && Array.prototype.some.call(select.options, function (o) { return o.value === chosen; })
           ? chosen : fallback;
       }
@@ -351,7 +348,7 @@
       li.querySelector(".row-name").textContent = v.id;
       li.querySelector(".badge").textContent = v.type === "release" ? t("Release", "إصدار") : t("Snapshot", "تجريبي");
       li.querySelector(".row-meta").textContent = v.date;
-      li.querySelector("button").textContent = installed ? t("Installed", "متثبّت") : t("Install", "تثبيت");
+      li.querySelector("button").textContent = installed ? t("Installed", "مثبّت") : t("Install", "تثبيت");
       list.appendChild(li);
     });
   }

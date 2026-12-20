@@ -220,7 +220,7 @@
       "account.ms": "الدخول بمايكروسوفت",
       "account.cancel": "إلغاء",
       "k.checking_java": "بنتأكد إيه الموجود على الجهاز...",
-      "k.installed": "متثبت",
+      "k.installed": "مثبّت",
       "k.minecraft_java_edition_launcher": "لانشر ماين كرافت: جافا إديشن",
       "k.java_path": "مسار جافا",
       "k.microsoft_sign_in": "تسجيل الدخول بمايكروسوفت",
@@ -1072,8 +1072,19 @@
     }
   });
 
+  var barVersions = null;
+  document.addEventListener("apex:language", function () {
+    if (!versionSelect || !barVersions) return;
+    Array.prototype.forEach.call(versionSelect.options, function (o) {
+      if (String(o.value).indexOf("profile:") === 0) return;
+      var v = barVersions.filter(function (x) { return x.id === o.value; })[0];
+      var snap = v ? v.type !== "release" : /^Snapshot/.test(o.textContent);
+      o.textContent = (snap ? T("k.snapshot", "Snapshot") : T("k.release", "Release")) + " " + o.value;
+    });
+  });
   window.apexDesktop.versionsList().then(function (data) {
     if (!versionSelect || !data || !data.versions) return;
+    barVersions = data.versions;
     var releases = data.versions.filter(function (v) { return v.type === "release"; }).slice(0, 25);
     versionSelect.innerHTML = releases.map(function (v) {
       return '<option value="' + v.id + '"' + (v.id === data.latest.release ? " selected" : "") + ">" + T("k.release", "Release") + " " + v.id + "</option>";
@@ -1144,12 +1155,28 @@
 
   function profileId() {
     var p = window.ApexProfile && window.ApexProfile.active();
-    return p ? p.id : null;
+    if (p) return p.id;
+    // The picker still knows which profile the user chose even when the
+    // profile module has not resolved an active one yet. Installs must land in
+    // that profile's own mods folder, never in the shared one.
+    var v = versionSelect ? String(versionSelect.value || "") : "";
+    if (v.indexOf("profile:") === 0) return v.slice(8);
+    return null;
+  }
+  // A picker entry can be "profile:<id>". That is an id, never a game
+  // version: passing it to Modrinth searches for a version that cannot exist.
+  function resolveVersionValue(v) {
+    if (!v) return "";
+    if (String(v).indexOf("profile:") !== 0) return String(v);
+    var id = String(v).slice(8);
+    var list = (window.ApexProfile && window.ApexProfile.list) ? window.ApexProfile.list() : [];
+    for (var i = 0; i < list.length; i += 1) if (list[i].id === id) return list[i].version || "";
+    return "";
   }
   function currentVersion() {
     var p = window.ApexProfile && window.ApexProfile.active();
     if (p) return p.version;
-    return state.gameVersion || (versionSelect ? versionSelect.value : "1.21.4");
+    return resolveVersionValue(state.gameVersion) || resolveVersionValue(versionSelect ? versionSelect.value : "") || "1.21.4";
   }
   function currentLoader() {
     var p = window.ApexProfile && window.ApexProfile.active();
@@ -1762,9 +1789,13 @@
   document.addEventListener("apex:profile-changed", function () {
     setTimeout(function () {
       document.dispatchEvent(new CustomEvent("apex:mods-changed"));
-      var tab = document.querySelector('.nav-item[data-route="installed-mods"]');
-      if (tab) tab.click();
-      setTimeout(function () { var back = document.querySelector('.nav-item[data-route="home"]'); if (back) back.click(); }, 400);
+      paintInstalledCount();
+      // Repaint the screen the user is on. This used to click Installed Mods
+      // and then Home, which threw the user off whatever screen they were
+      // working on - picking a profile in the Download Mods picker dumped them
+      // on Home with the search box gone.
+      var here = document.body.getAttribute("data-route");
+      if (here) document.dispatchEvent(new CustomEvent("apex:route", { detail: { route: here } }));
     }, 200);
   });
   document.addEventListener("apex:route", function () { setTimeout(paintInstalledCount, 400); });

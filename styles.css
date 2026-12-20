@@ -1498,3 +1498,8 @@ html[dir="rtl"] .panel-note {
 .dc-ver { max-width: 92px; }
 
 .grid-empty { grid-column: 1/-1; color: #9a9aa5; font: 400 13px/1.4 var(--ui-font); padding: 18px 4px; }
+
+/* Modrinth descriptions are English text inside an Arabic card: isolate the
+   run and clamp at the end, exactly like the title. */
+.dc-desc { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .dc-desc { text-align: right; }
