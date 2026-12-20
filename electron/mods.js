@@ -216,7 +216,7 @@ class Mods {
       // no build for this version: the log line is not enough, the window has to
       // say it, so the caller gets the gap as data and the versions that do work
       const want = String(gameVersion);
-      const ld = loader || 'fabric';
+      const ld = (loader && loader !== 'vanilla') ? loader : 'fabric';
       const available = Object.keys(index)
         .filter((v) => index[v] && index[v][ld] && index[v][ld].file)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));

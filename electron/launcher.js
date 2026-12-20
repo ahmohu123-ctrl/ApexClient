@@ -900,7 +900,12 @@ class Launcher {
     // where it landed and how big it is.
     try {
       const modIndex = JSON.parse(fs.readFileSync(path.join(this.assetsRoot(), 'mods', 'index.json'), 'utf8'));
-      const entry = modIndex[id] && modIndex[id][wantsFabric ? 'fabric' : 'vanilla'];
+      // index.json is keyed by the real loader name (fabric, forge, neoforge).
+      // 'vanilla' is not a key: asking for it made every Forge/NeoForge/Quilt
+      // profile look like "no build for this version", with an empty list of
+      // builds that do exist.
+      const loaderKey = (profile && profile.loader) ? String(profile.loader) : 'vanilla';
+      const entry = (loaderKey !== 'vanilla' && modIndex[id]) ? modIndex[id][loaderKey] : null;
       if (entry && entry.file) {
         const srcMod = path.join(this.assetsRoot(), 'mods', entry.file);
         const dstMod = path.join(modsDir, entry.file);
