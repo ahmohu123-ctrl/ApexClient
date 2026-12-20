@@ -1799,7 +1799,9 @@
 
   function paintChip() {
     var p = active();
-    var label = document.getElementById("profile-chip");
+    // The profile line belongs in the bottom bar's own label slot. A second
+    // floating element there drew the text on top of the version select.
+    var label = document.getElementById("profile-chip") || document.querySelector(".bottombar .version-label");
     if (!label) {
       label = document.createElement("div");
       label.id = "profile-chip";
