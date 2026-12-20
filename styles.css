@@ -1422,7 +1422,7 @@ body.has-update-bar .update-bar { position: fixed; top: 0; }
 /* the tab row, search and filters stay above the cards when the grid scrolls */
 .v3-head { position: relative; z-index: 20; background: var(--bg, #0b0f14); }
 .v3-tabs, .v3-filters, .v3-search-row {
-  position: relative;
+  /* no position here: it overrode the sticky the header needs */
   z-index: 15;
   background: var(--bg, #0b0f14);
 }
@@ -1458,3 +1458,36 @@ html[dir="rtl"] .panel-note {
 
 /* the last row of the grid must not tuck under the PLAY bar */
 .v3-body { padding-bottom: 96px; }
+
+/* The library body is the scroller, so the whole header band (tabs, search row,
+   filters) pins together instead of half of it. Each pinned row carries the
+   opaque band colour and bleeds it into the gaps around itself. */
+.v3-body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 96px;
+  scrollbar-width: thin;
+}
+.v3-tabs, .v3-row1, .v3-pills {
+  background: #131217;
+  box-shadow: 0 0 0 40px #131217;
+}
+.v3-tabs { top: 0; z-index: 30; }
+.v3-row1 { top: 42px; z-index: 29; }
+.v3-pills { top: 88px; z-index: 28; }
+
+/* One pinned band, not three: the tab row stays, the search and filter rows
+   scroll with the grid. Half a header is worse than either choice. */
+.v3-row1, .v3-pills {
+  position: static;
+  box-shadow: none;
+}
+.v3-tabs {
+  box-shadow: 0 0 0 40px #131217, 0 1px 0 #24242e;
+}
+
+/* the library body ends above the PLAY bar, so the last row is never covered */
+#view-download-mods .v3-body,
+#view-installed-mods .v3-body {
+  bottom: 104px;
+}
