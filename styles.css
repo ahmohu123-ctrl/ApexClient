@@ -1414,3 +1414,13 @@ body.has-update-bar .update-bar { position: fixed; top: 0; }
   unicode-bidi: isolate;
   display: inline-block;
 }
+
+
+/* the tab row, search and filters stay above the cards when the grid scrolls */
+.v3-head { position: relative; z-index: 20; background: var(--bg, #0b0f14); }
+.v3-tabs, .v3-filters, .v3-search-row {
+  position: relative;
+  z-index: 15;
+  background: var(--bg, #0b0f14);
+}
+.dm-grid { position: relative; z-index: 1; }
