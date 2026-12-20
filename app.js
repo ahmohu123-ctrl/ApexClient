@@ -249,7 +249,10 @@
 
   /* every dynamic string goes through the same table as the markup */
   function T(key, fallback) {
-    var table = (STRINGS[state.lang] || STRINGS.en);
+    // read the language off the document, which is what the screen is actually
+    // showing, so a runtime string can never disagree with the markup around it
+    var lang = document.documentElement.lang === "ar" ? "ar" : "en";
+    var table = STRINGS[lang] || STRINGS.en;
     return table[key] || fallback || key;
   }
 
