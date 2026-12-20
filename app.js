@@ -1108,16 +1108,22 @@
       var raw = String(p.label || "Preparing...");
       var step = String(p.step || "");
       var plain = raw;
+      var short = raw;
       if (/^still working/i.test(raw)) {
         if (/java/i.test(step)) {
+          short = "Downloading Java 21";
           plain = "Downloading Java 21 - this happens once, it can take a few minutes";
         } else if (/download/i.test(step)) {
+          short = "Downloading files";
           plain = "Downloading Minecraft files - still going";
         } else {
+          short = "Working";
           plain = "Working: " + step.replace(/^downloading /, "") + " - still going";
         }
       }
-      if (setPlay) setPlay("working", plain, null);
+      // the button is a button: it keeps a short label, and the sentence that
+      // explains the wait goes on the status line above it where it has room
+      if (setPlay) setPlay("working", short.length > 26 ? "Working" : short, null);
       setStatus(plain, "downloading");
       if (window.ApexDesktopNote) window.ApexDesktopNote(plain);
     } else if (p.phase === "java") {

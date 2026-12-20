@@ -1761,3 +1761,9 @@ html[dir="rtl"] .focus-ram { text-align: left; }
 .v3-pills + .empty-state, .v3-pills ~ .empty-state { margin-top: 22px; }
 /* two buttons on one settings row are the same width */
 #java-browse, #java-auto { width: 100px; }
+/* the status line above PLAY: a sentence needs room, a button does not */
+.bottombar .status-pill {
+  position: fixed; left: 50%; transform: translateX(-50%); top: 12px; bottom: auto;
+  width: auto; max-width: 620px; height: 30px; padding: 0 14px; z-index: 40;
+}
+.bottombar .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 590px; }
