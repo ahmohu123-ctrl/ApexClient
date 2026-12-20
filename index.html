@@ -9,6 +9,12 @@
 <script>window.addEventListener("error",function(e){document.documentElement.setAttribute("data-error",(e.message||"")+" @"+String(e.filename||"").split("/").pop()+":"+(e.lineno||0));});window.addEventListener("unhandledrejection",function(e){document.documentElement.setAttribute("data-reject",String(e.reason&&e.reason.message||e.reason));});</script>
 </head>
 <body>
+<div id="update-bar" class="update-bar" hidden>
+  <span class="update-text" id="update-text">تحديث متاح</span>
+  <button id="update-now" class="update-btn">تحديث الآن</button>
+  <button id="update-later" class="update-later" title="لاحقًا">✕</button>
+</div>
+
 <div class="screen" id="screen">
 
   <!-- the launcher window: everything below is real DOM, wired by id and data-route -->
@@ -655,6 +661,7 @@
   <div class="toast" id="toast" hidden></div>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script src="update-ui.js"></script>
 
   <!-- ================================================================ HUD overlay -->
   <div class="hud-standalone" id="hud-standalone" aria-hidden="true"></div>

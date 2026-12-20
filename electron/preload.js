@@ -38,6 +38,13 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   onLog: (cb) => ipcRenderer.on('apex:log', (_e, line) => cb(line)),
   uninstall: () => ipcRenderer.invoke('app:uninstall'),
   appVersion: () => ipcRenderer.invoke('app:version'),
+  update: {
+    check: () => ipcRenderer.invoke('update:check'),
+    download: () => ipcRenderer.invoke('update:download'),
+    run: () => ipcRenderer.invoke('update:run'),
+    onAvailable: (cb) => ipcRenderer.on('update:available', (_e, info) => cb(info)),
+    onProgress: (cb) => ipcRenderer.on('update:progress', (_e, p) => cb(p))
+  },
   background: {
     get: () => ipcRenderer.invoke('bg:get'),
     pick: () => ipcRenderer.invoke('bg:pick'),

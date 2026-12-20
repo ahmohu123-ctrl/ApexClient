@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
+const { Updater } = require('./update');
 const { Launcher } = require('./launcher');
 const { Mods } = require('./mods');
 const { Auth, writeClientId } = require('./auth');
@@ -168,6 +169,10 @@ function handle(channel, fn) {
 }
 
 const SELFTEST = (process.argv.find((a) => a.startsWith('--selftest-launch=')) || '').slice('--selftest-launch='.length);
+
+const RUNNING_VERSION = process.env.APEX_FAKE_VERSION || require('../package.json').version;
+const UPDATE_SELFTEST = process.argv.includes('--update-selftest');
+const updater = new Updater(RUNNING_VERSION);
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
@@ -580,6 +585,21 @@ app.whenReady().then(async () => {
   });
   win.loadURL('http://127.0.0.1:' + port + '/index.html' + query);
 
+  // Self-update: asked for once, a few seconds after the window is usable, and
+  // only ever announced when there is genuinely something newer.
+  if (UPDATE_SELFTEST) {
+    win.webContents.once('did-finish-load', () => setTimeout(() => runUpdateSelftest(win), 2000));
+  }
+
+  setTimeout(() => {
+    if (UPDATE_SELFTEST) return;
+    updater.check().then((found) => {
+      if (found && win && !win.isDestroyed()) {
+        win.webContents.send('update:available', found);
+      }
+    }).catch(() => {});
+  }, 2500);
+
 
   // dev hook: APEX_SHOT=/path.png renders the window once and exits (used to verify builds)
   if (process.env.APEX_SHOT) {
@@ -628,4 +648,60 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   if (server) server.close();
   app.quit();
+});
+
+/* ---------------------------------------------------------------------------
+   Update self-test, used by CI on a real Windows install: check against GitHub,
+   capture the bar exactly as the window shows it, download the new setup, and
+   write what happened to update-selftest.json. The caller then runs that setup
+   and reads the installed version back.
+   --------------------------------------------------------------------------- */
+async function runUpdateSelftest(win) {
+  const out = { running: RUNNING_VERSION, available: null, downloaded: false, path: null, bar: false };
+  const here = process.cwd();
+  try {
+    const found = await updater.check();
+    out.available = found ? found.version : null;
+    if (found) {
+      win.webContents.send('update:available', found);
+      await new Promise((r) => setTimeout(r, 1500));
+      try {
+        const image = await win.webContents.capturePage();
+        fs.writeFileSync(path.join(here, 'update-bar.png'), image.toPNG());
+        out.bar = true;
+      } catch (e) { out.barError = String(e && e.message); }
+      const dl = await updater.download();
+      out.downloaded = !!(dl && dl.ok);
+      out.path = dl && dl.path ? dl.path : null;
+    }
+  } catch (e) {
+    out.error = String((e && e.message) || e);
+  }
+  try { fs.writeFileSync(path.join(here, 'update-selftest.json'), JSON.stringify(out, null, 2)); } catch (e) {}
+  logLine('INFO ', 'UPDATETEST ' + JSON.stringify(out));
+  setTimeout(() => app.quit(), 300);
+}
+
+/* ---------------------------------------------------------------- self update
+   Checked after the window is up, so a slow or missing network never delays the
+   launcher. Every answer is {ok:false} rather than a thrown error. */
+handle('update:check', async () => {
+  const found = await updater.check();
+  return found ? { ok: true, update: found } : { ok: true, update: null };
+});
+
+handle('update:download', async (event) => {
+  const win = event.sender;
+  const out = await updater.download((fraction, done, total) => {
+    try { win.send('update:progress', { fraction: fraction, done: done, total: total }); } catch (e) { /* window gone */ }
+  });
+  return out;
+});
+
+handle('update:run', async () => {
+  const out = updater.run();
+  if (out.ok) {
+    setTimeout(() => { app.quit(); }, 1200);
+  }
+  return out;
 });

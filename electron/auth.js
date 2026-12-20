@@ -210,8 +210,9 @@ class Auth {
     const cfg = this.config();
     if (!cfg.configured) {
       throw new AuthError(
-        'Microsoft sign-in is not configured yet. Put your Azure app client id in electron/config.json ' +
-        '(microsoftClientId) - see the README section "Microsoft sign-in".'
+        'Microsoft sign-in needs your own app id first: Settings -> Microsoft app id, paste the Application (client) id ' +
+        'of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, ' +
+        'then sign in again.'
       );
     }
     this.cancel();

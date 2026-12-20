@@ -1365,3 +1365,22 @@ html[dir="rtl"] .bottombar .play { left: 0; right: 0; margin: 0 auto; }
    clear of it so the final button is always clickable */
 .view { padding-bottom: 90px; }
 .v3.view { padding-bottom: 0; }
+
+
+/* self-update bar: shown only when GitHub says there is a newer release */
+.update-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 4000;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  background: linear-gradient(90deg, #10161f 0%, #16202c 100%);
+  border-bottom: 1px solid rgba(64, 224, 160, 0.35);
+  color: #e8f1f6; font-size: 14px;
+}
+.update-bar[hidden] { display: none; }
+.update-text { flex: 1; }
+.update-btn {
+  background: #22c07a; color: #08120c; border: 0; border-radius: 6px;
+  padding: 7px 14px; font-weight: 700; cursor: pointer;
+}
+.update-btn[disabled] { opacity: 0.6; cursor: default; }
+.update-later { background: transparent; color: #9fb2c0; border: 0; cursor: pointer; font-size: 15px; }
