@@ -20,6 +20,9 @@
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.no_java_note": "No Java found on this PC. PLAY will download Java 21 (about 45 MB) the first time.",
+      "k.ms_needs_desktop_offline": "Microsoft sign-in needs the desktop app. Offline play works.",
+      "k.ms_needs_desktop": "Microsoft sign-in needs the desktop app.",
       "v.versions.sub": "Every version Mojang publishes, ready to install.",
       "v.versions.kicker": "VERSIONS",
       "v.skins.sub": "Your skin and capes, straight from your account.",
@@ -107,6 +110,9 @@
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.no_java_note": "مفيش جافا على الجهاز. زرار اللعب هينزّل جافا 21 (حوالي 45 ميجا) أول مرة.",
+      "k.ms_needs_desktop_offline": "تسجيل الدخول بمايكروسوفت محتاج تطبيق سطح المكتب. اللعب بالحساب المحلي شغال.",
+      "k.ms_needs_desktop": "تسجيل الدخول بمايكروسوفت محتاج تطبيق سطح المكتب.",
       "v.versions.sub": "كل إصدار بينزّله موجانج، جاهز للتثبيت.",
       "v.versions.kicker": "الإصدارات",
       "v.skins.sub": "جلدك وكابك من حسابك على طول.",
@@ -440,7 +446,7 @@
       var auth = window.apexDesktop && window.apexDesktop.auth;
       errEl.hidden = true;
       if (!auth) {
-        errEl.textContent = "Microsoft sign-in needs the desktop app.";
+        errEl.textContent = T("k.ms_needs_desktop", "Microsoft sign-in needs the desktop app.");
         errEl.hidden = false;
         return;
       }
@@ -1705,7 +1711,7 @@
         note.textContent = (prefix || "Using") + " Java " + (res.major || "?") + " - " + short;
       } else {
         note.setAttribute("data-warn", "1");
-        note.textContent = "No Java found on this PC. PLAY will download Java 21 (about 45 MB) the first time.";
+        note.textContent = T("k.no_java_note", "No Java found on this PC. PLAY will download Java 21 (about 45 MB) the first time.");
       }
     }
     desktop.java.detect().then(function (res) { paint(res); }).catch(function () {
@@ -1734,7 +1740,7 @@
     if (!note) return;
     var desktop = window.apexDesktop;
     if (!desktop || !desktop.auth) {
-      note.textContent = "Microsoft sign-in needs the desktop app. Offline play works.";
+      note.textContent = T("k.ms_needs_desktop_offline", "Microsoft sign-in needs the desktop app. Offline play works.");
       return;
     }
     var setBtn = document.getElementById("ms-set-client-id");
