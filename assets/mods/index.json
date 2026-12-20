@@ -38,7 +38,7 @@
   "26.4.1": {
     "fabric": {
       "file": "apexmenu-26.4.1-1.1.0.jar",
-      "sha1": "91e6bc86066550e1c382e9861eedd9e13f72963c",
+      "sha1": "a25c5f0bd4fb186b119d62f0573dc1a1cd56aae5",
       "name": "APEX Menu",
       "version": "1.1.0"
     }
@@ -54,7 +54,7 @@
   "26.3": {
     "fabric": {
       "file": "apexmenu-26.3-1.1.0.jar",
-      "sha1": "51e30cca24d1e57b49872d27e754079f8c94f2df",
+      "sha1": "5bfed3ad42e009c704785f03cf1dbf60e89f8125",
       "name": "APEX Menu",
       "version": "1.1.0"
     }
