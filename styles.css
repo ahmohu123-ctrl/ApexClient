@@ -1429,3 +1429,12 @@ body.has-update-bar .update-bar { position: fixed; top: 0; }
    mirroring against the page and landing on top of the thumbnail */
 html[dir="rtl"] .news-arrow.prev { left: 788px; right: auto; }
 html[dir="rtl"] .news-arrow.next { left: 217px; right: auto; }
+
+/* a Latin sentence inside an Arabic row keeps its own direction, so a full stop
+   stays at the end of the sentence instead of jumping to the front */
+html[dir="rtl"] .setting-copy p,
+html[dir="rtl"] .v3-sub,
+html[dir="rtl"] .dialog-note,
+html[dir="rtl"] .panel-note {
+  unicode-bidi: plaintext;
+}
