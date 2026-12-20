@@ -309,7 +309,7 @@
         snapshots.slice(0, 2).forEach(function (v) {
           var opt = document.createElement("option");
           opt.value = v.id;
-          opt.textContent = "Snapshot " + v.id;
+          opt.textContent = t("Snapshot ", "سنابشوت ") + v.id;
           select.appendChild(opt);
         });
         var modsRoute = /installed-mods|download-mods|mods/.test(location.search);
