@@ -140,7 +140,7 @@
               <button class="seg v3-pill" type="button" data-filter="off" data-i18n="mods.disabled">Disabled</button>
             </div>
             <div class="mc-grid" id="installed-grid">
-              <p class="grid-empty" data-grid-empty>No mods installed for this profile yet.</p>
+              <p class="grid-empty" data-grid-empty data-i18n="k.no_mods_yet">No mods installed for this profile yet.</p>
             </div>
           </div>
         </section>
@@ -203,7 +203,7 @@
               </label>
             </div>
             <div class="dm-grid" id="dm-grid">
-              <p class="grid-empty" data-grid-empty>Type in the search box to find mods on Modrinth.</p>
+              <p class="grid-empty" data-grid-empty data-i18n="k.search_hint">Type in the search box to find mods on Modrinth.</p>
             </div>
             <div class="dm-more" id="dm-more" hidden>
               <span class="dm-spinner" aria-hidden="true"></span>
@@ -216,12 +216,12 @@
         <section class="view v3" data-view="downloads" id="view-downloads" hidden>
           <header class="v3-head">
             <div class="v3-head-copy">
-              <h1 class="v3-title">DOWNLOADS &amp; UPDATES</h1>
-              <p class="v3-sub">Manage game versions, assets, and downloads</p>
+              <h1 class="v3-title" data-i18n="v.downloads.title">DOWNLOADS &amp; UPDATES</h1>
+              <p class="v3-sub" data-i18n="v.downloads.sub">Manage game versions, assets, and downloads</p>
             </div>
             <button class="v3-btn" type="button" data-action="install-new-version">
               <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
-              Install New Version
+              <span data-i18n="v.downloads.install_new">Install New Version</span>
             </button>
           </header>
           <div class="v3-body">
@@ -229,17 +229,17 @@
             <div class="v3-row1">
               <label class="v3-search">
                 <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 10l3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                <input id="downloads-search" type="search" placeholder="Search downloads...">
+                <input id="downloads-search" type="search" placeholder="Search downloads..." data-i18n-placeholder="v.downloads.search">
               </label>
               <button class="v3-btn v3-btn-right" type="button" data-action="clear-finished">
                 <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 3h10M4 3V1.5h4V3M2.5 3l.6 8h5.8l.6-8" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>
-                Clear Finished
+                <span data-i18n="v.downloads.clear">Clear Finished</span>
               </button>
             </div>
             <div class="v3-pills" id="dl-pills">
-              <button class="seg v3-pill is-active" type="button" data-dl-filter="all">All</button>
-              <button class="seg v3-pill" type="button" data-dl-filter="downloading">Downloading</button>
-              <button class="seg v3-pill" type="button" data-dl-filter="done">Completed</button>
+              <button class="seg v3-pill is-active" type="button" data-dl-filter="all" data-i18n="dl.all">All</button>
+              <button class="seg v3-pill" type="button" data-dl-filter="downloading" data-i18n="dl.downloading">Downloading</button>
+              <button class="seg v3-pill" type="button" data-dl-filter="done" data-i18n="dl.done">Completed</button>
             </div>
             <div class="dl-big" id="dl-big" hidden>
               <span class="dl-big-thumb"><img src="assets/dl-big.jpg" alt=""><i class="dl-big-badge"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v6.5M2.6 4.2L5.5 7l2.9-2.8M1 9.5h9" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span>
@@ -248,10 +248,10 @@
               <span class="dl-big-track"><i style="width:0%"></i></span>
               <span class="dl-big-meta"></span>
               <span class="dl-big-eta"></span>
-              <button class="dl-big-btn is-quiet" type="button" data-action="cancel-download">CANCEL</button>
+              <button class="dl-big-btn is-quiet" type="button" data-action="cancel-download" data-i18n="dl.cancel">CANCEL</button>
             </div>
             <ul class="dl-list" id="dl-list"></ul>
-            <p class="panel-note" id="dl-empty">Nothing is downloading right now. Files arrive when you press PLAY or install a mod.</p>
+            <p class="panel-note" id="dl-empty" data-i18n="dl.empty">Nothing is downloading right now. Files arrive when you press PLAY or install a mod.</p>
           </div>
         </section>
 
@@ -265,9 +265,9 @@
           <div class="split">
             <div class="panel skin-stage">
               <div class="empty-state" id="skins-empty">
-                <h2 class="panel-title">Skins need Microsoft sign-in</h2>
-                <p class="panel-note">Your skin and capes belong to your Minecraft account. Sign in with Microsoft and the game will use them; nothing to set up here.</p>
-                <button class="btn" type="button" data-action="account">Sign in</button>
+                <h2 class="panel-title" data-i18n="v.skins.signin_title">Skins need Microsoft sign-in</h2>
+                <p class="panel-note" data-i18n="v.skins.signin_note">Your skin and capes belong to your Minecraft account. Sign in with Microsoft and the game will use them; nothing to set up here.</p>
+                <button class="btn" type="button" data-action="account" data-i18n="v.skins.signin_btn">Sign in</button>
               </div>
             </div>
           </div>
@@ -282,31 +282,11 @@
           </header>
           <div class="toolbar">
             <input class="search" id="servers-search" type="search" data-action="search-servers"
-                   placeholder="Search servers" aria-label="Search servers">
+                   placeholder="Search servers" aria-label="Search servers" data-i18n-placeholder="v.servers.search">
             <button class="btn" id="add-server" type="button" data-action="add-server" data-i18n="v.servers.add">Add server</button>
           </div>
           <ul class="rows" id="server-list">
-            <li class="row" data-server="hypixel">
-              <span class="row-main"><span class="row-name">Hypixel</span><span class="row-sub">mc.hypixel.net</span></span>
-              <span class="row-meta">42,318 / 200,000</span>
-              <span class="ping" data-ping="5" aria-label="5 bars"></span>
-            </li>
-            <li class="row" data-server="survival">
-              <span class="row-main"><span class="row-name">Survival Network</span><span class="row-sub">play.survival.net</span></span>
-              <span class="row-meta">1,240 / 5,000</span>
-              <span class="ping" data-ping="4" aria-label="4 bars"></span>
-            </li>
-            <li class="row" data-server="skyblock">
-              <span class="row-main"><span class="row-name">Skyblock</span><span class="row-sub">sky.example.net</span></span>
-              <span class="row-meta">318 / 1,000</span>
-              <span class="ping" data-ping="3" aria-label="3 bars"></span>
-            </li>
-            <li class="row" data-server="creative">
-              <span class="row-main"><span class="row-name">Creative Hub</span><span class="row-sub">creative.example.net</span></span>
-              <span class="row-meta">Offline</span>
-              <span class="ping" data-ping="0" aria-label="offline"></span>
-            </li>
-          </ul>
+            </ul>
         </section>
 
         <!-- ============================================================ settings -->
@@ -343,14 +323,14 @@
                 </select>
               </div>
               <div class="setting" data-group="general">
-                <div class="setting-copy"><h3 data-i18n="k.java_path">Java path</h3><p id="java-note">Checking what is on this PC...</p></div>
+                <div class="setting-copy"><h3 data-i18n="k.java_path">Java path</h3><p id="java-note" data-i18n="k.checking_pc">Checking what is on this PC...</p></div>
                 <span class="setting-actions">
                   <button class="btn btn-quiet" type="button" id="java-browse" data-i18n="k.browse">Browse</button>
                   <button class="btn btn-quiet" type="button" id="java-auto" data-i18n="k.auto_detect">Auto-detect</button>
                 </span>
               </div>
               <div class="setting" data-group="general">
-                <div class="setting-copy"><h3 data-i18n="k.microsoft_sign_in">Microsoft sign-in</h3><p id="ms-config-note">Checking...</p></div>
+                <div class="setting-copy"><h3 data-i18n="k.microsoft_sign_in">Microsoft sign-in</h3><p id="ms-config-note" data-i18n="k.checking">Checking...</p></div>
                 <button class="btn btn-quiet" type="button" id="ms-set-client-id" data-i18n="k.set_client_id">Set client id</button>
               </div>
               <div class="setting" data-group="general">
@@ -424,8 +404,8 @@
       <div class="ms-panel" id="ms-panel" hidden>
         <p class="ms-step">Open the link below and enter this code:</p>
         <p class="ms-code" id="ms-code">········</p>
-        <button class="btn" id="ms-open" type="button">Open the browser</button>
-        <p class="ms-status" id="ms-status">Waiting for you to finish in the browser…</p>
+        <button class="btn" id="ms-open" type="button" data-i18n="k.open_browser">Open the browser</button>
+        <p class="ms-status" id="ms-status" data-i18n="k.ms_waiting">Waiting for you to finish in the browser…</p>
       </div>
       <div class="dialog-actions">
         <button class="btn btn-quiet" id="account-cancel" type="button" data-i18n="account.cancel">Cancel</button>
@@ -436,31 +416,31 @@
   </div>
   <div class="dialog-backdrop" id="profile-dialog" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
-      <h2 class="dialog-title" id="profile-title">New profile</h2>
-      <p class="dialog-note">A profile has its own mods, config and saves. Nothing is shared with other profiles.</p>
-      <label class="dialog-label" for="profile-name">Name</label>
+      <h2 class="dialog-title" id="profile-title" data-i18n="dialog.profile.title">New profile</h2>
+      <p class="dialog-note" data-i18n="dialog.profile.note">A profile has its own mods, config and saves. Nothing is shared with other profiles.</p>
+      <label class="dialog-label" for="profile-name" data-i18n="dialog.profile.name">Name</label>
       <input class="search" id="profile-name" maxlength="40" placeholder="My survival world" autocomplete="off">
       <label class="dialog-label" for="profile-version">Minecraft version</label>
       <select class="select" id="profile-version"></select>
-      <label class="dialog-label" for="profile-loader">Loader</label>
+      <label class="dialog-label" for="profile-loader" data-i18n="dialog.profile.loader">Loader</label>
       <select class="select" id="profile-loader">
         <option value="fabric">Fabric</option>
         <option value="forge">Forge</option>
         <option value="neoforge">NeoForge</option>
         <option value="quilt">Quilt</option>
-        <option value="">Vanilla (no mods)</option>
+        <option value="" data-i18n="dialog.profile.vanilla">Vanilla (no mods)</option>
       </select>
       <p class="dialog-error" id="profile-error" hidden></p>
       <div class="dialog-actions">
         <button class="btn btn-quiet" id="profile-cancel" type="button">Cancel</button>
-        <button class="btn" id="profile-save" type="button">Create profile</button>
+        <button class="btn" id="profile-save" type="button" data-i18n="dialog.profile.create">Create profile</button>
       </div>
     </div>
   </div>
   <div class="dialog-backdrop" id="server-dialog" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="server-title">
-      <h2 class="dialog-title" id="server-title">Add a server</h2>
-      <p class="dialog-note">Saved on this PC. Join launches the game and connects straight to it.</p>
+      <h2 class="dialog-title" id="server-title" data-i18n="dialog.server.title">Add a server</h2>
+      <p class="dialog-note" data-i18n="dialog.server.note">Saved on this PC. Join launches the game and connects straight to it.</p>
       <label class="dialog-label" for="server-name">Name</label>
       <input class="search" id="server-name" maxlength="40" placeholder="My server" autocomplete="off">
       <label class="dialog-label" for="server-address">Address</label>
@@ -468,14 +448,14 @@
       <p class="dialog-error" id="server-error" hidden></p>
       <div class="dialog-actions">
         <button class="btn btn-quiet" id="server-cancel" type="button">Cancel</button>
-        <button class="btn" id="server-save" type="button">Save server</button>
+        <button class="btn" id="server-save" type="button" data-i18n="dialog.server.save">Save server</button>
       </div>
     </div>
   </div>
   <div class="dialog-backdrop" id="create-dialog" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="create-title">
-      <h2 class="dialog-title" id="create-title">Create a mod project</h2>
-      <p class="dialog-note">Makes a real project folder with a loader manifest, and lists it under Installed Mods.</p>
+      <h2 class="dialog-title" id="create-title" data-i18n="dialog.mod.title">Create a mod project</h2>
+      <p class="dialog-note" data-i18n="dialog.mod.note">Makes a real project folder with a loader manifest, and lists it under Installed Mods.</p>
       <label class="dialog-label" for="new-mod-name">Name</label>
       <input class="search" id="new-mod-name" maxlength="40" placeholder="My first mod" autocomplete="off">
       <label class="dialog-label" for="new-mod-desc" style="margin-top:10px">Description</label>
@@ -498,7 +478,7 @@
       <p class="dialog-error" id="create-error" hidden></p>
       <div class="dialog-actions">
         <button class="btn btn-quiet" id="create-cancel" type="button">Cancel</button>
-        <button class="btn" id="create-confirm" type="button">Create project</button>
+        <button class="btn" id="create-confirm" type="button" data-i18n="dialog.mod.create">Create project</button>
       </div>
     </div>
   </div>

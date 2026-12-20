@@ -17,6 +17,33 @@
       "play": "PLAY",
       "mods.installApex": "Install APEX Menu", "mods.addJar": "Add Mod (.jar)",
       "mods.all": "All", "mods.enabled": "Enabled", "mods.disabled": "Disabled",
+      "v.downloads.title": "DOWNLOADS & UPDATES", "v.downloads.sub": "Manage game versions, assets, and downloads",
+      "v.downloads.install_new": "Install New Version", "v.downloads.clear": "Clear Finished",
+      "v.downloads.search": "Search downloads...",
+      "dl.all": "All", "dl.downloading": "Downloading", "dl.done": "Completed", "dl.cancel": "CANCEL",
+      "dl.empty": "Nothing is downloading right now. Files arrive when you press PLAY or install a mod.",
+      "v.skins.signin_title": "Skins need Microsoft sign-in",
+      "v.skins.signin_note": "Your skin and capes belong to your Minecraft account. Sign in with Microsoft and the game will use them; nothing to set up here.",
+      "v.skins.signin_btn": "Sign in",
+      "v.servers.search": "Search servers",
+      "v.servers.empty": "No servers saved yet. Add one with its address (for example mc.hypixel.net).",
+      "dialog.profile.title": "New profile",
+      "dialog.profile.note": "A profile has its own mods, config and saves. Nothing is shared with other profiles.",
+      "dialog.profile.name": "Name", "dialog.profile.loader": "Loader",
+      "dialog.profile.vanilla": "Vanilla (no mods)", "dialog.profile.create": "Create profile",
+      "dialog.server.title": "Add a server",
+      "dialog.server.note": "Saved on this PC. Join launches the game and connects straight to it.",
+      "dialog.server.save": "Save server",
+      "dialog.mod.title": "Create a mod project",
+      "dialog.mod.note": "Makes a real project folder with a loader manifest, and lists it under Installed Mods.",
+      "dialog.mod.create": "Create project",
+      "k.profiles": "Profiles", "k.versions_word": "Versions",
+      "k.mods_word": "MODS", "k.mods_manager": "MODS MANAGER / LIBRARY", "k.desktop_only": "desktop app only", "k.no_mods_yet": "No mods installed for this profile yet.", "k.search_hint": "Type in the search box to find mods on Modrinth.",
+      "k.auto_java": "Auto - Java 21", "k.open_browser": "Open the browser",
+      "k.ms_waiting": "Waiting for you to finish in the browser...",
+      "k.checking_pc": "Checking what is on this PC...",
+      "k.install_new_version": "Install New Version",
+
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
@@ -51,7 +78,7 @@
       "k.release": "Release",
       "k.update_available": "UPDATE AVAILABLE",
       "k.disabled": "DISABLED",
-      "k.enabled": "ENABLED",
+      "k.enabled": "ENABLED", "k.disabled": "DISABLED",
       "k.mods_manager": "MODS MANAGER / LIBRARY",
       "k.no_java_note": "No Java found on this PC. PLAY will download Java 21 (about 45 MB) the first time.",
       "k.ms_needs_desktop_offline": "Microsoft sign-in needs the desktop app. Offline play works.",
@@ -140,6 +167,33 @@
       "play": "العب",
       "mods.installApex": "تثبيت APEX Menu", "mods.addJar": "إضافة مود (.jar)",
       "mods.all": "الكل", "mods.enabled": "مُفعّل", "mods.disabled": "معطّل",
+      "v.downloads.title": "التنزيلات والتحديثات", "v.downloads.sub": "إدارة إصدارات اللعبة والملفات والتنزيلات",
+      "v.downloads.install_new": "تثبيت إصدار جديد", "v.downloads.clear": "مسح المكتمل",
+      "v.downloads.search": "ابحث في التنزيلات...",
+      "dl.all": "الكل", "dl.downloading": "جاري التنزيل", "dl.done": "مكتمل", "dl.cancel": "إلغاء",
+      "dl.empty": "مفيش حاجة بتتنزل دلوقتي. الملفات بتوصل لما تدوس PLAY أو تثبّت مود.",
+      "v.skins.signin_title": "الجلود محتاجة تسجيل دخول بمايكروسوفت",
+      "v.skins.signin_note": "الجلد والكيب بتاعك مربوطين بحساب ماين كرافت. سجّل الدخول بمايكروسوفت واللعبة هتستخدمهم؛ مفيش حاجة تظبطها هنا.",
+      "v.skins.signin_btn": "تسجيل الدخول",
+      "v.servers.search": "ابحث في السيرفرات",
+      "v.servers.empty": "مفيش سيرفرات محفوظة لسه. ضيف واحد بعنوانه (مثال mc.hypixel.net).",
+      "dialog.profile.title": "بروفايل جديد",
+      "dialog.profile.note": "البروفايل ليه موداته وإعداداته وعوالمه الخاصة. مفيش حاجة مشتركة مع بروفايلات تانية.",
+      "dialog.profile.name": "الاسم", "dialog.profile.loader": "اللودر",
+      "dialog.profile.vanilla": "فانيلا (بدون مودات)", "dialog.profile.create": "إنشاء بروفايل",
+      "dialog.server.title": "إضافة سيرفر",
+      "dialog.server.note": "بيتسجل على الجهاز. الانضمام بيشغّل اللعبة ويدخل عليه على طول.",
+      "dialog.server.save": "حفظ السيرفر",
+      "dialog.mod.title": "إنشاء مشروع مود",
+      "dialog.mod.note": "بيعمل فولدر مشروع حقيقي مع ملف اللودر، وبيظهر تحت المودات المثبتة.",
+      "dialog.mod.create": "إنشاء المشروع",
+      "k.profiles": "البروفايلات", "k.versions_word": "الإصدارات",
+      "k.mods_word": "مودات", "k.mods_manager": "مدير المودات / المكتبة", "k.desktop_only": "تطبيق الديسكتوب بس", "k.no_mods_yet": "مفيش مودات متثبتة للبروفايل ده لسه.", "k.search_hint": "اكتب في خانة البحث تلاقي مودات على مودرينث.",
+      "k.auto_java": "تلقائي - جافا 21", "k.open_browser": "افتح المتصفح",
+      "k.ms_waiting": "مستنيينك تخلص في المتصفح...",
+      "k.checking_pc": "بنتأكد إيه الموجود على الجهاز...",
+      "k.install_new_version": "تثبيت إصدار جديد",
+
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
@@ -174,7 +228,7 @@
       "k.release": "إصدار",
       "k.update_available": "تحديث متاح",
       "k.disabled": "معطّل",
-      "k.enabled": "مُفعّل",
+      "k.enabled": "مُفعّل", "k.disabled": "معطّل",
       "k.mods_manager": "مدير المودات / المكتبة",
       "k.no_java_note": "مفيش جافا على الجهاز. زرار اللعب هينزّل جافا 21 (حوالي 45 ميجا) أول مرة.",
       "k.ms_needs_desktop_offline": "تسجيل الدخول بمايكروسوفت محتاج تطبيق سطح المكتب. اللعب بالحساب المحلي شغال.",
@@ -1092,6 +1146,20 @@
     if (window.ApexSetVersion) window.ApexSetVersion(versionSelect.value);
   }).catch(function () {});
 
+  if (versionSelect) {
+    versionSelect.addEventListener("change", function () {
+      var v = String(versionSelect.value || "");
+      if (v.indexOf("profile:") === 0) {
+        document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: v.slice(8) } }));
+      } else {
+        // Leaving the profile has to stick: clear it before the version is set,
+        // or the picker snaps back to the profile on the next repaint.
+        document.dispatchEvent(new CustomEvent("apex:profile-cleared", { detail: { version: v } }));
+        if (window.ApexSetVersion) window.ApexSetVersion(v);
+      }
+    });
+  }
+
   if (playBtn) {
     playBtn.addEventListener("click", function (e) {
       e.preventDefault();
@@ -1312,10 +1380,31 @@
       '</article>';
   }
 
+  // Two lines, then a real ellipsis. -webkit-line-clamp does not paint one on
+  // an absolutely positioned box here, so fit the words ourselves.
+  function clampDescs() {
+    Array.prototype.forEach.call(document.querySelectorAll("#dm-grid .dc-desc"), function (el) {
+      var full = el.getAttribute("data-full");
+      if (full === null) { el.setAttribute("data-full", el.textContent); full = el.textContent; }
+      el.textContent = full;
+      if (el.scrollHeight <= el.clientHeight + 1) return;
+      var words = full.split(" ");
+      while (words.length > 1 && el.scrollHeight > el.clientHeight + 1) {
+        words.pop();
+        el.textContent = words.join(" ").replace(/[,;:.\s]+$/, "") + "\u2026";
+      }
+    });
+  }
   function render(hits) {
     if (!grid) return;
+    // A picker change from another screen must not keep appending cards to a
+    // grid nobody is looking at.
+    if (document.body.getAttribute("data-route") !== "download-mods") return;
     grid.innerHTML = hits.length ? hits.map(cardHtml).join("")
       : '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No mods matched.</p>';
+    // the grid can still be hidden at paint time, so fit after layout
+    setTimeout(clampDescs, 50);
+    setTimeout(clampDescs, 400);
   }
 
   function refreshInstalled() {
@@ -1375,6 +1464,7 @@
         return;
       }
       grid.insertAdjacentHTML("beforeend", hits.map(cardHtml).join(""));
+      setTimeout(clampDescs, 30);
       state.offset += hits.length;
       state.ended = !hits.length || state.offset >= (res.total || 0);
       setMore(state.ended ? "end" : "hidden");
@@ -1391,6 +1481,7 @@
       var hits = res.hits || [];
       if (!hits.length) { state.ended = true; setMore("end"); return; }
       grid.insertAdjacentHTML("beforeend", hits.map(cardHtml).join(""));
+      setTimeout(clampDescs, 30);
       state.offset += hits.length;
       state.ended = state.offset >= (res.total || 0);
       setMore(state.ended ? "end" : "hidden");
@@ -1473,7 +1564,7 @@
           '<p class="mc-meta">' + (m.version || "") + '</p>' +
           '<p class="mc-author">' + (m.id || "") + '</p>' +
           '<p class="mc-desc">' + m.file + '</p>' +
-          '<span class="mc-state">' + (m.enabled ? "ENABLED" : "DISABLED") + '</span>' +
+          '<span class="mc-state">' + (m.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED")) + '</span>' +
           '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="Toggle"><i></i></button>' +
           '</article>';
       }).join("");
@@ -1577,7 +1668,7 @@
           if (res.ok) {
             card.setAttribute("data-state", res.enabled ? "on" : "off");
             sw.classList.toggle("is-on", res.enabled);
-            card.querySelector(".mc-state").textContent = res.enabled ? "ENABLED" : "DISABLED";
+            card.querySelector(".mc-state").textContent = res.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED");
             card.setAttribute("data-file", res.file);
           }
         });
@@ -1783,7 +1874,7 @@
     if (!pill) return;
     var cards = Array.prototype.slice.call(document.querySelectorAll(".mc-grid > *"));
     var on = cards.filter(function (c) { return c.getAttribute("data-state") !== "off" && !c.querySelector(".is-disabled"); }).length;
-    pill.textContent = "Enabled" + (on ? " (" + on + ")" : "");
+    pill.textContent = T("mods.enabled", "Enabled") + (on ? " (" + on + ")" : "");
   }
   document.addEventListener("apex:mods-changed", function () { setTimeout(paintInstalledCount, 400); });
   document.addEventListener("apex:profile-changed", function () {
@@ -1986,7 +2077,7 @@
       }
       note.textContent = list.length
         ? list.length + " server" + (list.length === 1 ? "" : "s") + " saved on this PC."
-        : "No servers saved yet. Add one with its address (for example mc.hypixel.net).";
+        : T("v.servers.empty", "No servers saved yet. Add one with its address (for example mc.hypixel.net).");
     };
 
     var dlg = document.getElementById("server-dialog");
@@ -2162,21 +2253,21 @@
       label.hidden = true;
     }
     var title = document.querySelector('.view[data-view="installed-mods"] .v3-title');
-    if (title) title.textContent = p ? "MODS · " + p.name.toUpperCase() : "MODS MANAGER / LIBRARY";
+    if (title) title.textContent = p ? T("k.mods_word", "MODS") + " · " + p.name : T("k.mods_manager", "MODS MANAGER / LIBRARY");
   }
 
   function paintSelect(versions) {
     if (!select) return;
     var html = "";
     if (state.profiles.length) {
-      html += '<optgroup label="Profiles">';
+      html += '<optgroup label="' + T("k.profiles", "Profiles") + '">';
       state.profiles.forEach(function (p) {
         html += '<option value="profile:' + p.id + '"' + (p.id === state.activeId ? " selected" : "") + ">" +
           p.name + " — " + p.version + (p.loader ? " (" + p.loader + ")" : "") + "</option>";
       });
       html += "</optgroup>";
     }
-    html += '<optgroup label="Versions">';
+    html += '<optgroup label="' + T("k.versions_word", "Versions") + '">';
     (versions || []).slice(0, 40).forEach(function (v) {
       html += '<option value="' + v.id + '">' + (v.type === "release" ? T("k.release", "Release") + " " : T("k.snapshot", "Snapshot") + " ") + v.id + "</option>";
     });
@@ -2270,6 +2361,11 @@
     });
   }
 
+  document.addEventListener("apex:profile-cleared", function (e) {
+    state.activeId = null;
+    save({ activeProfile: null }).then(function () { paintChip(); });
+    if (window.ApexSetVersion) window.ApexSetVersion((e.detail && e.detail.version) || "");
+  });
   document.addEventListener("apex:profile", function (e) {
     var p = e.detail;
     var sel = document.getElementById("version-select");
@@ -2309,7 +2405,7 @@
   function refresh() {
     var m = api();
     var p = activeProfile();
-    if (!m || !m.perfStatus) { count.textContent = "-/-"; names.textContent = "desktop app only"; return Promise.resolve(null); }
+    if (!m || !m.perfStatus) { count.textContent = "-/-"; names.textContent = T("k.desktop_only", "desktop app only"); return Promise.resolve(null); }
     if (!p) { count.textContent = "0/0"; names.textContent = "pick a profile first"; return Promise.resolve(null); }
     return m.perfStatus({ profileId: p.id }).then(function (res) {
       if (res && res.ok) { paint(res); return res; }
