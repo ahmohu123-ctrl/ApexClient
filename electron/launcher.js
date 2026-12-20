@@ -565,7 +565,7 @@ class Launcher {
     const tried = [];
     const good = [];
     const seen = new Set();
-    const deadline = Date.now() + 30000;
+    const deadline = Date.now() + 15000;
     const tryOne = async (p, why) => {
       if (Date.now() > deadline) return;
       this.onLog('probing java: ' + p + ' (' + why + ')');
