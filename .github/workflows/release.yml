@@ -175,7 +175,14 @@ jobs:
           if (-not $setup) { throw "the 1.5.4 setup was not built" }
           Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\Apex Client\Apex Client.exe'
-          if (-not (Test-Path $exe)) { throw "installed exe not found" }
+          $deadline = (Get-Date).AddMinutes(3)
+          while ((Get-Date) -lt $deadline -and -not (Test-Path $exe)) { Start-Sleep -Seconds 3 }
+          if (-not (Test-Path $exe)) {
+            Write-Host "not at $exe - what is on disk:"
+            Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Filter 'Apex Client.exe' -ErrorAction SilentlyContinue | Select-Object FullName
+            Get-ChildItem $env:LOCALAPPDATA -Directory | Select-Object Name
+            throw "installed exe not found"
+          }
           Write-Host "installed: $exe"
       - name: Let the installed app find, download and describe the update
         shell: pwsh
