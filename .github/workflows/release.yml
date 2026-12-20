@@ -207,9 +207,14 @@ jobs:
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\Apex Client\Apex Client.exe'
           if (-not (Test-Path $exe)) { throw "installed exe not found after the update" }
           # the app is packaged in an asar, so the version comes from the exe itself
+          # Windows reports four parts (1.5.5.0); compare the parts that matter
           $version = (Get-Item $exe).VersionInfo.ProductVersion
+          $want = [version]$state.available
+          $got = [version]$version
           Write-Host "installed version after update: $version (expected $($state.available))"
-          if ($version -ne $state.available) { throw "after the update the install is $version, expected $($state.available)" }
+          if ($got.Major -ne $want.Major -or $got.Minor -ne $want.Minor -or $got.Build -ne $want.Build) {
+            throw "after the update the install is $version, expected $($state.available)"
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
