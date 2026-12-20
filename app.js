@@ -2303,8 +2303,10 @@
       html += "</optgroup>";
     }
     html += '<optgroup label="' + T("k.versions_word", "Versions") + '">';
-    (versions || []).slice(0, 40).forEach(function (v) {
-      html += '<option value="' + v.id + '">' + (v.type === "release" ? T("k.release", "Release") + " " : T("k.snapshot", "Snapshot") + " ") + v.id + "</option>";
+    // official releases only: a snapshot in this list is a version he can pick
+    // and then cannot play with any mod at all
+    (versions || []).filter(function (v) { return v.type === "release"; }).slice(0, 40).forEach(function (v) {
+      html += '<option value="' + v.id + '">' + T("k.release", "Release") + " " + v.id + "</option>";
     });
     html += "</optgroup>";
     select.innerHTML = html;
