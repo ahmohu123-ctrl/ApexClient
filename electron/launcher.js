@@ -653,57 +653,101 @@ class Launcher {
     }
   }
 
+  // The launcher owns its Java. Nothing here depends on what the machine has:
+  // the version's own metadata names the runtime it needs, the launcher keeps one
+  // per component under its own runtime folder, and if it is not there it is
+  // downloaded. A fresh Windows box with no Java installed behaves exactly like
+  // this one.
+  ownRuntime(component, need) {
+    const names = [component, 'jre' + need, 'jdk' + need].filter(Boolean);
+    for (const name of names) {
+      const exe = path.join(this.paths.java, name, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+      if (!fs.existsSync(exe)) continue;
+      const launchPath = process.platform === 'win32'
+        ? (fs.existsSync(path.join(this.paths.java, name, 'bin', 'javaw.exe'))
+            ? path.join(this.paths.java, name, 'bin', 'javaw.exe') : exe)
+        : exe;
+      return { path: launchPath, major: need, ok: true, why: 'the launcher\'s own ' + name };
+    }
+    return null;
+  }
+
   async ensureJava(manualPath) {
-    // the path that launched this profile last time is the answer, not a hint:
-    // searching every launch is how a working machine ended up on a search loop
-    const cached = this.cachedJava || null;
-    if (cached && fs.existsSync(cached)) {
-      const major = await this.javaMajor(cached);
-      if (major && major >= (this.requiredJava || 21)) {
-        this.onLog('java: reusing ' + cached + ' from the last launch (Java ' + major + ')');
-        this.lastJavaPath = cached;
-        return { path: cached, major, ok: true, why: 'last launch' };
-      }
-      this.onLog('java: the last launch used ' + cached + ' but it is not usable now (' + (major ? 'Java ' + major : 'no version') + ') - searching');
-    }
-    const found = await this.findJava(manualPath, true);
-    if (found) {
-      this.onLog('java: using ' + found.path + ' (' + found.why + ')');
-      this.lastJavaPath = found.path;
-      return found;
-    }
     const need = this.requiredJava || 21;
-    this.step('Downloading Java ' + need + ' (none found)');
-    this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, percent: 0, required: need });
-    const data = await getJson(ADOPTIUM(need));
-    const pkg = data && data[0] && data[0].binary && data[0].binary.package;
-    if (!pkg || !pkg.link) throw new Error('No Java ' + need + ' build available for this platform');
-    const archive = path.join(this.paths.java, /\.zip$/i.test(pkg.name || '') ? 'jre21.zip' : 'jre21.tar.gz');
-    const total = (pkg.size || 0);
-    let got = 0;
-    await download(pkg.link, archive, (n) => {
-      got += n;
-      this._lastEmit = Date.now();
-      this._step = 'downloading Java 21 (' + Math.round(got / 1048576) + ' MB)';
-      // one progress line four times a second, not one per chunk
-      const now = Date.now();
-      if (!this._javaEmitAt || now - this._javaEmitAt > 250) {
-        this._javaEmitAt = now;
-        this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
-      }
-    });
-    this.step('Unpacking Java');
-    await this.unpackArchive(archive, this.paths.java);
-    try { fs.rmSync(archive, { force: true }); } catch (e) {}
-    const entries = fs.readdirSync(this.paths.java).filter((n) => n.startsWith('jdk') || n.startsWith('jre'));
-    for (const e of entries) {
-      const exe = path.join(this.paths.java, e, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
-      if (fs.existsSync(exe)) {
-        this.step('Java ' + need + ' is ready');
-        return { path: exe, major: need, downloaded: true };
-      }
+    const component = this.javaComponent || ('java-runtime-' + need);
+
+    // 1. the runtime this launcher owns for this version's component
+    const own = this.ownRuntime(component, need);
+    if (own) {
+      this.onLog('java: using the launcher\'s own ' + component + ' (' + own.path + ')');
+      this.lastJavaPath = own.path;
+      return own;
     }
-    throw new Error('Java extracted but no java executable found');
+
+    // 2. a Java chosen explicitly in Settings, and only that
+    if (manualPath) {
+      const picked = await this.probeJava(manualPath, 'chosen in Settings');
+      if (picked.ok && picked.major >= need) {
+        this.onLog('java: using the Java chosen in Settings: ' + picked.path);
+        this.lastJavaPath = picked.path;
+        return picked;
+      }
+      this.onLog('java: the Java chosen in Settings is not usable (' + picked.why + ') - downloading ' + component);
+    }
+
+    // 3. download it, once, with a visible number
+    this.step('Downloading Java ' + need + ' (' + component + ')');
+    this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, percent: 0, required: need });
+    let pkg;
+    try {
+      const data = await getJson(ADOPTIUM(need));
+      pkg = data && data[0] && data[0].binary && data[0].binary.package;
+    } catch (e) {
+      throw new Error('Java ' + need + ' download failed (' + (e && e.message ? e.message : e) + ') - press PLAY to retry');
+    }
+    if (!pkg || !pkg.link) throw new Error('Java ' + need + ' download failed (no build for this platform) - press PLAY to retry');
+    const archive = path.join(this.paths.java, /[.]zip$/i.test(pkg.name || '') ? 'jre' + need + '.zip' : 'jre' + need + '.tar.gz');
+    const total = pkg.size || 0;
+    let got = 0;
+    try {
+      await download(pkg.link, archive, (n) => {
+        got += n;
+        this._step = 'downloading Java ' + need + ' (' + Math.round(got / 1048576) + ' MB)';
+        const now = Date.now();
+        if (!this._javaEmitAt || now - this._javaEmitAt > 250) {
+          this._javaEmitAt = now;
+          this.onProgress({ phase: 'java', label: 'Downloading Java ' + need, done: got, total, percent: total ? Math.min(99, Math.round((got / total) * 100)) : 0 });
+        }
+      });
+    } catch (e) {
+      throw new Error('Java ' + need + ' download failed (' + (e && e.message ? e.message : e) + ') - press PLAY to retry');
+    }
+
+    this.step('Unpacking Java ' + need);
+    const staging = path.join(this.paths.java, 'unpack-' + Date.now());
+    try {
+      fs.mkdirSync(staging, { recursive: true });
+      await this.unpackArchive(archive, staging);
+    } catch (e) {
+      throw new Error('Java ' + need + ' could not be unpacked (' + (e && e.message ? e.message : e) + ') - press PLAY to retry');
+    }
+    try { fs.rmSync(archive, { force: true }); } catch (e) {}
+    const top = fs.readdirSync(staging).filter((n) => fs.existsSync(path.join(staging, n, 'bin')));
+    if (!top.length) throw new Error('Java ' + need + ' unpacked but has no bin folder - press PLAY to retry');
+    const dest = path.join(this.paths.java, component);
+    try {
+      fs.rmSync(dest, { recursive: true, force: true });
+      fs.renameSync(path.join(staging, top[0]), dest);
+      fs.rmSync(staging, { recursive: true, force: true });
+    } catch (e) {
+      throw new Error('Java ' + need + ' could not be installed (' + e.message + ') - press PLAY to retry');
+    }
+    const installed = this.ownRuntime(component, need);
+    if (!installed) throw new Error('Java ' + need + ' was installed but its java executable is missing - press PLAY to retry');
+    this.step('Java ' + need + ' is ready');
+    this.onLog('java: downloaded and installed ' + component + ' at ' + installed.path);
+    this.lastJavaPath = installed.path;
+    return installed;
   }
 
   // ----------------------------------------------------------------- launch
