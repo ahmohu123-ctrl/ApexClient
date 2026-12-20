@@ -368,7 +368,7 @@
                 </select>
               </div>
               <div class="setting" data-group="about">
-                <div class="setting-copy"><h3 data-i18n="v.settings.version">Version</h3><p id="about-version">1.5.6</p></div>
+                <div class="setting-copy"><h3 data-i18n="v.settings.version">Version</h3><p id="about-version-row"></p></div>
                 <button class="btn btn-quiet" type="button" data-action="open-folder" data-i18n="v.settings.folder">Open folder</button>
               </div>
             </div>
@@ -493,11 +493,11 @@
       <label class="dialog-label" for="profile-loader" data-i18n="dialog.profile.loader">Loader</label>
       <select class="select" id="profile-loader">
         <option value="fabric">Fabric</option>
-        <option value="forge">Forge</option>
-        <option value="neoforge">NeoForge</option>
-        <option value="quilt">Quilt</option>
         <option value="" data-i18n="dialog.profile.vanilla">Vanilla (no mods)</option>
       </select>
+      <!-- Forge, NeoForge and Quilt are not wired up in the launcher yet. They used
+           to be offered here and the game then started without them: a choice that
+           cannot succeed is worse than one that is not there. -->
       <p class="dialog-error" id="profile-error" hidden></p>
       <div class="dialog-actions">
         <button class="btn btn-quiet" id="profile-cancel" type="button">Cancel</button>

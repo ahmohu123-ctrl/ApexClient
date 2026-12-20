@@ -42,7 +42,7 @@
       "k.profiles": "Profiles", "k.versions_word": "Versions",
       "k.search_mods_short": "Search mods...", "k.no_mods_for_version": "No mods installed for {v} yet. Install one from Download Mods.",
       "k.mods_word": "MODS", "k.mods_manager": "MODS MANAGER / LIBRARY", "k.desktop_only": "desktop app only", "k.no_mods_yet": "No mods installed for this profile yet.", "k.search_hint": "Type in the search box to find mods on Modrinth.",
-      "k.auto_java": "Auto - Java 21", "k.open_browser": "Open the browser",
+      "k.auto_java": "Auto - this version's Java", "k.open_browser": "Open the browser",
       "k.ms_waiting": "Waiting for you to finish in the browser...",
       "k.checking_pc": "Checking what is on this PC...",
       "k.install_new_version": "Install New Version",
@@ -200,7 +200,7 @@
       "k.profiles": "البروفايلات", "k.versions_word": "الإصدارات",
       "k.search_mods_short": "ابحث في المودات...", "k.no_mods_for_version": "لا توجد مودات مثبّتة لـ {v} بعد. ثبّت واحدًا من تنزيل المودات.",
       "k.mods_word": "مودات", "k.mods_manager": "مدير المودات / المكتبة", "k.desktop_only": "من تطبيق الديسكتوب بس", "k.no_mods_yet": "لا توجد مودات مثبّتة لهذا البروفايل بعد.", "k.search_hint": "اكتب في خانة البحث لتجد مودات على Modrinth.",
-      "k.auto_java": "تلقائي - جافا 21", "k.open_browser": "افتح المتصفح",
+      "k.auto_java": "تلقائي - Java المناسب لهذا الإصدار", "k.open_browser": "افتح المتصفح",
       "k.ms_waiting": "مستنيينك تخلص في المتصفح...",
       "k.checking_pc": "بنتأكد إيه الموجود على الجهاز...",
       "k.install_new_version": "تثبيت إصدار جديد",
@@ -252,7 +252,7 @@
       "v.skins.sub": "جلدك وكابك من حسابك مباشرة.",
       "v.skins.kicker": "الجلود",
       "v.settings.version": "الإصدار",
-      "v.settings.updates.note": "مع بداية التشغيل وكل ساعة.",
+      "v.settings.updates.note": "مع بداية التشغيل وكل 10 دقائق.",
       "v.settings.updates": "التحقق من التحديثات",
       "v.settings.sub": "اللغة والذاكرة وجافا والتحديثات.",
       "v.settings.never": "أبدًا",
@@ -353,7 +353,7 @@
     bridge.appVersion().then(function (res) {
       var v = (res && (res.version || (res.value && res.value.version))) || "";
       if (!v) return;
-      ["about-version", "apex-ver-label", "apex-ver-foot"].forEach(function (id) {
+      ["about-version", "about-version-row", "apex-ver-label", "apex-ver-foot"].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.textContent = id === "apex-ver-label" ? "v" + v : (id === "apex-ver-foot" ? "v" + v : v);
       });

@@ -318,7 +318,17 @@ class Launcher {
           try {
             if (await exists(job.dest)) {
               const st = fs.statSync(job.dest);
-              if (!job.size || st.size === job.size) { done += st.size || job.size || 0; emit(job.label); lastErr = null; break; }
+              // a size match is not a check: a corrupt file of exactly the right
+              // size used to be accepted here and never hashed
+              if (!job.size || st.size === job.size) {
+                let good = true;
+                if (job.sha1) {
+                  const have = await hashFile(job.dest);
+                  good = String(have).toLowerCase() === String(job.sha1).toLowerCase();
+                  if (!good) { try { fs.rmSync(job.dest, { force: true }); } catch (e3) {} }
+                }
+                if (good) { done += st.size || job.size || 0; emit(job.label); lastErr = null; break; }
+              }
             }
             await download(job.url, job.dest, (n) => { done += n; emit(job.label); });
             if (!job.size) done += 1;
@@ -1115,6 +1125,11 @@ class Launcher {
       this.child = null;
       logStream.end();
       const lived = Date.now() - startedAt;
+      if (this._stopped) {
+        this._stopped = false;
+        this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100, stopped: true });
+        return;
+      }
       // A process that exits in seconds did not play the game, whatever its exit
       // code says. This used to ask only when the code was non-zero, so a game
       // that died in two seconds with code 0 fell through to "Ready to play".
@@ -1194,6 +1209,10 @@ class Launcher {
   }
 
   stop() {
+    // A launch he ended is not a crash. Without this flag the exit handler ran
+    // the window check, found no window, and told him the game had failed right
+    // after starting - every time he pressed STOP on a slow launch.
+    this._stopped = true;
     if (this.child) { this.child.kill(); this.child = null; return true; }
     return false;
   }
