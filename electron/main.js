@@ -7,6 +7,7 @@ const { Auth, writeClientId } = require('./auth');
 const { Log } = require('./log');
 const focus = require('./focus');
 const path = require('path');
+const os = require('os');
 const http = require('http');
 const fs = require('fs');
 
@@ -654,7 +655,15 @@ app.whenReady().then(async () => {
       };
     } catch (err) { return { ok: false, error: err.message }; }
   });
-  handle('apex:info', () => ({ gameDir: launcher.paths.base, platform: process.platform, versions: process.versions }));
+  // the settings screen needs the machine's real RAM: a 4 GB default on a 4 GB
+  // laptop is how a launcher asks for more memory than the machine has
+  handle('apex:info', () => ({
+    gameDir: launcher.paths.base,
+    platform: process.platform,
+    versions: process.versions,
+    totalMemoryMb: Math.round(os.totalmem() / 1048576),
+    freeMemoryMb: Math.round(os.freemem() / 1048576)
+  }));
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:/i.test(target)) shell.openExternal(target);

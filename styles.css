@@ -1740,3 +1740,24 @@ html[dir="rtl"] .focus-gain-value,
 html[dir="rtl"] .focus-before { text-align: right; }
 html[dir="rtl"] .focus-ram { text-align: left; }
 .focus-stat bdi { font-weight: 700; }
+
+/* ------------------------------------------------ sweep fixes (1.6.8)
+   Each rule answers one measured defect at 1280x720; nothing here changes
+   layout above the lists. */
+/* the third news tile's caption stays inside its tile, two lines then an ellipsis */
+.thumb-body { -webkit-line-clamp: 2; padding-right: 6px; overflow-wrap: anywhere; }
+/* a list ends above the fixed PLAY bar with a fade instead of being sliced */
+.v3-list, .ax-modlist, #mods-results, #versions-list, .dm-list, .installed-list, .mods-grid {
+  padding-bottom: 26px !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), rgba(0,0,0,0));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), rgba(0,0,0,0));
+}
+/* the search field and the sort select on the mods browser are the same height */
+#mods-search, #dm-sort-select, .v3-select-sort .v3-native, .v3-select .v3-native { height: 32px !important; }
+/* the performance pill matches the buttons beside it: same row, same height */
+.v3-tools { align-items: center; }
+.perf-line { display: inline-flex; align-items: center; gap: 6px; height: 30px; box-sizing: border-box; }
+/* the empty state keeps the same distance from the filters as on every other screen */
+.v3-pills + .empty-state, .v3-pills ~ .empty-state { margin-top: 22px; }
+/* two buttons on one settings row are the same width */
+#java-browse, #java-auto { width: 100px; }

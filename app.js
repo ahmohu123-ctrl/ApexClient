@@ -1100,11 +1100,26 @@
       setStatus("Downloading " + (p.files || 0) + " files (" + Math.round((p.speed || 0) / 1048576 * 10) / 10 + " MB/s) • " + Math.round(p.percent || 0) + "%", "downloading");
       if (setPlay) setPlay("working", "Downloading assets " + Math.round(p.percent || 0) + "%", p.percent);
     } else if (p.phase === "prep") {
-      // every launch step reports itself, so the button never sits still
+      // every launch step reports itself, so the button never sits still.
+      // A step that is quietly downloading a Java runtime used to reach the
+      // button as "Still working: downloading done (226s)" - a counter with no
+      // explanation, which on a first launch looks like nothing is happening.
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      if (setPlay) setPlay("working", p.label || "Preparing...", null);
-      setStatus(p.label || "Preparing...", "downloading");
-      if (window.ApexDesktopNote) window.ApexDesktopNote(p.label);
+      var raw = String(p.label || "Preparing...");
+      var step = String(p.step || "");
+      var plain = raw;
+      if (/^still working/i.test(raw)) {
+        if (/java/i.test(step)) {
+          plain = "Downloading Java 21 - this happens once, it can take a few minutes";
+        } else if (/download/i.test(step)) {
+          plain = "Downloading Minecraft files - still going";
+        } else {
+          plain = "Working: " + step.replace(/^downloading /, "") + " - still going";
+        }
+      }
+      if (setPlay) setPlay("working", plain, null);
+      setStatus(plain, "downloading");
+      if (window.ApexDesktopNote) window.ApexDesktopNote(plain);
     } else if (p.phase === "java") {
       var mb = p.done ? " (" + Math.round(p.done / 1048576) + " MB" + (p.total ? " / " + Math.round(p.total / 1048576) + " MB" : "") + ")" : "";
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
@@ -2192,20 +2207,81 @@
 
   // ------------------------------------------------------- memory for the game
   var memSel = document.getElementById("settings-memory");
-  var savedMem = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
-  if (window.apexDesktop && window.apexDesktop.prefs) {
-    window.apexDesktop.prefs.get().then(function (res) {
-      var fromFile = res && res.prefs && res.prefs.memoryMb;
-      if (fromFile && memSel) {
-        localStorage.setItem("apex.memoryMb", String(fromFile));
-        memSel.value = Math.round(fromFile / 1024) + " GB";
-      }
-    }).catch(function () {});
+  // What the machine actually has decides what may be offered. A flat 4 GB on a
+  // 4 GB laptop is the launcher asking for more memory than exists, and the game
+  // then cannot start. Two GB stay with the system, and the list stops at the
+  // machine's own size.
+  function apexMemoryPlan(totalMb) {
+    var totalGb = Math.max(1, Math.floor((Number(totalMb) || 0) / 1024));
+    var totalShown = Math.round((Number(totalMb) || 0) / 1024 * 10) / 10;
+    // a machine at or under 3 GB gets the smallest setting and a plain warning:
+    // there is nothing honest to offer above what it has
+    var maxGb = totalGb <= 3 ? 2 : Math.min(8, totalGb - 2);
+    var pick = Math.min(maxGb, Math.max(2, Math.round(totalGb / 2)));
+    return { totalGb: totalGb, totalShown: totalShown || totalGb, maxGb: maxGb, pick: pick, tight: totalGb <= 3 };
+  }
+  function apexPaintMemory(plan, savedMb) {
+    if (!memSel) return;
+    var values = [];
+    for (var gb = 2; gb <= plan.maxGb; gb += 2) values.push(gb);
+    if (values[values.length - 1] !== plan.maxGb) values.push(plan.maxGb);
+    memSel.innerHTML = "";
+    values.forEach(function (v) {
+      var o = document.createElement("option");
+      o.value = String(v);
+      o.textContent = v + " GB";
+      memSel.appendChild(o);
+    });
+    var wanted = savedMb ? Math.round(Number(savedMb) / 1024) : plan.pick;
+    if (values.indexOf(wanted) === -1) {
+      wanted = values.reduce(function (best, v) {
+        var d = Math.abs(v - wanted);
+        var bd = Math.abs(best - wanted);
+        return d < bd || (d === bd && v > best) ? v : best;
+      }, values[0]);
+    }
+    memSel.value = String(wanted);
+    if (!savedMb) {
+      localStorage.setItem("apex.memoryMb", String(wanted * 1024));
+      if (window.apexDesktop && window.apexDesktop.prefs) window.apexDesktop.prefs.set({ memoryMb: wanted * 1024 }).catch(function () {});
+    }
+    var note = document.querySelector('[data-i18n="v.settings.memory.note"]');
+    if (note) {
+      note.textContent = plan.tight
+        ? "Allocated to the game. This machine has about " + plan.totalShown + " GB of RAM, which is less than Minecraft needs. 2 GB is the smallest setting there is and the game may still struggle."
+        : "Allocated to the game. This machine has " + plan.totalGb + " GB, so " + plan.maxGb + " GB is the most the game can be given.";
+    }
   }
   if (memSel) {
-    if (savedMem) memSel.value = savedMem + " GB";
+    var savedMem = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
+    var memPlan = null;
+    var memSaved = savedMem || 0;
+    var paint = function () {
+      if (memPlan) apexPaintMemory(memPlan, memSaved);
+    };
+    if (window.apexDesktop && window.apexDesktop.info) {
+      window.apexDesktop.info().then(function (info) {
+        memPlan = apexMemoryPlan(info && info.totalMemoryMb);
+        return window.apexDesktop.prefs ? window.apexDesktop.prefs.get().catch(function () { return null; }) : null;
+      }).then(function (res) {
+        var fromFile = res && res.prefs && res.prefs.memoryMb;
+        if (fromFile) {
+          memSaved = fromFile;
+          localStorage.setItem("apex.memoryMb", String(fromFile));
+        }
+        paint();
+      }).catch(function () {
+        memPlan = apexMemoryPlan(0);
+        paint();
+      });
+    } else {
+      memPlan = apexMemoryPlan(0);
+      paint();
+    }
     memSel.addEventListener("change", function () {
-      var gb = parseInt(memSel.value, 10) || 4;
+      var gb = parseInt(memSel.value, 10) || (memPlan ? memPlan.pick : 2);
+      if (memPlan && gb > memPlan.maxGb) gb = memPlan.maxGb;
+      memSaved = gb * 1024;
       localStorage.setItem("apex.memoryMb", String(gb * 1024));
       if (window.apexDesktop && window.apexDesktop.prefs) window.apexDesktop.prefs.set({ memoryMb: gb * 1024 }).catch(function () {});
       if (window.ApexEngine && window.ApexEngine.state && window.ApexEngine.state.settings) {
@@ -2292,7 +2368,9 @@
       var loaderSel = document.getElementById("dm-loader-select");
       var ld = loaderSel && loaderSel.value ? loaderSel.value : "Fabric";
       ld = ld.charAt(0).toUpperCase() + ld.slice(1);
-      label.textContent = (v && v.indexOf("profile:") !== 0 ? v + " · " + ld : "");
+      // the dropdown beside it already names the version: this line says the
+      // loader only, instead of printing the same selection twice
+      label.textContent = (v && v.indexOf("profile:") !== 0 ? ld : "");
       label.hidden = !label.textContent;
     }
     var title = document.querySelector('.view[data-view="installed-mods"] .v3-title');
