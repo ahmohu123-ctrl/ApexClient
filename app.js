@@ -13,7 +13,7 @@
       "news.title": "WHAT'S NEW",
       "news.body": "Update artwork for most update version 1.21/1.22",
       "news.third": "Patch Notes", "news.third.body": "Patch notes and known issues",
-      "account.online": "Online", "versions.label": "VERSIONS", "status.ready": "Ready to play",
+      "account.online": "Online", "versions.label": "VERSIONS", "k.version_one": "VERSION", "status.ready": "Ready to play",
       "play": "PLAY",
       "mods.installApex": "Install APEX Menu", "mods.addJar": "Add Mod (.jar)",
       "mods.all": "All", "mods.enabled": "Enabled", "mods.disabled": "Disabled",
@@ -163,7 +163,7 @@
       "news.title": "الجديد",
       "news.body": "صور التحديث لأغلب نسخة 1.21/1.22",
       "news.third": "ملاحظات الإصدار", "news.third.body": "ملاحظات ومشاكل معروفة",
-      "account.online": "متصل", "versions.label": "الإصدارات", "status.ready": "جاهز للعب",
+      "account.online": "متصل", "versions.label": "الإصدارات", "k.version_one": "الإصدار", "status.ready": "جاهز للعب",
       "play": "العب",
       "mods.installApex": "تثبيت APEX Menu", "mods.addJar": "إضافة مود (.jar)",
       "mods.all": "الكل", "mods.enabled": "مُفعّل", "mods.disabled": "معطّل",
@@ -2263,7 +2263,7 @@
       html += '<optgroup label="' + T("k.profiles", "Profiles") + '">';
       state.profiles.forEach(function (p) {
         html += '<option value="profile:' + p.id + '"' + (p.id === state.activeId ? " selected" : "") + ">" +
-          p.name + " — " + p.version + (p.loader ? " (" + p.loader + ")" : "") + "</option>";
+          p.name + "</option>";
       });
       html += "</optgroup>";
     }
