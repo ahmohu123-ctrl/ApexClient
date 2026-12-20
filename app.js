@@ -1584,6 +1584,7 @@
         if (res && res.ok) {
           var n = (res.added || []).length;
           var r = (res.replaced || []).length;
+          if ((res.moved || []).length) toast("Moved " + (res.moved || []).length + " older APEX Menu jar to mods-disabled");
           btn.textContent = n ? "Installed" : (r ? "Updated" : "Already there");
           toast(n ? "APEX Menu copied into " + p.name + "." : (r ? "APEX Menu updated in " + p.name + "." : "APEX Menu is already up to date in " + p.name + "."));
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
@@ -2014,7 +2015,9 @@
           paint(res.status);
           var got = (res.installed || []).length;
           var failed = (res.failed || []).length;
+          var moved = (res.moved || []).length;
           toast(got ? "Installed " + got + " performance mod" + (got === 1 ? "" : "s") + (failed ? ", " + failed + " not available for " + p.version : "") : "Nothing new to install.");
+          if (moved) toast("Moved " + moved + " older cop" + (moved === 1 ? "y" : "ies") + " to mods-disabled");
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
         })
         .catch(function (err) {

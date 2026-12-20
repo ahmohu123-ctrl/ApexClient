@@ -444,7 +444,13 @@ app.whenReady().then(async () => {
 
   mods = new Mods({
     baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient'),
-    onProgress: sendProgress
+    onProgress: sendProgress,
+    // every MODS/BUNDLED/PERF/MOVED line lands in launcher.log, so a jar the
+    // launcher moved aside can always be found again from the log
+    onLog: (line) => {
+      logLine('MODS ', String(line).trim());
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:log', line);
+    }
   });
   handle('mods:search', async (_e, opts) => {
     try { return { ok: true, ...(await mods.search(opts)) }; } catch (err) { return { ok: false, error: err.message }; }

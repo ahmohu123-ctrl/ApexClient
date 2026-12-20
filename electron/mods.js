@@ -190,7 +190,7 @@ class Mods {
   }
 
   async ensureBundledMods(gameVersion, loader, profileId) {
-    const out = { added: [], replaced: [], removed: [], skipped: [] };
+    const out = { added: [], replaced: [], moved: [], skipped: [] };
     const index = this.bundledIndex();
     const entry = index[String(gameVersion)] && index[String(gameVersion)][(loader || 'fabric')];
     if (!entry || !entry.file) { this.onLog('BUNDLED apexmenu: no entry for ' + gameVersion + ' / ' + (loader || 'fabric')); return out; }
@@ -238,15 +238,41 @@ class Mods {
       out.skipped.push(entry.file + ': ' + (e && e.message ? e.message : e));
       return out;
     }
-    // a profile must never carry two APEX Menu jars: drop the older ones
+    // a profile must never carry two APEX Menu jars: the older one is moved to
+    // mods-disabled, never deleted, and the move is reported so it is not silent
     try {
       for (const f of await fsp.readdir(dir)) {
-        if (!/^apexmenu.*\.jar(\.disabled)?$/i.test(f)) continue;
+        if (!/^apexmenu.*\.jar$/i.test(f)) continue;
         if (f === entry.file) continue;
-        try { await fsp.unlink(path.join(dir, f)); out.removed.push(f); this.onLog('REMOVED stale ' + f + ' from ' + dir); } catch (e) { /* leave it */ }
+        try {
+          const to = await this.stashFile(dir, f);
+          out.moved.push({ file: f, to });
+          this.onLog('MOVED stale ' + f + ' -> ' + to);
+        } catch (e) {
+          this.onLog('MOVED stale ' + f + ' result=error:' + (e && e.message ? e.message : e) + ' (left in place)');
+        }
       }
     } catch (e) { /* listing is best effort */ }
     return out;
+  }
+
+  // A jar the launcher does not want in the mods folder is never deleted: it is
+  // moved to <profile>/mods-disabled, which the game does not read, and the
+  // path is logged so the user can put it back whenever they like.
+  stashDir(dir) {
+    return path.join(path.dirname(dir), 'mods-disabled');
+  }
+
+  async stashFile(dir, name) {
+    const stash = this.stashDir(dir);
+    await fsp.mkdir(stash, { recursive: true });
+    let target = path.join(stash, name);
+    if (fs.existsSync(target)) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      target = path.join(stash, name.replace(/\.jar$/i, '') + '.' + stamp + '.jar');
+    }
+    await fsp.rename(path.join(dir, name), target);
+    return target;
   }
 
   // A profile keeps its mods in its own folder, so a new profile starts clean
@@ -540,28 +566,40 @@ class Mods {
         const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
         if (!file) throw new Error('that version has no file');
         const dest = path.join(dir, file.filename);
-        if (!fs.existsSync(dest)) await download(file.url, dest, null);
-        if (rec.file && rec.file !== file.filename) {
-          try { fs.rmSync(path.join(dir, rec.file), { force: true }); } catch (e) {}
-        }
-        man[p.slug] = { file: file.filename, version: v.version_number, match: picked.match };
-        this.writePerfManifest(profileId, man);
-        // two jars of the same mod crash the game: keep only the one just installed
+        const staged = dest + '.incoming';
+        await download(file.url, staged, null);
+        // a second enabled copy of the same mod crashes the game, so the older
+        // one is parked in mods-disabled first; if that move fails nothing is
+        // installed at all, because deleting the user's jar is not an option
+        const moved = [];
         try {
-          const mine = await readJarMeta(dest);
+          const mine = await readJarMeta(staged);
           if (mine && mine.id) {
             for (const n of await fsp.readdir(dir)) {
               if (n === file.filename) continue;
               if (!/\.jar$/i.test(n)) continue; // a disabled copy stays, the user turned it off
               const other = await readJarMeta(path.join(dir, n));
-              if (other && other.id && other.id === mine.id) {
-                fs.rmSync(path.join(dir, n), { force: true });
-                out.removed = (out.removed || []).concat([n]);
-                this.onLog('PERF duplicate removed id=' + mine.id + ' file=' + n + ' kept=' + file.filename);
-              }
+              if (!other || !other.id || other.id !== mine.id) continue;
+              const to = await this.stashFile(dir, n);
+              moved.push({ file: n, to });
+              this.onLog('MOVED duplicate id=' + mine.id + ' file=' + n + ' -> ' + to);
             }
           }
-        } catch (e) { this.onLog('PERF duplicate check failed: ' + (e && e.message ? e.message : e)); }
+          if (rec.file && rec.file !== file.filename && fs.existsSync(path.join(dir, rec.file))) {
+            try { const to = await this.stashFile(dir, rec.file); moved.push({ file: rec.file, to }); this.onLog('MOVED previous ' + rec.file + ' -> ' + to); } catch (e) {}
+          }
+          try { fs.renameSync(staged, dest); }
+          catch (e) {
+            try { fs.rmSync(dest, { force: true }); } catch (e2) {}
+            fs.renameSync(staged, dest);
+          }
+        } catch (e) {
+          try { fs.rmSync(staged, { force: true }); } catch (e3) {}
+          throw new Error('left the existing copy alone: ' + (e && e.message ? e.message : e));
+        }
+        man[p.slug] = { file: file.filename, version: v.version_number, match: picked.match };
+        this.writePerfManifest(profileId, man);
+        out.moved = (out.moved || []).concat(moved);
         out.installed.push({ slug: p.slug, file: file.filename, version: v.version_number, match: picked.match });
         this.onLog('PERF slug=' + p.slug + ' result=installed file=' + file.filename + ' version=' + v.version_number + ' match=' + picked.match);
       } catch (e) {
