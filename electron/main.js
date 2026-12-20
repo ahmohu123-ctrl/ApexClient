@@ -117,7 +117,10 @@ async function runLaunch(opts) {
     });
     logLine('INFO ', 'launch finished in ' + Math.round((Date.now() - startedAt) / 1000) + 's: pid=' + res.pid + ' java=' + res.java);
     if (launcher.lastJavaPath) rememberJava(launcher.lastJavaPath);
-    sendProgress({ phase: 'launching', label: 'Minecraft ' + opts.versionId + ' is running', percent: 100 });
+    // no second "launching" here: the launcher already sent that phase, and its
+    // own watcher sends "running" when the game's window exists. A duplicate
+    // event with an "is running" label was the screen claiming twice.
+    logLine('INFO ', 'spawned: pid=' + res.pid + ', waiting for the game window');
     return res;
   } catch (err) {
     logLine('ERROR', 'launch failed after ' + Math.round((Date.now() - startedAt) / 1000) + 's: ' + (err.stack || err.message));

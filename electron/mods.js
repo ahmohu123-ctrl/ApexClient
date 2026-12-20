@@ -589,19 +589,25 @@ class Mods {
     const dir = this.modsDir('', profileId);
     await fsp.mkdir(dir, { recursive: true });
     const man = this.readPerfManifest(profileId);
-    const out = { installed: [], skipped: [], failed: [] };
+    const out = { installed: [], skipped: [], failed: [], warned: [] };
     const gl = this.glVersionFromLog(profileId);
     out.gl = gl ? gl.major + '.' + gl.minor : null;
     for (const p of PERF_PROJECTS) {
       if (!p.required && !includeOptional) continue;
+      // A GPU below the card's recommended OpenGL version is a warning, not a
+      // block. Measured on a 3.3 context Sodium 0.9.4 still started, so leaving
+      // it out silently would take a working setup away from him. He is told,
+      // and it is installed anyway; if the game then will not start, the mods
+      // list lets him switch Sodium off.
       if (p.glMin && !this.glSupports(gl, p.glMin)) {
         const why = gl
-          ? 'Sodium needs OpenGL ' + p.glMin + ' and this GPU reports ' + gl.major + '.' + gl.minor
-          : 'Sodium needs OpenGL ' + p.glMin + ' and the GPU version is not known yet';
-        out.skipped.push({ slug: p.slug, reason: why });
-        this.onLog('PERF slug=' + p.slug + ' result=skipped gl=' + (gl ? gl.major + '.' + gl.minor : 'unknown') + ' needs=' + p.glMin);
-        if (this.onNote) this.onNote(why + ' - it was left out so the game can start.');
-        continue;
+          ? p.name + ' asks for OpenGL ' + p.glMin + ' and this graphics card reports ' + gl.major + '.' + gl.minor +
+            '. It was still installed - if the game will not start, switch ' + p.name + ' off in Mods.'
+          : p.name + ' asks for OpenGL ' + p.glMin + ' and the card version is not known yet. It was installed anyway - if the game will not start, switch ' + p.name + ' off in Mods.';
+        out.warned = out.warned || [];
+        out.warned.push({ slug: p.slug, reason: why });
+        this.onLog('PERF slug=' + p.slug + ' result=installed-with-warning gl=' + (gl ? gl.major + '.' + gl.minor : 'unknown') + ' recommends=' + p.glMin);
+        if (this.onNote) this.onNote(why);
       }
       const rec = man[p.slug] || {};
       if (rec.file && fs.existsSync(path.join(dir, rec.file))) {

@@ -1113,7 +1113,10 @@
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       setStatus("Starting Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
-      if (setPlay) setPlay("working", "Launching...", 100);
+      // the command is out, the game is not up yet: the bar stops just short of
+      // the end and waits for the window, instead of filling to 100% and then
+      // snapping away a second later (that snap was the flash)
+      if (setPlay) setPlay("working", p.label || "Starting Minecraft", 92);
     } else if (p.phase === "mods") {
       window.ApexModsLoaded = p.count;
       var chipEl = document.getElementById("profile-chip");
@@ -1132,8 +1135,13 @@
     } else if (p.phase === "error") {
       running = false;
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      setStatus("Launch failed: " + p.label, "error");
-      if (setPlay) setPlay("failed", "Launch failed - see LOG");
+      var why = p.label || "Launch failed";
+      setStatus("Launch failed: " + why, "error");
+      if (setPlay) setPlay("failed", "Launch failed");
+      // the reason belongs on the screen, not only in the log: the button keeps
+      // it as a tooltip and it is said out loud once, in the interface language
+      if (playEl) playEl.title = why;
+      if (window.ApexEngine) window.ApexEngine.toast(why);
     }
   });
 

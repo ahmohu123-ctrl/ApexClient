@@ -979,26 +979,68 @@ class Launcher {
     };
     child.stdout.on('data', pipe);
     child.stderr.on('data', pipe);
-    // "we sent the command" is not "the game is up": watch the process. A
-    // process alive past 4 seconds counts as running; one that dies inside
-    // 30 seconds with a non-zero code is a failed launch with a real reason.
+    // "we sent the command" is not "the game is up". The launcher says GAME
+    // RUNNING only when the game's own window exists: a process that survives a
+    // few seconds can still be a game that dies before it ever draws, and that
+    // false claim is what the player sees as a flash of green followed by
+    // nothing. One watcher process polls the window handle and exits on its own.
     const startedAt = Date.now();
-    const aliveCheck = setTimeout(() => {
-      if (this.child === child && !child.killed) {
-        this.onLog('game process alive after 4s: pid=' + child.pid);
-        this.onProgress({ phase: 'running', label: 'Minecraft is running', pid: child.pid, percent: 100 });
-      }
-    }, 4000);
-    if (aliveCheck.unref) aliveCheck.unref();
+    let announced = false;
+    const announceRunning = (why) => {
+      if (announced || this.child !== child) return;
+      announced = true;
+      this.onLog('game is up (' + why + '): pid=' + child.pid + ' after ' + Math.round((Date.now() - startedAt) / 1000) + 's');
+      this.onProgress({ phase: 'running', label: 'Minecraft is running', pid: child.pid, percent: 100 });
+    };
+    let aliveCheck = null;
+    let watcher = null;
+    if (process.platform === 'win32') {
+      const watchScript = [
+        "$ErrorActionPreference='SilentlyContinue';",
+        "$p=Get-Process -Id " + child.pid + ";",
+        "$deadline=(Get-Date).AddSeconds(180);",
+        "while($p -and -not $p.HasExited -and $p.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline){",
+        "  Start-Sleep -Milliseconds 600; $p.Refresh() }",
+        "if($p -and -not $p.HasExited -and $p.MainWindowHandle -ne 0){ 'WINDOW' }",
+        "elseif($p -and -not $p.HasExited){ 'ALIVE' } else { 'GONE' }"
+      ].join(' ');
+      watcher = execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', watchScript],
+        { windowsHide: true, timeout: 200000 },
+        (err, stdout) => {
+          const out = String(stdout || '').trim();
+          if (out === 'WINDOW') { announceRunning('window is open'); return; }
+          if (out === 'ALIVE') { announceRunning('process alive for 3 minutes, no window handle'); return; }
+          this.onLog('window watcher: the game process ended before any window appeared');
+        });
+      if (watcher && watcher.unref) watcher.unref();
+    } else {
+      // other platforms: no window handle to ask for, so keep the old process check
+      aliveCheck = setTimeout(() => { announceRunning('process alive after 4s'); }, 4000);
+      if (aliveCheck.unref) aliveCheck.unref();
+    }
     child.on('exit', (code) => {
-      clearTimeout(aliveCheck);
+      if (aliveCheck) clearTimeout(aliveCheck);
+      if (watcher) { try { watcher.kill(); } catch (e) {} }
       this.child = null;
       logStream.end();
       const lived = Date.now() - startedAt;
       if (code !== 0 && lived < 30000) {
         this.onLog('game exited early: code=' + code + ' after ' + Math.round(lived / 1000) + 's');
         const why = tail.filter((l) => /error|exception|denied|not found/i.test(l)).slice(-2).join(' / ') || tail.slice(-2).join(' / ');
-        this.onProgress({ phase: 'error', label: 'Minecraft closed right after starting (code ' + code + ')' + (why ? ': ' + why.slice(0, 160) : ' - open LOG') });
+        // name the file the reason is in, so he never has to hunt for it: the
+        // launcher's own copy of this launch, plus the game's latest.log and any
+        // crash report the game wrote for itself
+        const gameLog = path.join(p.logs, path.basename(logStream.path || 'game.log'));
+        const latest = path.join(gameDir, 'logs', 'latest.log');
+        const crashDir = path.join(gameDir, 'crash-reports');
+        let crashFile = '';
+        try {
+          const f = fs.readdirSync(crashDir).filter((n) => /crash-.*\.txt$/.test(n)).sort().pop();
+          if (f) crashFile = path.join(crashDir, f);
+        } catch (e) { crashFile = ''; }
+        const where = ' - log: ' + gameLog + (crashFile ? ' | crash report: ' + crashFile : ' | game log: ' + latest);
+        this.onLog('game log file: ' + gameLog + (crashFile ? ' crash report: ' + crashFile : ''));
+        this.onProgress({ phase: 'error', label: 'Minecraft closed right after starting (code ' + code + ')' + (why ? ': ' + why.slice(0, 160) : '') + where, logFile: gameLog, crashFile: crashFile || null });
         return;
       }
       this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100 });
