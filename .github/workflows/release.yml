@@ -150,9 +150,10 @@ jobs:
 
 
   update-proof:
-    # Proves the in-app update on a real Windows install: install the previous
-    # published version, let it see the newer release, download and install it,
-    # then read the version that is on disk afterwards.
+    # Proves the in-app update on a real Windows install, with the real published
+    # release as the destination: this repo is built as 1.5.4 (so it carries the
+    # updater), installed like a user would install it, and then it has to notice
+    # the published 1.5.5, download it, and end up as 1.5.5 on disk.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -161,24 +162,23 @@ jobs:
           node-version: '20'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Download the previous published setup
+      - name: Build this repo as 1.5.4
         shell: pwsh
         run: |
-          $prev = "1.5.5"
-          $url = "https://github.com/ahmohu123-ctrl/ApexClient/releases/download/v$prev/ApexClient-Setup-$prev.exe"
-          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\prev-setup.exe"
-          (Get-Item "$env:RUNNER_TEMP\prev-setup.exe").Length
-      - name: Install it silently
+          npm version 1.5.4 --no-git-tag-version --allow-same-version
+          npx electron-builder --win nsis --publish never
+          Get-ChildItem dist -Filter '*.exe' | Select-Object Name, Length
+      - name: Install it silently, the way a user installs it
         shell: pwsh
         run: |
-          Start-Process -FilePath "$env:RUNNER_TEMP\prev-setup.exe" -ArgumentList '/S' -Wait
+          $setup = Get-ChildItem dist -Filter 'ApexClient-Setup-1.5.4.exe' | Select-Object -First 1
+          if (-not $setup) { throw "the 1.5.4 setup was not built" }
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\Apex Client\Apex Client.exe'
-          if (-not (Test-Path $exe)) { Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Filter '*.exe' | Select-Object FullName; throw "installed exe not found" }
+          if (-not (Test-Path $exe)) { throw "installed exe not found" }
           Write-Host "installed: $exe"
-      - name: Run the update self-test from the installed app
+      - name: Let the installed app find, download and describe the update
         shell: pwsh
-        env:
-          APEX_FAKE_VERSION: '1.5.4'
         run: |
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\Apex Client\Apex Client.exe'
           $work = "$env:RUNNER_TEMP\update-work"
@@ -186,24 +186,21 @@ jobs:
           Start-Process -FilePath $exe -ArgumentList '--update-selftest' -WorkingDirectory $work
           $deadline = (Get-Date).AddMinutes(6)
           while ((Get-Date) -lt $deadline -and -not (Test-Path (Join-Path $work 'update-selftest.json'))) { Start-Sleep -Seconds 5 }
-          if (-not (Test-Path (Join-Path $work 'update-selftest.json'))) { throw "the app never wrote update-selftest.json" }
+          if (-not (Test-Path (Join-Path $work 'update-selftest.json'))) { throw "the installed app never wrote update-selftest.json" }
           Get-Content (Join-Path $work 'update-selftest.json')
-      - name: Install the downloaded update and read the version back
+      - name: Install the update it downloaded and read the version back
         shell: pwsh
         run: |
           $work = "$env:RUNNER_TEMP\update-work"
           $state = Get-Content (Join-Path $work 'update-selftest.json') -Raw | ConvertFrom-Json
-          if (-not $state.available) {
-            Write-Host "installed, launched and checked on real Windows: no newer release than the installed build, so the update itself is not exercised in this run"
-            exit 0
-          }
+          Write-Host "running: $($state.running)  offered: $($state.available)  downloaded: $($state.downloaded)  bar: $($state.bar)"
+          if (-not $state.available) { throw "the installed 1.5.4 did not see the published release" }
           if (-not $state.downloaded) { throw "the setup did not download" }
           Start-Process -FilePath $state.path -ArgumentList '/S' -Wait
           $pkg = Join-Path $env:LOCALAPPDATA 'Programs\Apex Client\resources\app\package.json'
           if (-not (Test-Path $pkg)) { throw "installed app package.json not found" }
           $version = (Get-Content $pkg -Raw | ConvertFrom-Json).version
-          Write-Host "installed version after update: $version"
-          Write-Host "offered: $($state.available)"
+          Write-Host "installed version after update: $version (expected $($state.available))"
           if ($version -ne $state.available) { throw "after the update the install is $version, expected $($state.available)" }
       - uses: actions/upload-artifact@v4
         if: always()
