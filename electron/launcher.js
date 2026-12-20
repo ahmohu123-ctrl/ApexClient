@@ -558,10 +558,17 @@ class Launcher {
   }
 
   async findJava(manualPath) {
+    // announce it: without a step of its own the window sat on the previous
+    // label ("downloading done") for minutes while this walked every JDK on the
+    // machine, each probe allowed 8s, and it looked like a frozen download
+    this.step('Looking for Java');
     const tried = [];
     const good = [];
     const seen = new Set();
+    const deadline = Date.now() + 30000;
     const tryOne = async (p, why) => {
+      if (Date.now() > deadline) return;
+      this.onLog('probing java: ' + p + ' (' + why + ')');
       const info = await this.probeJava(p, why);
       if (seen.has(info.path)) return;
       seen.add(info.path);
