@@ -751,7 +751,7 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
 .mc-grid { display: grid; grid-template-columns: repeat(3, 310px); gap: 20px; margin-top: 20px; }
 .mc { position: relative; height: 129px; background: #22222c; border: 1px solid #2f2f3a; border-radius: 10px; }
 .mc-thumb { position: absolute; left: 11px; top: 10px; width: 62px; height: 62px; border-radius: 8px; object-fit: cover; }
-.mc-title { position: absolute; left: 84px; top: 14px; margin: 0; font: 700 13.5px/1 var(--ui-font); color: #fff; max-width: 118px; white-space: nowrap; overflow: hidden; }
+.mc-title { position: absolute; left: 84px; top: 14px; margin: 0; font: 700 13.5px/1 var(--ui-font); color: #fff; max-width: 118px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc-meta { position: absolute; left: 84px; top: 34px; margin: 0; font: 400 12px/1 var(--ui-font); color: #9a9aa5; display: flex; align-items: center; gap: 7px; }
 .mc-author { position: absolute; left: 84px; top: 53px; margin: 0; font: 400 12px/1 var(--ui-font); color: #9a9aa5; padding-left: 16px; }
 .mc-author::before { content: ""; position: absolute; left: 0; top: -1px; width: 10px; height: 10px; border-radius: 50%; background: #9a9aa5; opacity: .75; }

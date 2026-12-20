@@ -281,7 +281,14 @@
       var snapshots = all.filter(function (v) { return v.type === "snapshot"; });
       var chosen = select ? select.value : null;
 
-      if (select) {
+      // the app paints the real profile list into this picker; when it has, the
+      // engine must not overwrite it with the placeholder profile and raw
+      // releases, which is what made the bar disagree with the profile header
+      var realProfiles = (window.ApexProfile && window.ApexProfile.list) ? window.ApexProfile.list() : [];
+      if (select && realProfiles.length) {
+        var activeP = window.ApexProfile.active ? window.ApexProfile.active() : null;
+        if (activeP) select.value = "profile:" + activeP.id;
+      } else if (select) {
         select.innerHTML = "";
         // the active installation comes first, then the real Mojang releases
         var profileOpt = document.createElement("option");

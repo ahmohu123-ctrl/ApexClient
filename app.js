@@ -930,6 +930,23 @@
   function syncVersionSelects(v) {
     state.gameVersion = v;
     if (!versionSelect) return;
+    // when a profile is active the profile is the single source of truth: the
+    // picker shows it, so it can never disagree with the header or launch
+    // a different version than the one the header names
+    var active = window.ApexProfile && window.ApexProfile.active ? window.ApexProfile.active() : null;
+    var want = active ? "profile:" + active.id : (state.activeId ? "profile:" + state.activeId : null);
+    var hasProfileOption = false, selectedProfileOption = null;
+    for (var j = 0; j < versionSelect.options.length; j += 1) {
+      var val = versionSelect.options[j].value;
+      if (val.indexOf("profile:") === 0) {
+        hasProfileOption = true;
+        if (versionSelect.options[j].selected) selectedProfileOption = val;
+      }
+    }
+    if (hasProfileOption) {
+      var keep = want || selectedProfileOption;
+      if (keep) { versionSelect.value = keep; return; }
+    }
     // the bottom picker only lists the newest releases: add the chosen one if it
     // is missing, otherwise the select shows blank
     var found = false;

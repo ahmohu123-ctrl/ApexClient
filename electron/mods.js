@@ -119,6 +119,22 @@ function parseToml(text) {
   return { id: modId, version, name: display || modId };
 }
 
+// a readable name from a file name, for jars whose metadata has no name:
+// drop version and loader tokens, keep the author's casing where there is any
+function tidyName(file) {
+  const base = String(file || '').replace(/\.jar(\.disabled)?$/i, '');
+  const keep = base.split(/[-_]/).filter((t) => t &&
+    !/^v?\d+(\.\d+)*([+-].*)?$/i.test(t) &&
+    !/^(fabric|forge|neoforge|quilt|mc|release|sources|dev|all)$/i.test(t));
+  const name = (keep.length ? keep : [base]).join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .map((w) => (w === w.toLowerCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w))
+    .join(' ');
+  return name || base;
+}
+
 // the version a jar name carries, for jars whose metadata has none
 function versionFromName(file) {
   const m = String(file || '').match(/-(\d+\.\d+(?:\.\d+)?(?:[+-][A-Za-z0-9._-]+)?)\.jar/i);
@@ -415,7 +431,7 @@ class Mods {
         file,
         enabled,
         icon: null,
-        name: (meta && meta.name) || file.replace(/\.jar(\.disabled)?$/i, ''),
+        name: (meta && meta.name) || tidyName(file),
         id: (meta && meta.id) || null,
         version: (meta && meta.version) || versionFromName(file),
         size: (fs.statSync(full).size || 0)
