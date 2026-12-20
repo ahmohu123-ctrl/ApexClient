@@ -513,6 +513,30 @@ class Mods {
     return path.join(this.modsDir('', profileId), '.apex-perf.json');
   }
 
+
+  // Sodium needs OpenGL 4.5 and refuses to start below it, so the version the
+  // client itself reports is what decides whether it is installed at all.
+  glVersionFromLog(profileId) {
+    const dirs = [];
+    try { dirs.push(path.join(path.dirname(this.modsDir('', profileId)), 'logs')); } catch (e) {}
+    try { dirs.push(path.join(this.baseDir, 'game', 'logs')); } catch (e) {}
+    for (const dir of dirs) {
+      let text = null;
+      try { text = fs.readFileSync(path.join(dir, 'latest.log'), 'utf8'); } catch (e) { continue; }
+      const m = String(text).match(/OpenGL[^0-9\n]{0,48}(\d+)\.(\d+)/i);
+      if (m) return { major: parseInt(m[1], 10), minor: parseInt(m[2], 10), raw: m[0].trim() };
+    }
+    return null;
+  }
+
+  glSupports(gl, needed) {
+    if (!gl) return false;
+    const [maj, min] = String(needed).split('.').map((n) => parseInt(n, 10));
+    if (gl.major > maj) return true;
+    if (gl.major < maj) return false;
+    return gl.minor >= min;
+  }
+
   readPerfManifest(profileId) {
     try { return JSON.parse(fs.readFileSync(this.perfManifestPath(profileId), 'utf8')); } catch (e) { return {}; }
   }
@@ -566,8 +590,19 @@ class Mods {
     await fsp.mkdir(dir, { recursive: true });
     const man = this.readPerfManifest(profileId);
     const out = { installed: [], skipped: [], failed: [] };
+    const gl = this.glVersionFromLog(profileId);
+    out.gl = gl ? gl.major + '.' + gl.minor : null;
     for (const p of PERF_PROJECTS) {
       if (!p.required && !includeOptional) continue;
+      if (p.glMin && !this.glSupports(gl, p.glMin)) {
+        const why = gl
+          ? 'Sodium needs OpenGL ' + p.glMin + ' and this GPU reports ' + gl.major + '.' + gl.minor
+          : 'Sodium needs OpenGL ' + p.glMin + ' and the GPU version is not known yet';
+        out.skipped.push({ slug: p.slug, reason: why });
+        this.onLog('PERF slug=' + p.slug + ' result=skipped gl=' + (gl ? gl.major + '.' + gl.minor : 'unknown') + ' needs=' + p.glMin);
+        if (this.onNote) this.onNote(why + ' - it was left out so the game can start.');
+        continue;
+      }
       const rec = man[p.slug] || {};
       if (rec.file && fs.existsSync(path.join(dir, rec.file))) {
         out.skipped.push({ slug: p.slug, file: rec.file });
@@ -779,11 +814,11 @@ class Mods {
 }
 
 const PERF_PROJECTS = [
-  { slug: 'sodium', name: 'Sodium', required: true },
+  { slug: 'sodium', name: 'Sodium', required: true, glMin: '4.5' },
   { slug: 'lithium', name: 'Lithium', required: true },
   { slug: 'ferrite-core', name: 'Ferrite Core', required: true },
   { slug: 'immediatelyfast', name: 'ImmediatelyFast', required: true },
-  { slug: 'iris', name: 'Iris Shaders', required: false },
+  { slug: 'iris', name: 'Iris Shaders', required: false, glMin: '4.5' },
   { slug: 'entityculling', name: 'Entity Culling', required: false },
   { slug: 'krypton', name: 'Krypton', required: false }
 ];

@@ -582,6 +582,18 @@ app.whenReady().then(async () => {
   handle('perf:install', async (_e, opts) => {
     try {
       const out = await mods.installPerf(opts || {});
+      // a brand new profile also gets the frame-rate settings once, so the first
+      // launch is already fast instead of waiting for a click
+      try {
+        const pid = (opts || {}).profileId;
+        if (pid) {
+          const prof = path.join(mods.baseDir, 'game', 'profiles', String(pid));
+          if (!fs.existsSync(path.join(prof, 'options.txt'))) {
+            await mods.optimizeOptions(pid);
+            logLine('INFO ', 'perf: fast graphics defaults written for a new profile ' + pid);
+          }
+        }
+      } catch (e) { logLine('WARN ', 'perf: graphics defaults skipped: ' + e.message); }
       logLine('INFO ', 'perf mods: installed ' + out.installed.length + ', skipped ' + out.skipped.length + ', failed ' + out.failed.length +
         ' -> ' + out.status.installedRequired + '/' + out.status.requiredTotal + ' (profile ' + ((opts || {}).profileId || 'none') + ')');
       return { ok: true, ...out };
