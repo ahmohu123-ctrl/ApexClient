@@ -20,6 +20,9 @@
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.versions_match": "versions match",
+      "k.versions_from_mojang": "versions straight from Mojang.",
+      "k.versions_showing": "Showing",
       "k.ms_read_failed": "Could not read the sign-in configuration. Offline play works.",
       "k.ms_howto": "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.",
       "k.ms_configured_tail": ". Sign in from the account panel.",
@@ -140,6 +143,9 @@
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.versions_match": "إصدار مطابق",
+      "k.versions_from_mojang": "إصدار من موجانج.",
+      "k.versions_showing": "بيظهر",
       "k.ms_read_failed": "مش قادر أقرأ إعدادات الدخول. اللعب بالحساب المحلي شغال.",
       "k.ms_howto": "الدخول بمايكروسوفت محتاج معرّف تطبيق بتاعك: اضغط تعيين معرّف التطبيق والصق Application (client) id لتطبيق أزور تملكه (portal.azure.com ثم App registrations ثم تطبيقك)، وفعّل public client flows، وبعدها سجّل الدخول من لوحة الحساب. اللعب بالحساب المحلي شغال.",
       "k.ms_configured_tail": ". سجّل الدخول من لوحة الحساب.",
@@ -1666,8 +1672,8 @@
       var note = document.getElementById("version-note");
       if (note) {
         note.textContent = q
-          ? shown + " of " + rows.length + " versions match \"" + vSearch.value.trim() + "\""
-          : "Showing " + rows.length + " versions straight from Mojang.";
+          ? T("k.versions_match", "versions match") + " " + shown + "/" + rows.length + " \"" + vSearch.value.trim() + "\""
+          : T("k.versions_showing", "Showing") + " " + rows.length + " " + T("k.versions_from_mojang", "versions straight from Mojang.");
       }
     };
     vSearch.addEventListener("input", applySearch);
