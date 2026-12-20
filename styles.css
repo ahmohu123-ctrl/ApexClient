@@ -1441,3 +1441,20 @@ html[dir="rtl"] .dialog-note,
 html[dir="rtl"] .panel-note {
   unicode-bidi: plaintext;
 }
+
+
+/* version ids are Latin values inside Arabic rows: they keep their own order */
+.row-name, .dc-ver, .row-meta, .pause-foot, #version-note {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] .row-name { display: inline-block; text-align: right; }
+
+/* the library header is opaque: a z-index alone let cards show through */
+.v3-head, .v3-tabs, .v3-row1, .v3-pills, .v3-search-row {
+  background: #131217;
+}
+.v3-head { box-shadow: 0 1px 0 rgba(255,255,255,0.06); }
+
+/* the last row of the grid must not tuck under the PLAY bar */
+.v3-body { padding-bottom: 96px; }

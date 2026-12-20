@@ -144,7 +144,10 @@
   }
 
   function t(en, ar) {
-    return state.settings.language === "ar" ? ar : en;
+    // the document is the single source of truth for the language the screen is
+    // showing; the settings object can lag behind a switch
+    var arOn = document.documentElement.lang === "ar" || document.documentElement.dir === "rtl";
+    return arOn ? ar : en;
   }
 
   function play() {
@@ -300,7 +303,7 @@
         releases.slice(0, 6).forEach(function (v) {
           var opt = document.createElement("option");
           opt.value = v.id;
-          opt.textContent = "Release " + v.id;
+          opt.textContent = t("Release ", "إصدار ") + v.id;
           select.appendChild(opt);
         });
         snapshots.slice(0, 2).forEach(function (v) {
