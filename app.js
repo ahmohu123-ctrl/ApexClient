@@ -910,6 +910,28 @@
   var wdTimer = null;
   var wdLast = 0;
   var wdPercent = null;
+  // "Start fullscreen" was the only toggle in the app with no handler: it looked
+  // like a switch and saved nothing. It saves, it paints, and it travels with the
+  // launch, where the launcher writes it into options.txt.
+  function paintFullscreen() {
+    var btn = document.querySelector('[data-action="toggle-setting"]');
+    if (!btn) return;
+    var on = false;
+    try { on = localStorage.getItem("apex.fullscreen") === "1"; } catch (e) {}
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-action="toggle-setting"]') : null;
+    if (!t) return;
+    e.preventDefault();
+    var on = t.getAttribute("aria-pressed") === "true";
+    var next = !on;
+    t.setAttribute("aria-pressed", next ? "true" : "false");
+    try { localStorage.setItem("apex.fullscreen", next ? "1" : "0"); } catch (e2) {}
+    if (window.apexDesktop && window.apexDesktop.prefs) window.apexDesktop.prefs.set({ fullscreen: next }).catch(function () {});
+  }, true);
+  paintFullscreen();
+
   function armWatchdog() {
     wdLast = Date.now();
     if (wdTimer) clearTimeout(wdTimer);
@@ -1257,12 +1279,14 @@
         var plan0 = apexMemoryPlan(window.__apexTotalMb || 0);
         memMb = plan0.pick * 1024;
       }
+      var fullscreenPref = null;
+      try { var fsv = localStorage.getItem("apex.fullscreen"); if (fsv === "1") fullscreenPref = true; else if (fsv === "0") fullscreenPref = false; } catch (e0) {}
       var joinTo = window.ApexJoinServer || null;
       window.ApexJoinServer = null;
       var prof = window.ApexProfile && window.ApexProfile.active();
       window.apexDesktop.launch({
         versionId: prof ? prof.version : (versionSelect ? versionSelect.value : "1.21.4"),
-        username: name, memoryMb: memMb, server: joinTo,
+        username: name, memoryMb: memMb, server: joinTo, fullscreen: fullscreenPref,
         profile: prof ? { id: prof.id, name: prof.name, version: prof.version, loader: prof.loader } : null
       })
         .then(function (res) {
@@ -1272,7 +1296,10 @@
             var msg = res && res.error ? prettyError(res.error) : "The launcher did not report a reason.";
             setStatus("Launch failed: " + msg, "error");
             if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
-            if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg + " (details: %APPDATA%\\ApexClient\\logs\\launcher.log)");
+            if (window.ApexEngine) {
+        var where = window.__apexLogPath || "%APPDATA%\\ApexClient\\logs\\launcher.log";
+        window.ApexEngine.toast("Launch failed: " + msg + " (details: " + where + ")");
+      }
           }
         })
         .catch(function (err) {
@@ -1961,7 +1988,10 @@
     inst.textContent = "Installing...";
     desktop.install({ versionId: id }).then(function (res) {
       inst.removeAttribute("data-busy");
-      if (res && res.ok) { inst.textContent = "Installed"; toast("Minecraft " + id + " is on disk now."); }
+      // "is on disk now" was said whether or not every file arrived. The launcher
+      // now reports what it checked; if it did not verify, this says so instead.
+      if (res && res.ok && res.verified !== false) { inst.textContent = "Installed"; toast("Minecraft " + id + " is installed, and every file was checked against its hash."); }
+      else if (res && res.ok) { inst.textContent = "Installed"; toast("Minecraft " + id + " is installed, but some files could not be checked. Press PLAY; the log has the details."); }
       else {
         inst.textContent = label;
         toast("Install failed: " + (res && res.error ? (res.error.message || res.error) : "no reason given"));
@@ -2142,8 +2172,15 @@
           var n = (res.added || []).length;
           var r = (res.replaced || []).length;
           if ((res.moved || []).length) toast("Moved " + (res.moved || []).length + " older APEX Menu jar to mods-disabled");
-          btn.textContent = n ? "Installed" : (r ? "Updated" : "Already there");
-          toast(n ? "APEX Menu copied into " + p.name + "." : (r ? "APEX Menu updated in " + p.name + "." : "APEX Menu is already up to date in " + p.name + "."));
+          // a skip is not always "up to date": a copy that failed was skipped too
+          var badSkip = (res.skipped || []).filter(function (x) { return !/\(up to date\)|\(disabled by the user\)/.test(String(x)); });
+          if (!n && !r && badSkip.length) {
+            btn.textContent = "Install APEX Menu";
+            toast("APEX Menu was not copied: " + badSkip[0]);
+          } else {
+            btn.textContent = n ? "Installed" : (r ? "Updated" : "Already there");
+            toast(n ? "APEX Menu copied into " + p.name + "." : (r ? "APEX Menu updated in " + p.name + "." : "APEX Menu is already up to date in " + p.name + "."));
+          }
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
         } else {
           btn.textContent = "Install APEX Menu";
@@ -2356,6 +2393,7 @@
     if (window.apexDesktop && window.apexDesktop.info) {
       window.apexDesktop.info().then(function (info) {
         window.__apexTotalMb = info && info.totalMemoryMb;
+        if (info && info.logsDir) window.__apexLogPath = String(info.logsDir).replace(/[\\/]$/, '') + (info.platform === 'win32' ? '\\' : '/') + 'launcher.log';
         memPlan = apexMemoryPlan(info && info.totalMemoryMb);
         return window.apexDesktop.prefs ? window.apexDesktop.prefs.get().catch(function () { return null; }) : null;
       }).then(function (res) {
@@ -2698,7 +2736,10 @@
         updBtn.textContent = "Update all mods";
         if (!res || !res.ok) { toast("Could not check: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
         var list = res.updates || [];
-        if (!list.length) { toast("Every installed mod is already the newest build for " + p.version + " (" + res.checked + " checked)."); return; }
+        if (!list.length) {
+          if (!res.checked) { toast("Nothing could be checked for " + p.version + ", so this is not a clean result. Try again."); return; }
+          toast("Every installed mod is already the newest build for " + p.version + " (" + res.checked + " checked)."); return;
+        }
         var lines = list.map(function (u) { return "• " + u.file + "  " + u.from + " → " + u.to; }).join("\n");
         if (!window.confirm("Update " + list.length + " mod" + (list.length === 1 ? "" : "s") + "?\n\n" + lines)) { toast("Update cancelled."); return; }
         updBtn.disabled = true;
@@ -2760,11 +2801,12 @@
     if (!m || !m.perfInstall || !p) return;
     var key = "apex.perfAuto." + p.id;
     if (localStorage.getItem(key) === "1") return;
-    localStorage.setItem(key, "1");
+    // marked done only after it worked: a failed first attempt used to be final
     m.perfStatus({ profileId: p.id }).then(function (st) {
       if (st && st.ok && st.installedRequired >= st.requiredTotal) { paint(st); return; }
       m.perfInstall({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id, includeOptional: false }).then(function (res) {
         if (res && res.ok) {
+          try { localStorage.setItem(key, "1"); } catch (e0) {}
           paint(res.status);
           var got = (res.installed || []).length;
           if (got) {

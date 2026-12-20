@@ -77,7 +77,12 @@ function download(url, dest, onProgress) {
         if (onProgress) onProgress(total ? done / total : 0, done, total);
       });
       res.pipe(file);
-      file.on('finish', () => file.close(() => resolve({ bytes: done, total })));
+      file.on('finish', () => file.close(() => {
+      // a truncated download was counted as a finished update: the installer then
+      // refused to run, or worse, ran half a file
+      if (total > 0 && done !== total) { reject(new Error('The update download stopped early (' + done + ' of ' + total + ' bytes). Try again.')); return; }
+      resolve({ bytes: done, total });
+    }));
       file.on('error', reject);
     }).on('error', (err) => { file.close(); reject(err); });
   });

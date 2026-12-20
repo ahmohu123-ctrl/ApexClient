@@ -801,7 +801,7 @@ class Launcher {
   }
 
   // ----------------------------------------------------------------- launch
-  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null }) {
+  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null }) {
     if (this.child) throw new Error('A game is already running');
     try {
       return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile });
@@ -830,6 +830,21 @@ class Launcher {
     if (profile && profile.name) this.onLog('profile: ' + profile.name + ' (' + (profile.version || id) + (profile.loader ? ' / ' + profile.loader : '') + ') -> ' + gameDir);
     fs.mkdirSync(gameDir, { recursive: true });
     fs.mkdirSync(p.logs, { recursive: true });
+    // "Start fullscreen" was a switch that saved nothing. The game reads this from
+    // options.txt, so the launcher writes the line before it starts.
+    if (typeof fullscreen === 'boolean') {
+      try {
+        const of = path.join(gameDir, 'options.txt');
+        let txt = '';
+        try { txt = fs.readFileSync(of, 'utf8'); } catch (e) {}
+        const line = 'fullscreen:' + (fullscreen ? 'true' : 'false');
+        txt = /^fullscreen:/m.test(txt) ? txt.replace(/^fullscreen:.*$/m, line) : (txt ? txt.replace(/\n?$/, '\n') : '') + line + '\n';
+        fs.writeFileSync(of, txt);
+        this.onLog('fullscreen set to ' + fullscreen + ' in options.txt');
+      } catch (e) {
+        this.onLog('could not set fullscreen: ' + e.message);
+      }
+    }
 
     // Fabric: real loader libraries + the loader's main class. Without this the
     // game starts vanilla and no mod (including APEX Menu) is ever loaded.

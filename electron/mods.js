@@ -205,12 +205,24 @@ class Mods {
   bundledIndex() {
     try {
       return JSON.parse(fs.readFileSync(path.join(this.assetsRoot(), 'mods', 'index.json'), 'utf8'));
-    } catch (e) { return {}; }
+    } catch (e) {
+      // An unreadable index is not the same as "this version has no build": the
+      // screen used to say there was no build for him when the file could not be
+      // parsed, which is a different and misleading answer.
+      this.indexError = (e && e.message) ? e.message : String(e);
+      this.onLog('BUNDLED index could not be read: ' + this.indexError);
+      return null;
+    }
   }
 
   async ensureBundledMods(gameVersion, loader, profileId) {
     const out = { added: [], replaced: [], moved: [], skipped: [] };
     const index = this.bundledIndex();
+    if (!index) {
+      out.error = 'The list of mods that ship with the launcher could not be read (' + this.indexError + '), so APEX Menu was not installed.';
+      out.skipped.push(out.error);
+      return out;
+    }
     const entry = index[String(gameVersion)] && index[String(gameVersion)][(loader || 'fabric')];
     if (!entry || !entry.file) {
       // no build for this version: the log line is not enough, the window has to

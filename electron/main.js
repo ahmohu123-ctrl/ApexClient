@@ -114,7 +114,8 @@ async function runLaunch(opts) {
       accessToken: creds.accessToken || '0',
       userType: creds.userType || 'legacy',
       server: opts.server || null,
-      profile: opts.profile || null
+      profile: opts.profile || null,
+      fullscreen: (typeof opts.fullscreen === 'boolean') ? opts.fullscreen : null
     });
     logLine('INFO ', 'launch finished in ' + Math.round((Date.now() - startedAt) / 1000) + 's: pid=' + res.pid + ' java=' + res.java);
     if (launcher.lastJavaPath) rememberJava(launcher.lastJavaPath);
@@ -666,6 +667,7 @@ app.whenReady().then(async () => {
   // laptop is how a launcher asks for more memory than the machine has
   handle('apex:info', () => ({
     gameDir: launcher.paths.base,
+    logsDir: launcher.paths.logs,
     platform: process.platform,
     versions: process.versions,
     totalMemoryMb: Math.round(os.totalmem() / 1048576),
