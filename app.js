@@ -20,6 +20,12 @@
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.try_again": "Try again",
+      "k.modrinth_down": "Could not reach Modrinth.",
+      "k.import_jar": "Import Mod File (.jar)",
+      "k.label_sort": "Sort:",
+      "k.label_loader": "Mod Loader:",
+      "k.label_minecraft": "Minecraft:",
       "k.sort_updated": "Recently Updated",
       "k.sort_newest": "Newest",
       "k.sort_follows": "Follows",
@@ -121,6 +127,12 @@
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.try_again": "جرّب تاني",
+      "k.modrinth_down": "مش قادر أوصل لمودرينث.",
+      "k.import_jar": "استيراد ملف مود (.jar)",
+      "k.label_sort": "الترتيب:",
+      "k.label_loader": "نوع المود لودر:",
+      "k.label_minecraft": "ماين كرافت:",
       "k.sort_updated": "اتحدّث قريب",
       "k.sort_newest": "الأحدث",
       "k.sort_follows": "الأكثر متابعة",
@@ -1208,6 +1220,7 @@
   populateDmVersions();
   // the views are re-rendered on every route change, so the filter is refilled
   // whenever the library is the screen being shown
+  window.addEventListener('load', populateDmVersions);
   document.addEventListener("apex:route", function (e) {
     if (e && e.detail && e.detail.route === "download-mods") populateDmVersions();
   });
@@ -1272,7 +1285,7 @@
     else if (kind === "end") { moreEl.className = "dm-more is-end"; moreText.textContent = "End of results"; }
     else if (kind === "error") {
       moreEl.className = "dm-more is-error";
-      moreText.innerHTML = 'Could not reach Modrinth. <button class="btn btn-quiet" id="dm-retry" type="button">Try again</button>';
+      moreText.innerHTML = T("k.modrinth_down", "Could not reach Modrinth.") + ' <button class="btn btn-quiet" id="dm-retry" type="button">' + T("k.try_again", "Try again") + '</button>';
     }
   }
 
