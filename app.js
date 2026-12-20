@@ -38,6 +38,7 @@
       "dialog.mod.note": "Makes a real project folder with a loader manifest, and lists it under Installed Mods.",
       "dialog.mod.create": "Create project",
       "k.profiles": "Profiles", "k.versions_word": "Versions",
+      "k.search_mods_short": "Search mods...", "k.no_mods_for_version": "No mods installed for {v} yet. Install one from Download Mods.",
       "k.mods_word": "MODS", "k.mods_manager": "MODS MANAGER / LIBRARY", "k.desktop_only": "desktop app only", "k.no_mods_yet": "No mods installed for this profile yet.", "k.search_hint": "Type in the search box to find mods on Modrinth.",
       "k.auto_java": "Auto - Java 21", "k.open_browser": "Open the browser",
       "k.ms_waiting": "Waiting for you to finish in the browser...",
@@ -188,6 +189,7 @@
       "dialog.mod.note": "بيعمل فولدر مشروع حقيقي مع ملف اللودر، وبيظهر تحت المودات المثبتة.",
       "dialog.mod.create": "إنشاء المشروع",
       "k.profiles": "البروفايلات", "k.versions_word": "الإصدارات",
+      "k.search_mods_short": "ابحث في المودات...", "k.no_mods_for_version": "مفيش مودات متثبتة لـ {v} لسه. ثبّت واحد من تنزيل مودات.",
       "k.mods_word": "مودات", "k.mods_manager": "مدير المودات / المكتبة", "k.desktop_only": "تطبيق الديسكتوب بس", "k.no_mods_yet": "مفيش مودات متثبتة للبروفايل ده لسه.", "k.search_hint": "اكتب في خانة البحث تلاقي مودات على مودرينث.",
       "k.auto_java": "تلقائي - جافا 21", "k.open_browser": "افتح المتصفح",
       "k.ms_waiting": "مستنيينك تخلص في المتصفح...",
@@ -1449,6 +1451,7 @@
 
   function loadMods(reset) {
     if (!grid || state.loading) return;
+    if (document.body.getAttribute("data-route") !== "download-mods") return;
     if (reset) { state.offset = 0; state.ended = false; grid.innerHTML = ""; }
     state.loading = true;
     setMore("loading");
@@ -1538,7 +1541,7 @@
         }).join(""));
       }).catch(function () {});
       if (!list.length) {
-        installedGrid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No mods installed for ' + currentVersion() + ' yet. Install one from Download Mods.</p>';
+        installedGrid.innerHTML = '<p class="grid-empty">' + T("k.no_mods_for_version", "No mods installed for {v} yet. Install one from Download Mods.").replace("{v}", currentVersion()) + '</p>';
         window.apexDesktop.mods.projects().then(function (pres) {
           var projects = (pres && pres.projects) || [];
           if (!projects.length) return;
@@ -2052,6 +2055,7 @@
       }
     })();
 
+    document.addEventListener("apex:language", function () { if (typeof paintServers === "function") paintServers(); });
     var paintServers = function () {
       var list = readServers();
       serverList.innerHTML = "";
@@ -2250,7 +2254,15 @@
       label.textContent = p.name + " · " + p.version + " · " + loaderName + (typeof loaded === "number" ? " · " + loaded + " mods" : "");
       label.hidden = false;
     } else {
-      label.hidden = true;
+      // No profile: show what the pill is actually on, so the line above it
+      // never contradicts the selection.
+      var sel = document.getElementById("version-select");
+      var v = sel ? String(sel.value || "") : "";
+      var loaderSel = document.getElementById("dm-loader-select");
+      var ld = loaderSel && loaderSel.value ? loaderSel.value : "Fabric";
+      ld = ld.charAt(0).toUpperCase() + ld.slice(1);
+      label.textContent = (v && v.indexOf("profile:") !== 0 ? v + " · " + ld : "");
+      label.hidden = !label.textContent;
     }
     var title = document.querySelector('.view[data-view="installed-mods"] .v3-title');
     if (title) title.textContent = p ? T("k.mods_word", "MODS") + " · " + p.name : T("k.mods_manager", "MODS MANAGER / LIBRARY");

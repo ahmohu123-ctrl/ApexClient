@@ -1506,3 +1506,8 @@ html[dir="rtl"] .dc-desc { text-align: right; }
 
 /* clamp with a real ellipsis: an isolated bidi run suppresses it in Chromium */
 .dc-desc { display: block; height: 30px; overflow: hidden; }
+
+/* Arabic tile headings are wider than the English ones; give the text tiles
+   the room the words need instead of clipping the last one. */
+html[dir="rtl"] .thumb { min-width: 92px; }
+html[dir="rtl"] .thumb-head { font-size: 9.5px; }
