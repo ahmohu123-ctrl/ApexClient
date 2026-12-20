@@ -591,8 +591,9 @@ app.whenReady().then(async () => {
     const own = 'http://127.0.0.1:' + port + '/';
     if (String(target).startsWith(own)) return;
     event.preventDefault();
-    logLine('BLOCK', 'navigation away from the app blocked: ' + target);
-    try { win.webContents.send('apex:log', 'navigation blocked: ' + target); } catch (e) {}
+    logLine('BLOCK', 'navigation away from the app, opening it in the real browser instead: ' + target);
+    try { win.webContents.send('apex:log', 'opening in your browser: ' + target); } catch (e) {}
+    if (/^https?:/i.test(target)) shell.openExternal(target);
   });
   win.loadURL('http://127.0.0.1:' + port + '/index.html' + query);
 
