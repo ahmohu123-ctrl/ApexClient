@@ -583,6 +583,17 @@ app.whenReady().then(async () => {
     if (/^https?:/i.test(target)) shell.openExternal(target);
     return { action: 'deny' };
   });
+  // Nothing in this app should ever navigate the window away from its own
+  // local page. If something tries - a stray link, a form, an anchor in a card
+  // that should have been a button - block it and write the URL to the log
+  // instead of letting the app turn into a browser tab with no way back.
+  win.webContents.on('will-navigate', (event, target) => {
+    const own = 'http://127.0.0.1:' + port + '/';
+    if (String(target).startsWith(own)) return;
+    event.preventDefault();
+    logLine('BLOCK', 'navigation away from the app blocked: ' + target);
+    try { win.webContents.send('apex:log', 'navigation blocked: ' + target); } catch (e) {}
+  });
   win.loadURL('http://127.0.0.1:' + port + '/index.html' + query);
 
   // Self-update: asked for once, a few seconds after the window is usable, and
