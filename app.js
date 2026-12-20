@@ -20,6 +20,8 @@
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.end_of_results": "End of results",
+      "k.loading_more": "Loading more…",
       "k.downloads_word": "Downloads",
       "k.checking": "Checking...",
       "k.java_check_failed": "Could not check for Java.",
@@ -130,6 +132,8 @@
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.end_of_results": "خلصت النتائج",
+      "k.loading_more": "بنجيب المزيد…",
       "k.downloads_word": "تحميل",
       "k.checking": "بنتأكد...",
       "k.java_check_failed": "مش قادر أتأكد من جافا.",
@@ -1209,7 +1213,13 @@
       // never show a version that is not his. If there is genuinely no profile,
       // the newest release is the honest default and we say so by showing it.
       var activeProfile = window.ApexProfile && window.ApexProfile.active();
-      var cur = activeProfile && activeProfile.version ? activeProfile.version : (dmFallbackAllowed ? currentVersion() : null);
+      // only the profile, or the newest release when there is no profile at all.
+      // Never the bottom picker: with a profile selected it holds "profile:<id>".
+      var cur = activeProfile && activeProfile.version ? activeProfile.version : null;
+      if (!cur && dmFallbackAllowed) {
+        var firstRelease = versions.filter(function (x) { return x.type === "release"; })[0];
+        cur = firstRelease ? firstRelease.id : null;
+      }
       if (!cur) return;
       var releases = versions.filter(function (x) { return x.type === "release"; }).slice(0, 40);
       if (cur && !releases.some(function (x) { return x.id === cur; })) releases.unshift({ id: cur });
@@ -1294,8 +1304,8 @@
     if (!moreEl) return;
     if (kind === "hidden") { moreEl.hidden = true; return; }
     moreEl.hidden = false;
-    if (kind === "loading") { moreEl.className = "dm-more is-loading"; moreText.textContent = "Loading more\u2026"; }
-    else if (kind === "end") { moreEl.className = "dm-more is-end"; moreText.textContent = "End of results"; }
+    if (kind === "loading") { moreEl.className = "dm-more is-loading"; moreText.textContent = T("k.loading_more", "Loading more…"); }
+    else if (kind === "end") { moreEl.className = "dm-more is-end"; moreText.textContent = T("k.end_of_results", "End of results"); }
     else if (kind === "error") {
       moreEl.className = "dm-more is-error";
       moreText.innerHTML = T("k.modrinth_down", "Could not reach Modrinth.") + ' <button class="btn btn-quiet" id="dm-retry" type="button">' + T("k.try_again", "Try again") + '</button>';
