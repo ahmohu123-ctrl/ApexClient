@@ -1138,9 +1138,11 @@
         return;
       }
       installedGrid.innerHTML = list.map(function (m) {
+        var initial = String(m.name || m.file || "?").trim().charAt(0).toUpperCase() || "?";
+        var tile = ["#2f6b4f", "#3a5a7a", "#6b4f8a", "#7a5a2f", "#2f6b6b", "#7a2f4f"][(String(m.name || m.id || m.file).length + initial.charCodeAt(0)) % 6];
         var thumb = m.icon
           ? '<img class="mc-thumb" src="' + m.icon + '" alt="" referrerpolicy="no-referrer">'
-          : '<span class="mc-thumb mc-thumb-empty" aria-hidden="true">?</span>';
+          : '<span class="mc-thumb mc-thumb-empty" style="background:' + tile + ';color:#eaf7ef;font:700 26px/1 var(--ui-font)" aria-hidden="true">' + initial + '</span>';
         return '<article class="mc" data-state="' + (m.enabled ? "on" : "off") + '" data-file="' + m.file + '">' +
           thumb +
           '<h3 class="mc-title">' + m.name + '</h3>' +
@@ -1564,8 +1566,9 @@
         btn.disabled = false;
         if (res && res.ok) {
           var n = (res.added || []).length;
-          btn.textContent = n ? "Installed" : "Already there";
-          toast(n ? "APEX Menu copied into " + p.name + "." : "APEX Menu is already in " + p.name + ".");
+          var r = (res.replaced || []).length;
+          btn.textContent = n ? "Installed" : (r ? "Updated" : "Already there");
+          toast(n ? "APEX Menu copied into " + p.name + "." : (r ? "APEX Menu updated in " + p.name + "." : "APEX Menu is already up to date in " + p.name + "."));
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
         } else {
           btn.textContent = "Install APEX Menu";

@@ -87,11 +87,42 @@ function readEntry(zipPath, names) {
   });
 }
 
+async function readJarMeta(full) {
+  try {
+    const entry = await readEntry(full, ['fabric.mod.json', 'META-INF/mods.toml', 'mcmod.info', 'quilt.mod.json']);
+    if (!entry) return null;
+    if (entry.name === 'fabric.mod.json') {
+      const j = JSON.parse(entry.text);
+      return { id: j.id, name: j.name || j.id, version: j.version };
+    }
+    if (entry.name === 'META-INF/mods.toml') return parseToml(entry.text);
+    if (entry.name === 'quilt.mod.json') {
+      const j = JSON.parse(entry.text);
+      const q = (j.quilt_loader && j.quilt_loader.metadata) || {};
+      return { id: q.id, name: q.name || q.id, version: q.version };
+    }
+    if (entry.name === 'mcmod.info') {
+      const j = JSON.parse(entry.text);
+      const m = Array.isArray(j) ? j[0] : (j.modList && j.modList[0]) || j;
+      return { id: m.modid, name: m.name || m.modid, version: m.version };
+    }
+  } catch (e) { /* unreadable jar: no metadata */ }
+  return null;
+}
+
 function parseToml(text) {
   const modId = (text.match(/^\s*modId\s*=\s*["']([^"']+)["']/m) || [])[1];
-  const version = (text.match(/^\s*version\s*=\s*["']([^"']+)["']/m) || [])[1];
+  let version = (text.match(/^\s*version\s*=\s*["']([^"']+)["']/m) || [])[1];
+  // Forge lets a jar carry ${file.jarVersion}; never show that template to a player
+  if (version && /\$\{/.test(version)) version = undefined;
   const display = (text.match(/^\s*displayName\s*=\s*["']([^"']+)["']/m) || [])[1];
   return { id: modId, version, name: display || modId };
+}
+
+// the version a jar name carries, for jars whose metadata has none
+function versionFromName(file) {
+  const m = String(file || '').match(/-(\d+\.\d+(?:\.\d+)?(?:[+-][A-Za-z0-9._-]+)?)\.jar/i);
+  return m ? m[1] : null;
 }
 
 class Mods {
@@ -123,8 +154,10 @@ class Mods {
   }
 
   // Mods that ship with the launcher (assets/mods/index.json): for a matching
-  // profile the jar is copied in once, and an existing or disabled copy is left
-  // exactly as it is. A missing or broken jar never blocks the game.
+  // profile the jar is copied in, and an existing copy is replaced when its sha1
+  // no longer matches the bundled one, so a new build actually lands. Older
+  // apexmenu jars are removed so a profile never holds two copies, a jar the
+  // user disabled stays disabled, and a missing jar never blocks the game.
   assetsRoot() {
     const packed = process.resourcesPath ? path.join(process.resourcesPath, 'assets') : null;
     const dev = path.join(__dirname, '..', 'assets');
@@ -141,39 +174,62 @@ class Mods {
   }
 
   async ensureBundledMods(gameVersion, loader, profileId) {
-    const out = { added: [], skipped: [] };
+    const out = { added: [], replaced: [], removed: [], skipped: [] };
     const index = this.bundledIndex();
-    const entry = index[gameVersion] && index[gameVersion][(loader || 'fabric')];
+    const entry = index[String(gameVersion)] && index[String(gameVersion)][(loader || 'fabric')];
     if (!entry || !entry.file) { this.onLog('BUNDLED apexmenu: no entry for ' + gameVersion + ' / ' + (loader || 'fabric')); return out; }
+    let buf = null;
     try {
       const src0 = path.join(this.assetsRoot(), 'mods', entry.file);
       const st = fs.statSync(src0);
       this.onLog('BUNDLED apexmenu present=true size=' + st.size + ' path=' + src0);
-    } catch (e) {
-      this.onLog('BUNDLED apexmenu present=false error=' + e.message + ' root=' + this.assetsRoot());
-    }
-    const dir = this.modsDir(gameVersion, profileId);
-    try { await fsp.mkdir(dir, { recursive: true }); } catch (e) { /* reported below */ }
-    const target = path.join(dir, entry.file);
-    if (fs.existsSync(target) || fs.existsSync(target + '.disabled')) {
-      out.skipped.push(entry.file);
-      return out;
-    }
-    try {
-      const src = path.join(this.assetsRoot(), 'mods', entry.file);
-      const buf = fs.readFileSync(src);
+      buf = fs.readFileSync(src0);
       if (entry.sha1) {
         const got = crypto.createHash('sha1').update(buf).digest('hex');
         if (got !== entry.sha1) throw new Error('sha1 mismatch (' + got.slice(0, 8) + ')');
       }
-      fs.writeFileSync(target, buf);
-      out.added.push(entry.file);
-      this.onLog('COPIED to=' + target + ' result=ok size=' + buf.length);
-      this.onLog('bundled mod installed: ' + entry.file + ' -> ' + target);
+    } catch (e) {
+      this.onLog('BUNDLED apexmenu present=false error=' + e.message + ' root=' + this.assetsRoot());
+      out.skipped.push(entry.file + ': ' + (e && e.message ? e.message : e));
+      return out;
+    }
+    const dir = this.modsDir(gameVersion, profileId);
+    try { await fsp.mkdir(dir, { recursive: true }); } catch (e) { /* reported below */ }
+    const target = path.join(dir, entry.file);
+    const disabled = target + '.disabled';
+    try {
+      if (fs.existsSync(disabled)) {
+        out.skipped.push(entry.file + ' (disabled by the user)');
+        this.onLog('BUNDLED apexmenu: ' + entry.file + ' is disabled in this profile - left as it is');
+        return out;
+      }
+      let current = null;
+      if (fs.existsSync(target)) current = crypto.createHash('sha1').update(fs.readFileSync(target)).digest('hex');
+      if (current === entry.sha1) {
+        out.skipped.push(entry.file + ' (up to date)');
+        this.onLog('BUNDLED apexmenu up to date: ' + entry.file + ' sha1=' + String(entry.sha1).slice(0, 8));
+      } else if (current) {
+        fs.writeFileSync(target, buf);
+        out.replaced.push(entry.file);
+        this.onLog('REPLACED ' + target + ' old=' + current.slice(0, 8) + ' new=' + String(entry.sha1).slice(0, 8) + ' size=' + buf.length);
+      } else {
+        fs.writeFileSync(target, buf);
+        out.added.push(entry.file);
+        this.onLog('COPIED to=' + target + ' result=ok size=' + buf.length);
+      }
     } catch (e) {
       this.onLog('COPIED to=' + target + ' result=error:' + (e && e.message ? e.message : e));
       out.skipped.push(entry.file + ': ' + (e && e.message ? e.message : e));
+      return out;
     }
+    // a profile must never carry two APEX Menu jars: drop the older ones
+    try {
+      for (const f of await fsp.readdir(dir)) {
+        if (!/^apexmenu.*\.jar(\.disabled)?$/i.test(f)) continue;
+        if (f === entry.file) continue;
+        try { await fsp.unlink(path.join(dir, f)); out.removed.push(f); this.onLog('REMOVED stale ' + f + ' from ' + dir); } catch (e) { /* leave it */ }
+      }
+    } catch (e) { /* listing is best effort */ }
     return out;
   }
 
@@ -361,7 +417,7 @@ class Mods {
         icon: null,
         name: (meta && meta.name) || file.replace(/\.jar(\.disabled)?$/i, ''),
         id: (meta && meta.id) || null,
-        version: (meta && meta.version) || null,
+        version: (meta && meta.version) || versionFromName(file),
         size: (fs.statSync(full).size || 0)
       });
     }
@@ -474,6 +530,22 @@ class Mods {
         }
         man[p.slug] = { file: file.filename, version: v.version_number, match: picked.match };
         this.writePerfManifest(profileId, man);
+        // two jars of the same mod crash the game: keep only the one just installed
+        try {
+          const mine = await readJarMeta(dest);
+          if (mine && mine.id) {
+            for (const n of await fsp.readdir(dir)) {
+              if (n === file.filename) continue;
+              if (!/\.jar$/i.test(n)) continue; // a disabled copy stays, the user turned it off
+              const other = await readJarMeta(path.join(dir, n));
+              if (other && other.id && other.id === mine.id) {
+                fs.rmSync(path.join(dir, n), { force: true });
+                out.removed = (out.removed || []).concat([n]);
+                this.onLog('PERF duplicate removed id=' + mine.id + ' file=' + n + ' kept=' + file.filename);
+              }
+            }
+          }
+        } catch (e) { this.onLog('PERF duplicate check failed: ' + (e && e.message ? e.message : e)); }
         out.installed.push({ slug: p.slug, file: file.filename, version: v.version_number, match: picked.match });
         this.onLog('PERF slug=' + p.slug + ' result=installed file=' + file.filename + ' version=' + v.version_number + ' match=' + picked.match);
       } catch (e) {
