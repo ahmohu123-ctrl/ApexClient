@@ -35,6 +35,9 @@
     "focus.scanning": "Reading what is running…",
     "focus.closing": "Closing {n}…",
     "focus.failed": "could not be closed",
+    "focus.playAnyway": "Play anyway",
+    "focus.outcomeFailed": "Nothing will be freed: {n} refused to close.",
+    "focus.outcomePartial": "{n} could not be closed.",
     "focus.closing": "CLOSING",
     "focus.closed": "CLOSED",
     "focus.onlyUs": "Only Apex Client does this before PLAY.",
@@ -72,6 +75,9 @@
     "focus.scanning": "بقرأ اللي شغال دلوقتي…",
     "focus.closing": "بيقفل {n}…",
     "focus.failed": "مقدرتش أقفله",
+    "focus.playAnyway": "العب كده",
+    "focus.outcomeFailed": "مفيش رام هيتحرر: {n} رفضوا يقفلوا.",
+    "focus.outcomePartial": "{n} مقدرش يتقفل.",
     "focus.onlyUs": "دي حاجة أبيكس بس قبل ما تلعب.",
     "focus.legendGame": "اللعبة دلوقتي",
     "focus.legendFree": "اللي هيرجع لها",
@@ -110,6 +116,9 @@
     bypass: false,     // set while we replay the PLAY click
     scanNote: "",      // why the list is empty, when it is
     scanMethod: "",
+    forcePlay: false,  // set after a failed close: the next press just plays
+    failures: {},      // app key -> why Windows would not close it
+    closed: {},        // app key -> it is closed right now, not a promise
     gameMb: 4096
   };
 
@@ -175,13 +184,19 @@
     if (!list) return;
     list.innerHTML = state.apps.map(function (app) {
       var on = !!state.pick[app.key];
-      return '<li class="focus-row" data-key="' + app.key + '">' +
+      var why = state.failures[app.key];
+      var done = !!state.closed[app.key];
+      // the label is the state, always: CLOSE means a press closes it now, KEEP
+      // means a press selects it, CLOSED means it is gone and the press does nothing
+      return '<li class="focus-row' + (why ? " is-failed" : "") + (done ? " is-closed" : "") + '" data-key="' + app.key + '">' +
         '<span class="focus-icon" aria-hidden="true">' + app.name.charAt(0).toUpperCase() + '</span>' +
         '<span class="focus-copy"><span class="focus-name">' + esc(app.name) + '</span>' +
-        '<span class="focus-sub">' + esc(app.exe) + subFor(app) + '</span></span>' +
+        '<span class="focus-sub">' + (why ? esc(why) : esc(app.exe) + subFor(app)) + '</span></span>' +
         '<span class="focus-ram" dir="ltr">' + fmtMb(app.ramMb) + '</span>' +
-        '<button class="focus-switch' + (on ? " is-close" : "") + '" type="button" data-focus-toggle="' + app.key + '" aria-pressed="' + (on ? "true" : "false") + '">' +
-        '<span class="focus-switch-dot"></span><span class="focus-switch-label">' + (on ? t("focus.close") : t("focus.keep")) + '</span></button>' +
+        '<button class="focus-switch' + (done ? " is-done" : (on ? " is-close" : "")) + '" type="button" data-focus-toggle="' + app.key + '"' +
+        (done ? ' disabled' : '') + ' aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<span class="focus-switch-dot"></span><span class="focus-switch-label">' +
+        (done ? t("focus.closed") : (on ? t("focus.close") : t("focus.keep"))) + '</span></button>' +
         '</li>';
     }).join("");
     var wrap = document.querySelector(".focus-list-wrap");
@@ -197,11 +212,14 @@
     }
     var stat = $("focus-stat");
     if (stat) {
-      var used = state.apps.reduce(function (sum, app) { return sum + app.ramMb; }, 0);
-      stat.innerHTML = state.apps.length
-        ? esc(t("focus.stat", { n: state.apps.length, size: "\u0001" })).replace("\u0001", "<bdi dir=\"ltr\">" + esc(fmtMb(used)) + "</bdi>")
+      // only what is still running: a closed app is not holding anything, and
+      // this line must not read like a promise it has already kept
+      var live = state.apps.filter(function (app) { return !state.closed[app.key]; });
+      var used = live.reduce(function (sum, app) { return sum + app.ramMb; }, 0);
+      stat.innerHTML = live.length
+        ? esc(t("focus.stat", { n: live.length, size: "\u0001" })).replace("\u0001", "<bdi dir=\"ltr\">" + esc(fmtMb(used)) + "</bdi>")
         : "";
-      stat.hidden = !state.apps.length;
+      stat.hidden = !live.length;
     }
     var count = $("focus-count");
     if (count) {
@@ -224,11 +242,22 @@
     });
   }
 
+  // what the panel promises must be what will actually happen: an app that
+  // refused to close frees nothing, so it is not counted
+  // the panel promises only what will actually happen: an app that refused is
+  // not counted, an app that is already closed is
+  function counts(app) {
+    if (state.failures[app.key]) return false;
+    return !!(state.closed[app.key] || state.pick[app.key]);
+  }
   function freedMb() {
-    return state.apps.reduce(function (sum, app) { return sum + (state.pick[app.key] ? app.ramMb : 0); }, 0);
+    return state.apps.reduce(function (sum, app) { return sum + (counts(app) ? app.ramMb : 0); }, 0);
   }
   function pickedCount() {
-    return state.apps.filter(function (app) { return state.pick[app.key]; }).length;
+    return state.apps.filter(function (app) { return counts(app) && !state.closed[app.key]; }).length;
+  }
+  function refusedCount() {
+    return state.apps.filter(function (app) { return !!state.failures[app.key]; }).length;
   }
 
   function paintGain() {
@@ -243,6 +272,17 @@
     var total = Math.max(1, game + freed);
     if (gameBar) gameBar.style.width = Math.round((game / total) * 1000) / 10 + "%";
     if (freeBar) freeBar.style.width = Math.round((freed / total) * 1000) / 10 + "%";
+    var outcome = $("focus-outcome");
+    if (outcome) {
+      var refused = refusedCount();
+      outcome.hidden = !refused;
+      if (refused) {
+        // only say "nothing will be freed" when that is true
+        outcome.textContent = freedMb() > 0
+          ? t("focus.outcomePartial", { n: refused })
+          : t("focus.outcomeFailed", { n: refused });
+      }
+    }
     var launch = $("focus-launch");
     if (launch && !state.busy) {
       var n = pickedCount();
@@ -289,6 +329,9 @@
     if (!layer || state.open) return;
     state.open = true;
     state.busy = false;
+    state.forcePlay = false;
+    state.failures = {};
+    state.closed = {};
     state.gameMb = gameMemoryMb();
     layer.hidden = false;
     layer.setAttribute("aria-hidden", "false");
@@ -314,7 +357,12 @@
       if (!b0) { close(); return; }
       b0.scan().then(function (res) {
         var failed = !res || res.ok === false;
-        state.scanNote = (res && (res.reason || res.note)) || (failed ? "no answer from the launcher" : "");
+        // an empty list means two different things: nothing heavy is running
+        // (fine, say so) or the table could not be read (say why)
+        var readSomething = !!(res && res.ok !== false && (res.processRows || 0) > 0);
+        state.scanNote = failed || !readSomething
+          ? ((res && (res.reason || res.note)) || "no answer from the launcher")
+          : "";
         state.scanMethod = (res && res.method) || "";
         state.apps = failed ? [] : (res.apps || []).slice(0, 24);
         applyRemembered();
@@ -369,9 +417,43 @@
     setTimeout(function () { state.bypass = false; }, 60);
   }
 
+  // A press on a row that says CLOSE closes that app straight away: the label
+  // is an action, not a wish, and what happened is written back on the row.
+  function closeOne(app) {
+    var b = bridge();
+    if (!b) return;
+    state.busy = true;
+    renderRows();
+    var row = document.querySelector('.focus-row[data-key="' + app.key + '"]');
+    if (row) row.classList.add("is-closing");
+    b.close({ pids: app.pids || [app.pid], name: app.name }).then(function (res) {
+      state.busy = false;
+      if (res && res.ok) {
+        state.closed[app.key] = true;
+        state.pick[app.key] = true;
+        delete state.failures[app.key];
+        if (state.remember) {
+          var choices = Object.assign({}, readPrefs().choices || {});
+          choices[app.key] = "close";
+          writePrefs({ choices: choices, remember: true });
+        }
+      } else {
+        state.failures[app.key] = (res && (res.reason || (res.failed && res.failed[0] && res.failed[0].reason))) || t("focus.failed");
+      }
+      renderRows();
+    }).catch(function (err) {
+      state.busy = false;
+      state.failures[app.key] = (err && err.message) || t("focus.failed");
+      renderRows();
+    });
+  }
+
   function confirmLaunch() {
     if (state.busy) return;
-    var chosen = state.apps.filter(function (app) { return state.pick[app.key]; });
+    if (state.forcePlay) { close(); playNow(); return; }
+    var chosen = state.apps.filter(function (app) {
+      return state.pick[app.key] && !state.closed[app.key] && !state.failures[app.key];
+    });
 
     if (state.remember) {
       var choices = {};
@@ -398,8 +480,15 @@
     function step() {
       var app = queue.shift();
       if (!app) {
-        if (failed.length && window.ApexEngine) {
-          window.ApexEngine.toast(failed.join(", ") + " " + t("focus.failed") + " - the game still starts");
+        if (failed.length) {
+          // the rows already carry the reason; keep them on screen and let him
+          // decide, instead of launching past a failure he never got to read
+          state.busy = false;
+          state.forcePlay = true;
+          var again = $("focus-launch");
+          if (again) { again.disabled = false; again.textContent = t("focus.playAnyway"); }
+          if (window.ApexEngine) window.ApexEngine.toast(failed.join(", ") + " " + t("focus.failed"));
+          return;
         }
         close();
         playNow();
@@ -408,6 +497,7 @@
       var row = document.querySelector('.focus-row[data-key="' + app.key + '"]');
       if (row) row.classList.add("is-closing");
       b.close({ pids: app.pids || [app.pid] }).then(function (res) {
+        if (res && res.ok) state.closed[app.key] = true;
         if (row) row.classList.toggle("is-closed", !!(res && res.ok));
         if (!res || !res.ok) {
           failed.push(app.name);
@@ -459,52 +549,27 @@
 
     var toggle = event.target.closest("[data-focus-toggle]");
     if (toggle) {
+      if (state.busy) return;
       var key = toggle.getAttribute("data-focus-toggle");
-      state.pick[key] = !state.pick[key];
-      toggle.classList.toggle("is-close", !!state.pick[key]);
-      toggle.setAttribute("aria-pressed", state.pick[key] ? "true" : "false");
-      var label = toggle.querySelector(".focus-switch-label");
-      if (label) label.textContent = state.pick[key] ? t("focus.close") : t("focus.keep");
-      paintGain();
-      // Pressing CLOSE closes that app now, not only at launch: that is what the
-      // word means, and a switch that only remembered a choice looked like a
-      // button that did nothing. The choice stays for the launch path too.
-      var rowEl = toggle.closest(".focus-row");
       var app = null;
       for (var ai = 0; ai < state.apps.length; ai++) { if (state.apps[ai].key === key) { app = state.apps[ai]; break; } }
-      if (state.pick[key] && app && !state.demo && bridge()) {
-        if (rowEl) rowEl.classList.add("is-closing");
-        if (label) label.textContent = t("focus.closing");
-        bridge().close({ pids: app.pids || [app.pid] }).then(function (res) {
-          if (rowEl) rowEl.classList.remove("is-closing");
-          if (res && res.ok) {
-            if (rowEl) rowEl.classList.add("is-closed");
-            if (label) label.textContent = t("focus.closed");
-            if (state.remember) {
-              var keep = Object.assign(readPrefs().choices || {}, {});
-              keep[app.key] = "close";
-              writePrefs({ choices: keep, remember: true });
-            }
-            paintGain();
-          } else {
-            if (rowEl) rowEl.classList.add("is-failed");
-            var sub = rowEl ? rowEl.querySelector(".focus-sub") : null;
-            if (sub) sub.textContent = (res && res.reason) ? res.reason : t("focus.failed");
-            if (label) label.textContent = t("focus.keep");
-            state.pick[key] = false;
-            toggle.classList.remove("is-close");
-            toggle.setAttribute("aria-pressed", "false");
-            paintGain();
-          }
-        }).catch(function (e) {
-          if (rowEl) { rowEl.classList.remove("is-closing"); rowEl.classList.add("is-failed"); }
-          var sub2 = rowEl ? rowEl.querySelector(".focus-sub") : null;
-          if (sub2) sub2.textContent = (e && e.message) ? e.message : t("focus.failed");
-          if (label) label.textContent = t("focus.keep");
-          state.pick[key] = false;
-          paintGain();
-        });
+      if (!app) return;
+      if (state.closed[key]) return;               // already closed: nothing to do
+      if (state.failures[key]) {                   // refused before: this press retries
+        delete state.failures[key];
+        state.pick[key] = true;
+        state.forcePlay = false;
+        renderRows();
+        closeOne(app);
+        return;
       }
+      if (!state.pick[key]) {                      // it said KEEP: this press selects it
+        state.pick[key] = true;
+        state.forcePlay = false;
+        renderRows();
+        return;
+      }
+      closeOne(app);                               // it said CLOSE: close it, now
       return;
     }
     var action = event.target.closest("[data-focus-action]");

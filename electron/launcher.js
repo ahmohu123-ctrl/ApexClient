@@ -38,7 +38,7 @@ function ruleAllows(rules, features = {}) {
 
 function getJson(url, timeoutMs) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'ApexClient/1.0' } }, (res) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'ApexClient/1.0' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         getJson(res.headers.location).then(resolve, reject);
@@ -53,6 +53,10 @@ function getJson(url, timeoutMs) {
       res.setEncoding('utf8');
       res.on('data', (c) => (body += c));
       res.on('end', () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } });
+      // a connection that dies mid-body used to leave this promise unsettled for
+      // ever: the caller waited with no message and no way out
+      res.on('error', reject);
+      res.on('aborted', () => reject(new Error('the connection closed before the answer finished')));
     }).on('error', reject);
     if (timeoutMs) { try { req.setTimeout(timeoutMs, () => req.destroy(new Error('timed out after ' + timeoutMs + 'ms'))); } catch (e) {} }
   });
@@ -96,6 +100,12 @@ function download(url, dest, onBytes) {
           reject(new Error('HTTP ' + res.statusCode + ' for ' + url));
           return;
         }
+        res.on('error', (e) => {
+          try { file.close(); } catch (e2) {}
+          try { fs.rmSync(tmp, { force: true }); } catch (e3) {}
+          settle(reject, e);
+        });
+        res.on('aborted', () => settle(reject, new Error('the download was cut off')));
         res.on('data', (chunk) => onBytes && onBytes(chunk.length));
         res.pipe(file);
         file.on('finish', () => file.close(save));
@@ -299,23 +309,43 @@ class Launcher {
     this.onProgress({ phase: 'download', label: 'starting', done: 0, total, percent: 0, speed: 0, eta: 0, files: all.length });
 
     const queue = all.slice();
+    const failed = [];
     const worker = async () => {
       while (queue.length) {
         const job = queue.shift();
-        try {
-          if (await exists(job.dest)) {
-            const st = fs.statSync(job.dest);
-            if (!job.size || st.size === job.size) { done += st.size || job.size || 0; emit(job.label); continue; }
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2 && !lastErr; attempt += 1) {
+          try {
+            if (await exists(job.dest)) {
+              const st = fs.statSync(job.dest);
+              if (!job.size || st.size === job.size) { done += st.size || job.size || 0; emit(job.label); lastErr = null; break; }
+            }
+            await download(job.url, job.dest, (n) => { done += n; emit(job.label); });
+            if (!job.size) done += 1;
+            lastErr = null;
+          } catch (e) {
+            lastErr = e;
+            // a cut connection is worth one more try; a 404 is not
+            if (/HTTP 4\d\d/.test(e.message || '')) break;
+            this.onLog('retrying ' + job.label + ' after: ' + e.message);
           }
-          await download(job.url, job.dest, (n) => { done += n; emit(job.label); });
-          if (!job.size) done += 1;
-        } catch (e) {
-          this.onLog('skip ' + job.label + ': ' + e.message);
+        }
+        if (lastErr) {
+          this.onLog('could not download ' + job.label + ': ' + lastErr.message);
+          failed.push({ label: job.label, dest: job.dest, reason: lastErr.message });
         }
         emit(job.label);
       }
     };
     await Promise.all(Array.from({ length: 8 }, worker));
+    // A missing library or client jar is a crash inside Java with a message that
+    // names nothing useful, so it stops here with the file names. A missing sound
+    // or texture only costs a cosmetic, and is logged.
+    const fatal = failed.filter((f) => /\.jar$|\.class$/i.test(f.dest || ''));
+    if (fatal.length) {
+      const names = fatal.slice(0, 4).map((f) => f.label).join(', ');
+      throw new Error('Could not download ' + fatal.length + ' required file' + (fatal.length === 1 ? '' : 's') + ': ' + names + (fatal.length > 4 ? ' and ' + (fatal.length - 4) + ' more' : '') + '. Check the connection and try again.');
+    }
     emit('done', true);
 
     // natives extraction
@@ -987,7 +1017,11 @@ class Launcher {
     const startedAt = Date.now();
     let announced = false;
     const announceRunning = (why) => {
-      if (announced || this.child !== child) return;
+      // this.child is nulled when the started process exits, and the recovery for
+      // exactly that case announces from here: a null child means "no newer launch
+      // took over", not "this one is stale".
+      if (announced) return;
+      if (this.child !== child && this.child !== null) return;
       announced = true;
       this.onLog('game is up (' + why + '): pid=' + child.pid + ' after ' + Math.round((Date.now() - startedAt) / 1000) + 's');
       this.onProgress({ phase: 'running', label: 'Minecraft is running', pid: child.pid, percent: 100 });
@@ -1029,8 +1063,18 @@ class Launcher {
         "$w=Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and ($_.ProcessName -match 'java|minecraft') };",
         "if($w){ 'WINDOW' } else { 'NONE' }"
       ].join(' ');
-      execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', probe],
-        { windowsHide: true, timeout: 15000 }, (err, stdout) => cb(String(stdout || '').trim() === 'WINDOW'));
+      // A cold powershell on an older Windows box with antivirus watching it can
+      // take longer than 15 seconds. The old 15s timeout then answered "no window"
+      // for a launch that was fine, and the launcher called a healthy game a
+      // failure. Ask again before believing a timeout.
+      const ask = (attempt) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', probe],
+        { windowsHide: true, timeout: 45000 }, (err, stdout) => {
+          const out = String(stdout || '').trim();
+          if (out === 'WINDOW' || out === 'NONE') { cb(out === 'WINDOW'); return; }
+          if (attempt < 2) { setTimeout(() => ask(attempt + 1), 3000); return; }
+          cb(false);
+        });
+      ask(1);
     };
     // after a failure has been shown, keep looking for the window for a minute:
     // a message the game itself contradicts is worse than no message

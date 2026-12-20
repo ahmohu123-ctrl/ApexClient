@@ -1631,6 +1631,11 @@ html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
   width: 0; background: linear-gradient(180deg, #9bf2a6, #5fd06f);
   box-shadow: 0 0 14px rgba(125, 224, 138, .7); transition: width .28s ease;
 }
+.focus-outcome {
+  margin: 2px 0 0; padding: 7px 9px; border-radius: 7px;
+  background: rgba(196, 60, 54, .12); border: 1px solid rgba(196, 60, 54, .4);
+  font: 600 10.5px/1.35 var(--ui-font); color: #f0b3ae;
+}
 .focus-before { margin: 0; font: 700 13px/1 var(--ui-font); color: #d8d8e0; direction: ltr; unicode-bidi: isolate; text-align: left; }
 .focus-gain-note { margin: 2px 0 0; font: 500 11px/1.5 var(--ui-font); color: #82828e; }
 .focus-stat {
@@ -1698,6 +1703,11 @@ html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
   border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05);
   color: #a9a9b4; font: 700 10px/1 var(--label-font); letter-spacing: 1.1px;
 }
+.focus-switch.is-done {
+  background: rgba(63, 174, 74, .16); border-color: rgba(99, 208, 111, .45);
+  color: #9fe0a8; box-shadow: none; cursor: default;
+}
+.focus-switch:disabled { cursor: default; }
 .focus-switch.is-close {
   background: linear-gradient(180deg, #2f9b3d, #237a30); border-color: #63d06f;
   color: #f2fff3; box-shadow: 0 0 14px rgba(70, 200, 90, .3);
