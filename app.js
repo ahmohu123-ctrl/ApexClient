@@ -961,17 +961,29 @@
     versionSelect.value = v;
   }
 
-  if (dmVersion) {
-    state.gameVersion = versionSelect ? versionSelect.value : "1.21.4";
-    window.apexDesktop.versionsList().then(function (data) {
-      if (!data || !data.versions) return;
-      var releases = data.versions.filter(function (x) { return x.type === "release"; }).slice(0, 40);
+  // The library opens on the version of the profile he is playing. The dropdown
+  // stays so he can look at another version on purpose; nothing here is baked in.
+  var dmVersionsLoaded = null;
+  function populateDmVersions() {
+    if (!dmVersion) return Promise.resolve();
+    if (!dmVersionsLoaded) {
+      dmVersionsLoaded = window.apexDesktop.versionsList().then(function (data) {
+        return (data && data.versions) || [];
+      }).catch(function () { return []; });
+    }
+    return dmVersionsLoaded.then(function (versions) {
       var cur = currentVersion();
-      if (!releases.some(function (x) { return x.id === cur; })) releases.unshift({ id: cur, type: "release" });
+      var releases = versions.filter(function (x) { return x.type === "release"; }).slice(0, 40);
+      if (cur && !releases.some(function (x) { return x.id === cur; })) releases.unshift({ id: cur });
       dmVersion.innerHTML = releases.map(function (x) {
         return '<option value="' + x.id + '"' + (x.id === cur ? " selected" : "") + ">" + x.id + "</option>";
       }).join("");
-    }).catch(function () {});
+      if (cur) dmVersion.value = cur;
+    });
+  }
+  window.ApexRefreshModFilters = populateDmVersions;
+
+  if (dmVersion) {
     dmVersion.addEventListener("change", function () { syncVersionSelects(dmVersion.value); state.cache = {}; loadMods(true); });
   }
   if (dmLoader) {
@@ -980,6 +992,19 @@
   if (dmSort) {
     dmSort.addEventListener("change", function () { state.sort = dmSort.value; state.cache = {}; loadMods(true); });
   }
+  populateDmVersions();
+  // the views are re-rendered on every route change, so the filter is refilled
+  // whenever the library is the screen being shown
+  document.addEventListener("apex:route", function (e) {
+    if (e && e.detail && e.detail.route === "download-mods") populateDmVersions();
+  });
+  document.addEventListener("apex:profile", function () {
+    var p = window.ApexProfile && window.ApexProfile.active();
+    if (!p) return;
+    if (dmVersion && p.version) { dmVersion.value = p.version; syncVersionSelects(p.version); }
+    populateDmVersions();
+  });
+
   function fmtDownloads(n) {
     if (!n) return "0";
     if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
@@ -1870,6 +1895,7 @@
     if (dmVersion) dmVersion.value = p.version;
     if (dmLoader && p.loader) dmLoader.value = p.loader;
     if (window.ApexSetVersion) window.ApexSetVersion(p.version);
+    if (window.ApexRefreshModFilters) window.ApexRefreshModFilters();
     paintChip();
     document.dispatchEvent(new CustomEvent("apex:profile", { detail: p }));
   }
