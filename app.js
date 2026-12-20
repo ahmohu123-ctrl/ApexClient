@@ -20,6 +20,8 @@
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.checking": "Checking...",
+      "k.java_check_failed": "Could not check for Java.",
       "k.try_again": "Try again",
       "k.modrinth_down": "Could not reach Modrinth.",
       "k.import_jar": "Import Mod File (.jar)",
@@ -127,6 +129,8 @@
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.checking": "بنتأكد...",
+      "k.java_check_failed": "مش قادر أتأكد من جافا.",
       "k.try_again": "جرّب تاني",
       "k.modrinth_down": "مش قادر أوصل لمودرينث.",
       "k.import_jar": "استيراد ملف مود (.jar)",
@@ -1060,7 +1064,7 @@
     if (!versionSelect || !data || !data.versions) return;
     var releases = data.versions.filter(function (v) { return v.type === "release"; }).slice(0, 25);
     versionSelect.innerHTML = releases.map(function (v) {
-      return '<option value="' + v.id + '"' + (v.id === data.latest.release ? " selected" : "") + ">Release " + v.id + "</option>";
+      return '<option value="' + v.id + '"' + (v.id === data.latest.release ? " selected" : "") + ">" + T("k.release", "Release") + " " + v.id + "</option>";
     }).join("");
     if (window.ApexSetVersion) window.ApexSetVersion(versionSelect.value);
   }).catch(function () {});
@@ -1180,7 +1184,7 @@
     }
     if (!found) {
       var opt = document.createElement("option");
-      opt.value = v; opt.textContent = "Release " + v;
+      opt.value = v; opt.textContent = T("k.release", "Release") + " " + v;
       versionSelect.appendChild(opt);
     }
     versionSelect.value = v;
@@ -1189,6 +1193,8 @@
   // The library opens on the version of the profile he is playing. The dropdown
   // stays so he can look at another version on purpose; nothing here is baked in.
   var dmVersionsLoaded = null;
+  var dmFallbackAllowed = false;
+  setTimeout(function () { dmFallbackAllowed = true; populateDmVersions(); }, 2500);
   function populateDmVersions() {
     if (!dmVersion) return Promise.resolve();
     if (!dmVersionsLoaded) {
@@ -1197,7 +1203,12 @@
       }).catch(function () { return []; });
     }
     return dmVersionsLoaded.then(function (versions) {
-      var cur = currentVersion();
+      // nothing is painted until we know which profile is active, so the box can
+      // never show a version that is not his. If there is genuinely no profile,
+      // the newest release is the honest default and we say so by showing it.
+      var activeProfile = window.ApexProfile && window.ApexProfile.active();
+      var cur = activeProfile && activeProfile.version ? activeProfile.version : (dmFallbackAllowed ? currentVersion() : null);
+      if (!cur) return;
       var releases = versions.filter(function (x) { return x.type === "release"; }).slice(0, 40);
       if (cur && !releases.some(function (x) { return x.id === cur; })) releases.unshift({ id: cur });
       dmVersion.innerHTML = releases.map(function (x) {
@@ -1750,7 +1761,7 @@
       }
     }
     desktop.java.detect().then(function (res) { paint(res); }).catch(function () {
-      note.textContent = "Could not check for Java.";
+      note.textContent = T("k.java_check_failed", "Could not check for Java.");
     });
     var browse = document.getElementById("java-browse");
     if (browse) browse.addEventListener("click", function () {
@@ -1773,6 +1784,7 @@
   (function () {
     var note = document.getElementById("ms-config-note");
     if (!note) return;
+    note.textContent = T("k.checking", "Checking...");
     var desktop = window.apexDesktop;
     if (!desktop || !desktop.auth) {
       note.textContent = T("k.ms_needs_desktop_offline", "Microsoft sign-in needs the desktop app. Offline play works.");
@@ -2105,7 +2117,7 @@
     }
     html += '<optgroup label="Versions">';
     (versions || []).slice(0, 40).forEach(function (v) {
-      html += '<option value="' + v.id + '">' + (v.type === "release" ? "Release " : "Snapshot ") + v.id + "</option>";
+      html += '<option value="' + v.id + '">' + (v.type === "release" ? T("k.release", "Release") + " " : T("k.snapshot", "Snapshot") + " ") + v.id + "</option>";
     });
     html += "</optgroup>";
     select.innerHTML = html;
