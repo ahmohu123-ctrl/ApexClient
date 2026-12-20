@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   install: (opts) => ipcRenderer.invoke('apex:install', opts),
   onProgress: (cb) => ipcRenderer.on('apex:progress', (_e, p) => cb(p)),
   onLog: (cb) => ipcRenderer.on('apex:log', (_e, line) => cb(line)),
+  onNotice: (cb) => ipcRenderer.on('apex:notice', (_e, n) => cb(n)),
   uninstall: () => ipcRenderer.invoke('app:uninstall'),
   appVersion: () => ipcRenderer.invoke('app:version'),
   update: {

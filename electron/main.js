@@ -101,7 +101,7 @@ async function runLaunch(opts) {
       logLine('WARN ', 'no Microsoft account was used (' + e.message + ') - starting with the offline identity');
     }
     if (mods && opts.profile && opts.profile.id) {
-      try { await mods.ensureBundledMods(opts.profile.version, opts.profile.loader, opts.profile.id); } catch (e) { logLine('WARN ', 'bundled mod: ' + e.message); }
+      try { sendModNotice(await mods.ensureBundledMods(opts.profile.version, opts.profile.loader, opts.profile.id)); } catch (e) { logLine('WARN ', 'bundled mod: ' + e.message); }
     }
     launcher.manualJava = javaPref;
     const res = await launcher.launch({
@@ -124,6 +124,15 @@ async function runLaunch(opts) {
   } finally {
     launchJob = null;
   }
+}
+
+/* A bundled-mod gap is a user-facing fact, not a log detail: the window shows it
+   under the PLAY button and keeps it there until the profile has a build. */
+function sendModNotice(out) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!out) return;
+  if (!out.missing) { mainWindow.webContents.send('apex:notice', { kind: 'mod-ok' }); return; }
+  mainWindow.webContents.send('apex:notice', { kind: 'mod-missing', ...out.missing });
 }
 
 function logLine(tag, msg) {
@@ -495,6 +504,7 @@ app.whenReady().then(async () => {
   handle('mods:install-bundled', async (_e, opts) => {
     try {
       const out = await mods.ensureBundledMods(opts.gameVersion, opts.loader || 'fabric', opts.profileId);
+      sendModNotice(out);
       return { ok: true, ...out };
     } catch (err) {
       return { ok: false, error: { message: err.message } };
@@ -504,7 +514,7 @@ app.whenReady().then(async () => {
     try {
       // the bundled mod shows up in Installed Mods without waiting for PLAY
       if (opts.profileId) {
-        try { await mods.ensureBundledMods(opts.gameVersion, opts.loader, opts.profileId); } catch (e) { logLine('WARN ', 'bundled mod: ' + e.message); }
+        try { sendModNotice(await mods.ensureBundledMods(opts.gameVersion, opts.loader, opts.profileId)); } catch (e) { logLine('WARN ', 'bundled mod: ' + e.message); }
       }
       return { ok: true, mods: await mods.list(opts.gameVersion, opts.profileId) };
     } catch (err) { return { ok: false, error: err.message, mods: [] }; }

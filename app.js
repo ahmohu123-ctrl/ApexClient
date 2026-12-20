@@ -131,6 +131,8 @@
       "account.cancel": "Cancel",
       "k.checking_java": "Checking what is on this PC...",
       "k.installed": "INSTALLED", "k.installed_word": "Installed", "k.log": "LOG",
+      "k.mod_missing": "APEX Menu has no build for Minecraft {v} ({loader}). The game starts without it.",
+      "k.mod_missing_have": "Builds exist for {have}.",
       "k.minecraft_java_edition_launcher": "Minecraft: Java Edition launcher",
       "k.java_path": "Java path",
       "k.microsoft_sign_in": "Microsoft sign-in",
@@ -287,6 +289,8 @@
       "account.cancel": "إلغاء",
       "k.checking_java": "بنتأكد إيه الموجود على الجهاز...",
       "k.installed": "مثبّت", "k.installed_word": "مثبّتة", "k.log": "السجل",
+      "k.mod_missing": "مود APEX مش مبني لماين كرافت {v} ({loader}). اللعبة هتفتح من غيره.",
+      "k.mod_missing_have": "النسخ المتاحة: {have}.",
       "k.minecraft_java_edition_launcher": "لانشر ماين كرافت: جافا إديشن",
       "k.java_path": "مسار جافا",
       "k.microsoft_sign_in": "تسجيل الدخول بمايكروسوفت",
@@ -1784,6 +1788,24 @@
     else if (window.console) console.log("[apex] " + msg);
   }
   function api() { return window.apexDesktop || null; }
+
+  /* A profile whose version has no APEX Menu build: the launcher says so on the
+     screen, with the versions that do have one, so a missing mod is never
+     mistaken for a broken launcher. */
+  if (api() && api().onNotice) {
+    api().onNotice(function (n) {
+      var box = document.getElementById("mod-note");
+      var txt = document.getElementById("mod-note-text");
+      if (!box || !txt) return;
+      if (!n || n.kind !== "mod-missing") { box.hidden = true; return; }
+      var have = (n.available && n.available.length) ? n.available.join(", ") : "";
+      var msg = T("k.mod_missing", "APEX Menu has no build for Minecraft {v} ({loader}). The game starts without it.")
+        .replace("{v}", n.version).replace("{loader}", n.loader);
+      if (have) msg += " " + T("k.mod_missing_have", "Builds exist for {have}.").replace("{have}", have);
+      txt.textContent = msg;
+      box.hidden = false;
+    });
+  }
   function route(name) { if (window.ApexUI && window.ApexUI.setRoute) window.ApexUI.setRoute(name); }
   function currentVersion() {
     var sel = document.getElementById("version-select");

@@ -193,7 +193,18 @@ class Mods {
     const out = { added: [], replaced: [], moved: [], skipped: [] };
     const index = this.bundledIndex();
     const entry = index[String(gameVersion)] && index[String(gameVersion)][(loader || 'fabric')];
-    if (!entry || !entry.file) { this.onLog('BUNDLED apexmenu: no entry for ' + gameVersion + ' / ' + (loader || 'fabric')); return out; }
+    if (!entry || !entry.file) {
+      // no build for this version: the log line is not enough, the window has to
+      // say it, so the caller gets the gap as data and the versions that do work
+      const want = String(gameVersion);
+      const ld = loader || 'fabric';
+      const available = Object.keys(index)
+        .filter((v) => index[v] && index[v][ld] && index[v][ld].file)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      out.missing = { version: want, loader: ld, available };
+      this.onLog('BUNDLED apexmenu: no entry for ' + want + ' / ' + ld + ' - builds exist for ' + (available.join(', ') || 'none'));
+      return out;
+    }
     let buf = null;
     try {
       const src0 = path.join(this.assetsRoot(), 'mods', entry.file);

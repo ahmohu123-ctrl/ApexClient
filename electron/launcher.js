@@ -745,8 +745,13 @@ class Launcher {
           fabric.libraries = await this.ensureFabricLibraries(fabric);
           this.onLog('LOADER=fabric version=' + fabric.loaderVersion + ' libs=' + fabric.libraries.length + ' (downloaded)');
         } catch (e) {
-          throw new Error('Could not set up Fabric for ' + id + ': ' + (e && e.message ? e.message : e) +
-            '. The bundled loader is missing and meta.fabricmc.net did not answer.');
+          // an AggregateError is a failed fetch with nothing readable in it; the
+          // player needs to know what happened and that PLAY is the retry
+          const raw = (e && e.message) ? e.message : String(e);
+          const why = (e && e.name === 'AggregateError') || /AggregateError/.test(raw)
+            ? 'the download did not answer'
+            : raw;
+          throw new Error('Fabric could not be downloaded for Minecraft ' + id + ' (' + why + '). Press PLAY to try again.');
         }
       }
       // The classpath separator is ';' on Windows and ':' everywhere else.

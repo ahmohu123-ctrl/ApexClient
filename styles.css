@@ -1543,3 +1543,14 @@ html[dir="rtl"] .thumb-body { font-size: 6.6px; line-height: 1.45; }
 .v3-stickyhead .v3-pills { position: static; top: auto; }
 .v3-stickyhead .v3-tabs { margin: 2px 0 8px; }
 .v3-stickyhead .v3-pills { padding-bottom: 8px; }
+
+/* a profile whose Minecraft version has no APEX Menu build: the launcher says
+   it here, above the bar, instead of leaving it in the log */
+.mod-note {
+  position: absolute; left: 205px; right: 0; bottom: 90px; z-index: 5;
+  display: flex; align-items: center; gap: 8px; padding: 9px 16px;
+  background: #2a2216; border-top: 1px solid #4a3a1c; color: #e8c98a;
+  font: 500 11.5px/1.35 var(--ui-font);
+}
+.mod-note[hidden] { display: none; }
+.mod-note-dot { width: 7px; height: 7px; border-radius: 50%; background: #e0a33c; flex: none; }
