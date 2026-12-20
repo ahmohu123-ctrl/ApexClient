@@ -232,12 +232,12 @@
     if (state.account) {
       var online = state.account.type === "msa";
       name.textContent = state.account.name;
-      statusEl.textContent = online ? t("Online", "متصل") : t("Offline", "أوفلاين");
+      statusEl.textContent = online ? t("Online", "متصل") : t("Offline", "غير متصل");
       statusEl.setAttribute("data-state", online ? "online" : "offline");
       if (avatar) avatar.src = online && state.account.skin ? state.account.skin : "assets/avatar.jpg";
     } else {
       name.textContent = t("Sign in", "سجّل الدخول");
-      statusEl.textContent = t("Offline", "أوفلاين");
+      statusEl.textContent = t("Offline", "غير متصل");
       statusEl.setAttribute("data-state", "offline");
     }
   }

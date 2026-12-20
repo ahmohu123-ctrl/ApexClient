@@ -47,7 +47,7 @@
       "k.checking_pc": "Checking what is on this PC...",
       "k.install_new_version": "Install New Version",
 
-      "perf.label": "Performance mods", "perf.install": "Install missing",
+      "perf.label": "Performance mods", "perf.install": "Install missing", "k.pick_profile_first": "pick a profile first", "k.status_ready_mods": "Ready to play ({on} of {n} mods loaded)", "k.mods_folder_unreadable": "could not read the mods folder",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
       "k.versions_match": "versions match",
@@ -166,7 +166,7 @@
 },
     ar: {
       "nav.home": "الرئيسية", "nav.versions": "الإصدارات", "nav.mods": "المودات", "nav.skins": "الجلود",
-      "nav.download": "تنزيل مودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات",
+      "nav.download": "تنزيل المودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات",
       "nav.servers": "السيرفرات", "v.servers.title": "متصفح السيرفرات", "nav.settings": "الإعدادات",
       "news.title": "الجديد",
       "news.body": "صور التحديث لأحدث نسخة 1.21/1.22",
@@ -181,40 +181,40 @@
       "v.downloads.install_new": "تثبيت إصدار جديد", "v.downloads.clear": "مسح المكتمل",
       "v.downloads.search": "ابحث في التنزيلات...",
       "dl.all": "الكل", "dl.downloading": "جاري التنزيل", "dl.done": "مكتمل", "dl.cancel": "إلغاء",
-      "dl.empty": "مفيش حاجة بتتنزل دلوقتي. الملفات بتوصل لما تدوس PLAY أو تثبّت مود.",
+      "dl.empty": "لا شيء قيد التنزيل الآن. تظهر الملفات هنا عند الضغط على PLAY أو تثبيت مود.",
       "v.skins.signin_title": "الجلود محتاجة تسجيل دخول بمايكروسوفت",
-      "v.skins.signin_note": "الجلد والكيب بتاعك مربوطين بحساب ماين كرافت. سجّل الدخول بمايكروسوفت واللعبة هتستخدمهم؛ مفيش حاجة تظبطها هنا.",
+      "v.skins.signin_note": "الجلد والكيب مرتبطان بحساب Minecraft. سجّل الدخول بمايكروسوفت لتستخدمهما؛ لا شيء تضبطه هنا.",
       "v.skins.signin_btn": "تسجيل الدخول",
       "v.servers.search": "ابحث في السيرفرات",
-      "v.servers.empty": "مفيش سيرفرات محفوظة لسه. ضيف واحد بعنوانه (مثال mc.hypixel.net).",
+      "v.servers.empty": "لا توجد سيرفرات محفوظة بعد. أضف سيرفرًا بعنوانه (مثال mc.hypixel.net).",
       "dialog.profile.title": "بروفايل جديد",
-      "dialog.profile.note": "البروفايل ليه موداته وإعداداته وعوالمه الخاصة. مفيش حاجة مشتركة مع بروفايلات تانية.",
+      "dialog.profile.note": "لكل بروفايل موداته وإعداداته وعوالِمه الخاصة. لا شيء مشترك مع بروفايل آخر.",
       "dialog.profile.name": "الاسم", "dialog.profile.loader": "اللودر",
       "dialog.profile.vanilla": "فانيلا (بدون مودات)", "dialog.profile.create": "إنشاء بروفايل",
       "dialog.server.title": "إضافة سيرفر",
-      "dialog.server.note": "بيتسجل على الجهاز. الانضمام بيشغّل اللعبة ويدخل عليه على طول.",
+      "dialog.server.note": "يُحفظ على هذا الجهاز. الانضمام يشغّل اللعبة ويدخل السيرفر مباشرة.",
       "dialog.server.save": "حفظ السيرفر",
       "dialog.mod.title": "إنشاء مشروع مود",
-      "dialog.mod.note": "بيعمل فولدر مشروع حقيقي مع ملف اللودر، وبيظهر تحت المودات المثبتة.",
+      "dialog.mod.note": "ينشئ مجلد مشروع فعلي مع ملف اللودر، ويظهر تحت المودات المثبتة.",
       "dialog.mod.create": "إنشاء المشروع",
       "k.profiles": "البروفايلات", "k.versions_word": "الإصدارات",
-      "k.search_mods_short": "ابحث في المودات...", "k.no_mods_for_version": "مفيش مودات مثبّتة لـ {v} لسه. ثبّت واحد من تنزيل مودات.",
-      "k.mods_word": "مودات", "k.mods_manager": "مدير المودات / المكتبة", "k.desktop_only": "من تطبيق الديسكتوب بس", "k.no_mods_yet": "مفيش مودات مثبّتة للبروفايل ده لسه.", "k.search_hint": "اكتب في خانة البحث تلاقي مودات على مودرينث.",
+      "k.search_mods_short": "ابحث في المودات...", "k.no_mods_for_version": "لا توجد مودات مثبّتة لـ {v} بعد. ثبّت واحدًا من تنزيل المودات.",
+      "k.mods_word": "مودات", "k.mods_manager": "مدير المودات / المكتبة", "k.desktop_only": "من تطبيق الديسكتوب بس", "k.no_mods_yet": "لا توجد مودات مثبّتة لهذا البروفايل بعد.", "k.search_hint": "اكتب في خانة البحث لتجد مودات على Modrinth.",
       "k.auto_java": "تلقائي - جافا 21", "k.open_browser": "افتح المتصفح",
       "k.ms_waiting": "مستنيينك تخلص في المتصفح...",
       "k.checking_pc": "بنتأكد إيه الموجود على الجهاز...",
       "k.install_new_version": "تثبيت إصدار جديد",
 
-      "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
+      "perf.label": "مودات الأداء", "k.pick_profile_first": "اختر بروفايل أولًا", "k.status_ready_mods": "جاهز للعب ({on} من {n} مود محمّل)", "k.mods_folder_unreadable": "تعذّرت قراءة مجلد المودات", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
-      "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "prof.export": "تصدير بروفايل", "prof.import": "استيراد بروفايل",
       "k.versions_match": "إصدار مطابق",
       "k.versions_from_mojang": "إصدار من موجانج.",
       "k.versions_showing": "بيظهر",
       "k.versions_all": "بيظهر {n} إصدار مباشرة من موجانج.",
-      "k.versions_filtered": "بيظهر {shown} من {total} إصدار مطابق لـ \"{q}\"",
-      "k.ms_read_failed": "مش قادر أقرأ إعدادات الدخول. اللعب بالحساب المحلي شغال.",
-      "k.ms_howto": "الدخول بمايكروسوفت محتاج معرّف تطبيق بتاعك: اضغط تعيين معرّف التطبيق والصق Application (client) id لتطبيق أزور تملكه (portal.azure.com ثم App registrations ثم تطبيقك)، وفعّل public client flows، وبعدها سجّل الدخول من لوحة الحساب. اللعب بالحساب المحلي شغال.",
+      "k.versions_filtered": "يظهر {shown} من {total} إصدار مطابق لـ «{q}»",
+      "k.ms_read_failed": "تعذّر قراءة إعدادات الدخول. اللعب بالحساب المحلي يعمل.",
+      "k.ms_howto": "تسجيل الدخول بمايكروسوفت يحتاج معرّف تطبيق خاصًا بك: اضغط تعيين معرّف التطبيق، والصق Application (client) id لتطبيق Azure تملكه (portal.azure.com ثم App registrations ثم تطبيقك)، وفعّل public client flows، ثم سجّل الدخول من لوحة الحساب. اللعب بالحساب المحلي يعمل.",
       "k.ms_configured_tail": ". سجّل الدخول من لوحة الحساب.",
       "k.ms_configured": "متظبط — معرّف تطبيق أزور ",
       "k.ms_configured_full": "متظبط — معرّف تطبيق أزور {id}. سجّل الدخول من لوحة الحساب.",
@@ -226,9 +226,9 @@
       "k.loading_more": "بنجيب المزيد…",
       "k.downloads_word": "تنزيل",
       "k.checking": "بنتأكد...",
-      "k.java_check_failed": "مش قادر أتأكد من جافا.",
+      "k.java_check_failed": "تعذّر التحقق من Java.",
       "k.try_again": "جرّب تاني",
-      "k.modrinth_down": "مش قادر أوصل لمودرينث.",
+      "k.modrinth_down": "تعذّر الوصول إلى Modrinth.",
       "k.import_jar": "استيراد ملف مود (.jar)",
       "k.label_sort": "الترتيب:",
       "k.label_loader": "نوع المود لودر:",
@@ -244,12 +244,12 @@
       "k.disabled": "معطّل",
       "k.enabled": "مُفعّل", "k.disabled": "معطّل",
       "k.mods_manager": "مدير المودات / المكتبة",
-      "k.no_java_note": "مفيش جافا على الجهاز. زرار اللعب هينزّل جافا 21 (حوالي 45 ميجا) أول مرة.",
+      "k.no_java_note": "لا يوجد Java على هذا الجهاز. زر اللعب سينزّل Java 21 (نحو 45 ميجابايت) في المرة الأولى.",
       "k.ms_needs_desktop_offline": "الدخول بمايكروسوفت محتاج تطبيق الديسكتوب. اللعب بالحساب المحلي شغال.",
       "k.ms_needs_desktop": "الدخول بمايكروسوفت محتاج تطبيق الديسكتوب.",
       "v.versions.sub": "كل إصدار بينزّله موجانج، جاهز للتثبيت.",
       "v.versions.kicker": "الإصدارات",
-      "v.skins.sub": "جلدك وكابك من حسابك على طول.",
+      "v.skins.sub": "جلدك وكابك من حسابك مباشرة.",
       "v.skins.kicker": "الجلود",
       "v.settings.version": "الإصدار",
       "v.settings.updates.note": "مع بداية التشغيل وكل ساعة.",
@@ -283,13 +283,13 @@
       "mods.catAdventure": "مغامرة وبيومات",
       "account.title": "تسجيل الدخول",
       "account.offline": "استخدام حساب محلي",
-      "account.note": "الحساب المحلي بيشتغل على طول. سجّل بمايكروسوفت عشان يظهر اسمك وجلدك الحقيقي وتلعب على السيرفرات.",
+      "account.note": "الحساب المحلي يعمل مباشرة. سجّل بمايكروسوفت ليظهر اسمك وجلدك الحقيقي وتلعب على السيرفرات.",
       "account.name": "اسم الحساب المحلي",
       "account.ms": "الدخول بمايكروسوفت",
       "account.cancel": "إلغاء",
       "k.checking_java": "بنتأكد إيه الموجود على الجهاز...",
       "k.installed": "مثبّت", "k.installed_word": "مثبّتة", "k.log": "السجل",
-      "k.mod_missing": "مود APEX مش مبني لماين كرافت {v} ({loader}). اللعبة هتفتح من غيره.",
+      "k.mod_missing": "مود APEX غير مبني لماين كرافت {v} ({loader}). اللعبة ستفتح من دونه.",
       "k.mod_missing_have": "النسخ المتاحة: {have}.",
       "k.minecraft_java_edition_launcher": "لانشر ماين كرافت: جافا إديشن",
       "k.java_path": "مسار جافا",
@@ -311,14 +311,14 @@
       "k.updates": "التحديثات",
       "k.about": "حول",
       "k.download_mods_mods_browser": "تنزيل المودات / متصفح المودات",
-      "k.explore_download_and_install_mods_directly_to": "اكتشف مودات ونزّلها وثبّتها في لعبتك على طول.",
+      "k.explore_download_and_install_mods_directly_to": "اكتشف مودات ونزّلها وثبّتها في لعبتك مباشرة.",
       "k.mods": "مودات",
-      "k.modpacks": "باكدجات مودات",
+      "k.modpacks": "حزم المودات",
       "k.shaders": "شيدرز",
       "k.resource_packs": "باكدجات الموارد",
       "k.search_mods_e_g_create_optifine_jei": "ابحث عن مود (مثال: Create أو OptiFine أو JEI)...",
       "k.install": "تثبيت",
-      "k.no_results_here_try_another_tab_or_version": "مفيش نتائج هنا. جرّب تاب أو إصدار تاني.",
+      "k.no_results_here_try_another_tab_or_version": "لا توجد نتائج هنا. جرّب تبويبًا أو إصدارًا آخر.",
       "k.create": "إنشاء",
       "k.import_mod_file_jar": "استيراد ملف مود (.jar)"
 }
@@ -397,6 +397,11 @@
     if (sel) sel.value = lang;
     renderSlide(state.slide);
     document.dispatchEvent(new CustomEvent("apex:language", { detail: { lang: lang } }));
+    if (window.ApexRefreshPerf) window.ApexRefreshPerf();
+    // Anything painted once at load keeps the language it was painted in. Repaint
+    // the screen he is on, so a live switch does not leave English in an Arabic UI.
+    var here0 = document.body.getAttribute("data-route");
+    if (here0) document.dispatchEvent(new CustomEvent("apex:route", { detail: { route: here0 } }));
   }
 
   function renderSlide(index) {
@@ -899,8 +904,32 @@
   // PLAY answers at once now; this only speaks up if nothing happens for a minute
   // The old 60s "Still preparing" note is gone: the button itself shows the
   // step, and the launcher logs a stall with the exact step after 15s.
-  function armWatchdog() {}
+  // PLAY answers at once and the button carries the step, so this only speaks up
+  // when nothing has moved for a long time. It used to be an empty function called
+  // from eight places: a launch that went quiet stayed quiet for ever.
+  var wdTimer = null;
+  var wdLast = 0;
+  var wdPercent = null;
+  function armWatchdog() {
+    wdLast = Date.now();
+    if (wdTimer) clearTimeout(wdTimer);
+    wdTimer = setTimeout(function () {
+      wdTimer = null;
+      if (playState !== "working") return;
+      var secs = Math.round((Date.now() - wdLast) / 1000);
+      if (secs < 90) { armWatchdog(); return; }
+      // say what is true: nothing has moved, here is where it stopped, the log has
+      // the rest. Never a dead button with no words.
+      var step = (labelEl && labelEl.textContent) ? String(labelEl.textContent) : "STARTING";
+      setPlay("working", "STILL " + step + " - NO PROGRESS FOR " + secs + "S. OPEN THE LOG.", wdPercent);
+      if (window.ApexEngine && window.ApexEngine.toast) {
+        window.ApexEngine.toast("Minecraft has not moved for " + secs + " seconds. The log has the reason.");
+      }
+    }, 30000);
+    if (wdTimer && wdTimer.unref) wdTimer.unref();
+  }
   window.ApexArmWatchdog = armWatchdog;
+  window.ApexWatchdogTick = function (percent) { wdLast = Date.now(); wdPercent = percent; };
 
   // PLAY carries the progress itself: the button fills green from the left and
   // says what it is doing, so the eye never has to leave it.
@@ -1021,7 +1050,7 @@
     var status = done ? "Completed" + (f.finishedAt ? " · " + timeLabel(f.finishedAt) : "") : "Downloading... " + Math.round(f.percent || 0) + "%";
     var detail = done ? "" : (f.speed ? Math.round(f.speed / 1024) + " KB/s" : "");
     return '<li class="dl-row"><img class="dl-ico" src="' + ICON + '" alt="">' +
-      '<span class="dl-name">' + f.label + '</span>' +
+      '<span class="dl-name">' + esc(f.label) + '</span>' +
       '<span class="dl-status ' + (done ? "is-done" : "is-down") + '">' + ico + status + '</span>' +
       '<span class="dl-detail">' + detail + '</span>' +
       (done ? '<button class="dl-play" type="button">PLAY</button>' : '') + '</li>';
@@ -1222,7 +1251,12 @@
       if (window.ApexSetPlay) window.ApexSetPlay("working", "Preparing...", null);
       armWatchdog();
       var memMb = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
-      if (!memMb) memMb = 4096;
+      if (!memMb) {
+        // 4 GB was a promise a 2 GB laptop cannot keep. The default is the same
+        // plan the settings screen shows, from the machine's real total.
+        var plan0 = apexMemoryPlan(window.__apexTotalMb || 0);
+        memMb = plan0.pick * 1024;
+      }
       var joinTo = window.ApexJoinServer || null;
       window.ApexJoinServer = null;
       var prof = window.ApexProfile && window.ApexProfile.active();
@@ -1265,7 +1299,7 @@
   var versionSelect = document.getElementById("version-select");
   var state = {
     query: "", category: "all", sort: "downloads", loader: "fabric", gameVersion: "",
-    projectType: "mod", offset: 0, loading: false, ended: false, cache: {}
+    projectType: "mod", offset: 0, loading: false, ended: false, cache: {}, reqSeq: 0
   };
 
   function profileId() {
@@ -1410,20 +1444,33 @@
     return String(n);
   }
 
+  // Everything in a card comes from the Modrinth API or from a file name, not
+  // from him. This window's preload can launch, uninstall and install, so a
+  // crafted title must never become markup.
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function safeUrl(u) {
+    var v = String(u || "");
+    return /^https?:\/\//i.test(v) ? esc(v) : "";
+  }
+
   function cardHtml(h) {
     var done = state.installed.has(h.slug) || state.installed.has(h.id);
     var icon = h.icon
-      ? '<img class="dc-thumb" src="' + h.icon + '" alt="" referrerpolicy="no-referrer">'
+      ? '<img class="dc-thumb" src="' + safeUrl(h.icon) + '" alt="" referrerpolicy="no-referrer">'
       : '<span class="dc-thumb dc-thumb-empty"></span>';
-    return '<article class="dc" data-project="' + h.id + '">' +
+    return '<article class="dc" data-project="' + esc(h.id) + '">' +
       '<span class="dc-plate">' + icon + '</span>' +
-      '<h3 class="dc-title" title="' + String(h.title || "").replace(/"/g, "&quot;") + '">' + h.title + '</h3>' +
-      '<p class="dc-line dc-line1"><span class="dc-ver">' + (h.versions[0] || "") + '</span><span class="dc-author">' + String(h.author || "").split(",")[0].slice(0, 13) + '</span></p>' +
+      '<h3 class="dc-title" title="' + esc(h.title) + '">' + esc(h.title) + '</h3>' +
+      '<p class="dc-line dc-line1"><span class="dc-ver">' + esc(h.versions[0] || "") + '</span><span class="dc-author">' + esc(String(h.author || "").split(",")[0].slice(0, 13)) + '</span></p>' +
       '<p class="dc-line dc-line2">' + fmtDownloads(h.downloads) + ' ' + T("k.downloads_word", "Downloads") + '</p>' +
-      '<p class="dc-line dc-line3">' + (h.categories || []).slice(0, 2).join(" / ") + ' • ' + currentVersion() + '</p>' +
-      '<button class="dc-cta ' + (done ? "is-installed" : "is-get") + '" type="button" data-install="' + h.id + '">' +
+      '<p class="dc-line dc-line3">' + esc((h.categories || []).slice(0, 2).join(" / ")) + ' • ' + esc(currentVersion()) + '</p>' +
+      '<button class="dc-cta ' + (done ? "is-installed" : "is-get") + '" type="button" data-install="' + esc(h.id) + '">' +
       (done ? "✓ " + T("k.installed", "INSTALLED") : "↓ " + T("k.install", "INSTALL")) + '</button>' +
-      '<p class="dc-desc">' + (h.description || "") + '</p>' +
+      '<p class="dc-desc">' + esc(h.description || "") + '</p>' +
       '</article>';
   }
 
@@ -1495,14 +1542,21 @@
   }
 
   function loadMods(reset) {
-    if (!grid || state.loading) return;
+    if (!grid) return;
+    // a tab switch made while a load is in flight used to be dropped here, and the
+    // answer for the OLD tab then painted under the NEW tab: the Mods tab showed
+    // modpacks with INSTALL buttons. Every load now carries a number, and only the
+    // newest one may paint.
+    if (state.loading && !reset) return;
     if (document.body.getAttribute("data-route") !== "download-mods") return;
     if (reset) { state.offset = 0; state.ended = false; grid.innerHTML = ""; }
+    var seq = ++state.reqSeq;
     state.loading = true;
     setMore("loading");
     refreshInstalled().then(function () {
       return fetchPage(state.offset);
     }).then(function (res) {
+      if (seq !== state.reqSeq) return;
       state.loading = false;
       if (!res || !res.ok) { setMore("error"); return; }
       var hits = res.hits || [];
@@ -1516,7 +1570,7 @@
       state.offset += hits.length;
       state.ended = !hits.length || state.offset >= (res.total || 0);
       setMore(state.ended ? "end" : "hidden");
-    }).catch(function () { state.loading = false; setMore("error"); });
+    }).catch(function () { if (seq !== state.reqSeq) return; state.loading = false; setMore("error"); });
   }
 
   function loadMore() {
@@ -1556,13 +1610,18 @@
     }
   }, true);
 
+  // Strings painted once at load do not follow a live language switch: the
+  // status line said "Ready to play (1 of 2 mods loaded)" inside an Arabic UI.
+  window.ApexRepaintStatus = function () { try { paintInstalledCount(); } catch (e) {} };
+
   function updateCounts(list) {
     var pill = document.querySelector('#mods-filter [data-filter="on"]');
     if (pill) pill.textContent = T("k.installed_word", "Installed") + " (" + list.length + ")";  // the only writer
     var enabled = list.filter(function (m) { return m.enabled; }).length;
     if (document.body.getAttribute("data-route") !== "downloads") {
       var st = document.getElementById("status-text");
-      if (st) st.textContent = "Ready to play (" + enabled + " of " + list.length + " mods loaded)";
+      if (st) st.textContent = T("k.status_ready_mods", "Ready to play ({on} of {n} mods loaded)")
+        .replace("{on}", String(enabled)).replace("{n}", String(list.length));
     }
     return list;
   }
@@ -2274,6 +2333,7 @@
     };
     if (window.apexDesktop && window.apexDesktop.info) {
       window.apexDesktop.info().then(function (info) {
+        window.__apexTotalMb = info && info.totalMemoryMb;
         memPlan = apexMemoryPlan(info && info.totalMemoryMb);
         return window.apexDesktop.prefs ? window.apexDesktop.prefs.get().catch(function () { return null; }) : null;
       }).then(function (res) {
@@ -2538,18 +2598,20 @@
     window.ApexPerfStatus = status;
   }
 
+  window.ApexRefreshPerf = function () { try { refresh(); } catch (e) {} };
+
   function refresh() {
     var m = api();
     var p = activeProfile();
     if (!m || !m.perfStatus) { count.textContent = "-/-"; names.textContent = T("k.desktop_only", "desktop app only"); return Promise.resolve(null); }
-    if (!p) { count.textContent = "0/0"; names.textContent = "pick a profile first"; return Promise.resolve(null); }
+    if (!p) { count.textContent = "0/0"; names.textContent = T("k.pick_profile_first", "pick a profile first"); return Promise.resolve(null); }
     return m.perfStatus({ profileId: p.id }).then(function (res) {
       if (res && res.ok) { paint(res); return res; }
       count.textContent = "-/-";
       names.textContent = (res && (res.error && res.error.message || res.error)) || "could not read the mods folder";
       return null;
     }).catch(function (err) {
-      names.textContent = err && err.message ? err.message : "could not read the mods folder";
+      names.textContent = err && err.message ? err.message : T("k.mods_folder_unreadable", "could not read the mods folder");
       return null;
     });
   }
