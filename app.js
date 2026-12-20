@@ -19,8 +19,40 @@
       "mods.all": "All", "mods.enabled": "Enabled", "mods.disabled": "Disabled",
       "perf.label": "Performance mods", "perf.install": "Install missing",
       "opt.run": "Optimize", "upd.all": "Update all mods",
-      "prof.export": "Export profile", "prof.import": "Import profile"
-    },
+      "prof.export": "Export profile", "prof.import": "Import profile",
+      "k.checking_java": "Checking what is on this PC...",
+      "k.installed": "INSTALLED",
+      "k.minecraft_java_edition_launcher": "Minecraft: Java Edition launcher",
+      "k.java_path": "Java path",
+      "k.microsoft_sign_in": "Microsoft sign-in",
+      "k.set_client_id": "Set client id",
+      "k.browse": "Browse",
+      "k.auto_detect": "Auto-detect",
+      "k.hud_overlay": "HUD overlay",
+      "k.fps_counter_keystrokes_and_minimap_over_the_l": "FPS counter, keystrokes and minimap over the launcher.",
+      "k.home_background": "Home background",
+      "k.the_picture_behind_the_home_screen": "The picture behind the home screen.",
+      "k.change_background": "Change background",
+      "k.reset_to_default": "Reset to default",
+      "k.uninstall_apex_client": "Uninstall Apex Client",
+      "k.general": "General",
+      "k.appearance": "Appearance",
+      "k.graphics": "Graphics",
+      "k.java": "Java",
+      "k.updates": "Updates",
+      "k.about": "About",
+      "k.download_mods_mods_browser": "DOWNLOAD MODS / MODS BROWSER",
+      "k.explore_download_and_install_mods_directly_to": "Explore, download, and install mods directly to your game",
+      "k.mods": "Mods",
+      "k.modpacks": "Modpacks",
+      "k.shaders": "Shaders",
+      "k.resource_packs": "Resource Packs",
+      "k.search_mods_e_g_create_optifine_jei": "Search mods (e.g., Create, OptiFine, JEI)...",
+      "k.install": "INSTALL",
+      "k.no_results_here_try_another_tab_or_version": "No results here. Try another tab or version.",
+      "k.create": "Create",
+      "k.import_mod_file_jar": "Import Mod File (.jar)"
+},
     ar: {
       "nav.home": "الرئيسية", "nav.versions": "الإصدارات", "nav.mods": "المودات", "nav.skins": "الجلود",
       "nav.download": "تنزيل مودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات",
@@ -34,8 +66,40 @@
       "mods.all": "الكل", "mods.enabled": "مُفعّل", "mods.disabled": "معطّل",
       "perf.label": "مودات الأداء", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
-      "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل"
-    }
+      "prof.export": "تصدير البروفايل", "prof.import": "استيراد بروفايل",
+      "k.checking_java": "بنتأكد إيه الموجود على الجهاز...",
+      "k.installed": "متثبت",
+      "k.minecraft_java_edition_launcher": "لانشر ماين كرافت: جافا إديشن",
+      "k.java_path": "مسار جافا",
+      "k.microsoft_sign_in": "تسجيل الدخول بمايكروسوفت",
+      "k.set_client_id": "تعيين معرّف التطبيق",
+      "k.browse": "اختيار",
+      "k.auto_detect": "كشف تلقائي",
+      "k.hud_overlay": "طبقة المعلومات",
+      "k.fps_counter_keystrokes_and_minimap_over_the_l": "عدّاد الإطارات والكيبورد والخريطة فوق اللانشر.",
+      "k.home_background": "خلفية الرئيسية",
+      "k.the_picture_behind_the_home_screen": "الصورة اللي ورا الشاشة الرئيسية.",
+      "k.change_background": "تغيير الخلفية",
+      "k.reset_to_default": "رجوع للافتراضي",
+      "k.uninstall_apex_client": "إزالة Apex Client",
+      "k.general": "عام",
+      "k.appearance": "الشكل",
+      "k.graphics": "الرسوميات",
+      "k.java": "جافا",
+      "k.updates": "التحديثات",
+      "k.about": "حول",
+      "k.download_mods_mods_browser": "تنزيل المودات / متصفح المودات",
+      "k.explore_download_and_install_mods_directly_to": "اكتشف ونزّل وثبّت المودات على لعبتك على طول",
+      "k.mods": "مودات",
+      "k.modpacks": "باكدجات",
+      "k.shaders": "شيدرز",
+      "k.resource_packs": "باكدجات الموارد",
+      "k.search_mods_e_g_create_optifine_jei": "ابحث عن مود (مثال: Create أو OptiFine أو JEI)...",
+      "k.install": "تثبيت",
+      "k.no_results_here_try_another_tab_or_version": "مفيش نتائج هنا. جرّب تاب أو إصدار تاني.",
+      "k.create": "إنشاء",
+      "k.import_mod_file_jar": "استيراد ملف مود (.jar)"
+}
   };
 
   var SLIDES = {
@@ -52,6 +116,13 @@
   };
 
   var state = { lang: "en", slide: 0, route: "mods", version: "1.21.4" };
+
+  /* every dynamic string goes through the same table as the markup */
+  function T(key, fallback) {
+    var table = (STRINGS[state.lang] || STRINGS.en);
+    return table[key] || fallback || key;
+  }
+
 
   /* One version number for the whole app: whatever the installed build is. */
   function paintVersion() {
@@ -77,6 +148,10 @@
     html.lang = lang;
     html.dir = lang === "ar" ? "rtl" : "ltr";
     var table = STRINGS[lang];
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-placeholder]"), function (el) {
+      var pk = el.getAttribute("data-i18n-placeholder");
+      if (table[pk]) el.setAttribute("placeholder", table[pk]);
+    });
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
       var key = el.getAttribute("data-i18n");
       if (!table[key]) return;
@@ -1055,7 +1130,7 @@
       '<p class="dc-line dc-line2">' + fmtDownloads(h.downloads) + ' Downloads</p>' +
       '<p class="dc-line dc-line3">' + (h.categories || []).slice(0, 2).join(" / ") + ' • ' + currentVersion() + '</p>' +
       '<button class="dc-cta ' + (done ? "is-installed" : "is-get") + '" type="button" data-install="' + h.id + '">' +
-      (done ? "✓ INSTALLED" : "↓ INSTALL") + '</button>' +
+      (done ? "✓ " + T("k.installed", "INSTALLED") : "↓ " + T("k.install", "INSTALL")) + '</button>' +
       '<p class="dc-desc">' + (h.description || "") + '</p>' +
       '</article>';
   }
@@ -1118,7 +1193,7 @@
       if (!res || !res.ok) { setMore("error"); return; }
       var hits = res.hits || [];
       if (!hits.length && state.offset === 0) {
-        grid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">No results here. Try another tab or version.</p>';
+        grid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/1 var(--ui-font);padding:18px 4px">' + T("k.no_results_here_try_another_tab_or_version", "No results here. Try another tab or version.") + '</p>';
         setMore("hidden");
         return;
       }
@@ -1300,7 +1375,7 @@
           if (pendingInstall && pendingInstall.btn === btn) pendingInstall = null;
           if (res.ok) {
             btn.className = "dc-cta is-installed";
-            btn.textContent = "✓ INSTALLED";
+            btn.textContent = "✓ " + T("k.installed", "INSTALLED");
             if (res.id) state.installed.add(res.id);
             refreshInstalled().then(function (list) {
               updateCounts(list);

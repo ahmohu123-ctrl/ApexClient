@@ -229,8 +229,8 @@
         <section class="view v3" data-view="download-mods" id="view-download-mods" hidden>
           <header class="v3-head">
             <div class="v3-head-copy">
-              <h1 class="v3-title">DOWNLOAD MODS / MODS BROWSER</h1>
-              <p class="v3-sub">Explore, download, and install mods directly to your game</p>
+              <h1 class="v3-title" data-i18n="k.download_mods_mods_browser">DOWNLOAD MODS / MODS BROWSER</h1>
+              <p class="v3-sub" data-i18n="k.explore_download_and_install_mods_directly_to">Explore, download, and install mods directly to your game</p>
             </div>
             <button class="v3-btn v3-btn-create" type="button" id="create-mod">
               <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -243,15 +243,15 @@
           </header>
           <div class="v3-body">
             <div class="v3-tabs" id="dm-tabs">
-              <button class="v3-tab is-active" type="button" data-project="mod">Mods</button>
-              <button class="v3-tab" type="button" data-project="modpack">Modpacks</button>
-              <button class="v3-tab" type="button" data-project="shader">Shaders</button>
-              <button class="v3-tab" type="button" data-project="resourcepack">Resource Packs</button>
+              <button class="v3-tab is-active" type="button" data-project="mod" data-i18n="k.mods">Mods</button>
+              <button class="v3-tab" type="button" data-project="modpack" data-i18n="k.modpacks">Modpacks</button>
+              <button class="v3-tab" type="button" data-project="shader" data-i18n="k.shaders">Shaders</button>
+              <button class="v3-tab" type="button" data-project="resourcepack" data-i18n="k.resource_packs">Resource Packs</button>
             </div>
             <div class="v3-row1">
               <label class="v3-search">
                 <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 10l3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                <input id="mods-search" type="search" placeholder="Search mods (e.g., Create, OptiFine, JEI)...">
+                <input id="mods-search" type="search" placeholder="Search mods (e.g., Create, OptiFine, JEI)..." data-i18n-placeholder="k.search_mods_e_g_create_optifine_jei">
               </label>
               <label class="v3-select v3-select-mc" for="dm-version-select">Minecraft:
                 <select class="v3-native" id="dm-version-select" aria-label="Minecraft version"></select>
@@ -470,7 +470,7 @@
           <div class="split">
             <nav class="settings-nav" id="settings-nav" aria-label="Settings sections">
               <button class="settings-tab is-active" type="button" data-settings="general" data-i18n="v.settings.general">General</button>
-              <button class="settings-tab" type="button" data-settings="appearance">Appearance</button>
+              <button class="settings-tab" type="button" data-settings="appearance" data-i18n="k.appearance">Appearance</button>
               <button class="settings-tab" type="button" data-settings="graphics" data-i18n="v.settings.graphics">Graphics</button>
               <button class="settings-tab" type="button" data-settings="java" data-i18n="v.settings.java">Java</button>
               <button class="settings-tab" type="button" data-settings="updates" data-i18n="v.settings.updates">Updates</button>
@@ -481,9 +481,9 @@
                 <img class="about-logo" src="assets/brand.png" alt="Apex Client">
                 <div class="setting-copy">
                   <h3>Apex Client <span id="about-version">1.4.0</span></h3>
-                  <p>Minecraft: Java Edition launcher</p>
+                  <p data-i18n="k.minecraft_java_edition_launcher">Minecraft: Java Edition launcher</p>
                   <p class="about-note" id="about-runtime">Electron</p>
-                  <button class="btn btn-quiet about-uninstall" id="about-uninstall" type="button">Uninstall Apex Client</button>
+                  <button class="btn btn-quiet about-uninstall" id="about-uninstall" type="button" data-i18n="k.uninstall_apex_client">Uninstall Apex Client</button>
                 </div>
               </div>
               <div class="setting" data-group="general">
@@ -494,15 +494,15 @@
                 </select>
               </div>
               <div class="setting" data-group="general">
-                <div class="setting-copy"><h3>Java path</h3><p id="java-note">Checking what is on this PC...</p></div>
+                <div class="setting-copy"><h3 data-i18n="k.java_path">Java path</h3><p id="java-note">Checking what is on this PC...</p></div>
                 <span class="setting-actions">
-                  <button class="btn btn-quiet" type="button" id="java-browse">Browse</button>
-                  <button class="btn btn-quiet" type="button" id="java-auto">Auto-detect</button>
+                  <button class="btn btn-quiet" type="button" id="java-browse" data-i18n="k.browse">Browse</button>
+                  <button class="btn btn-quiet" type="button" id="java-auto" data-i18n="k.auto_detect">Auto-detect</button>
                 </span>
               </div>
               <div class="setting" data-group="general">
-                <div class="setting-copy"><h3>Microsoft sign-in</h3><p id="ms-config-note">Checking...</p></div>
-                <button class="btn btn-quiet" type="button" id="ms-set-client-id">Set client id</button>
+                <div class="setting-copy"><h3 data-i18n="k.microsoft_sign_in">Microsoft sign-in</h3><p id="ms-config-note">Checking...</p></div>
+                <button class="btn btn-quiet" type="button" id="ms-set-client-id" data-i18n="k.set_client_id">Set client id</button>
               </div>
               <div class="setting" data-group="general">
                 <div class="setting-copy"><h3 data-i18n="v.settings.memory">Memory</h3><p data-i18n="v.settings.memory.note">Allocated to the game.</p></div>
@@ -511,14 +511,14 @@
                 </select>
               </div>
               <div class="setting" data-group="general">
-                <div class="setting-copy"><h3>HUD overlay</h3><p>FPS counter, keystrokes and minimap over the launcher.</p></div>
+                <div class="setting-copy"><h3 data-i18n="k.hud_overlay">HUD overlay</h3><p data-i18n="k.fps_counter_keystrokes_and_minimap_over_the_l">FPS counter, keystrokes and minimap over the launcher.</p></div>
                 <button class="toggle" type="button" data-action="toggle-hud" id="hud-toggle" aria-pressed="true"><span></span></button>
               </div>
               <div class="setting" data-group="appearance">
-                <div class="setting-copy"><h3>Home background</h3><p>The picture behind the home screen.</p></div>
+                <div class="setting-copy"><h3 data-i18n="k.home_background">Home background</h3><p data-i18n="k.the_picture_behind_the_home_screen">The picture behind the home screen.</p></div>
                 <div class="btn-row">
-                  <button class="btn btn-quiet" id="change-background" type="button">Change background</button>
-                  <button class="btn btn-quiet" id="reset-background" type="button">Reset to default</button>
+                  <button class="btn btn-quiet" id="change-background" type="button" data-i18n="k.change_background">Change background</button>
+                  <button class="btn btn-quiet" id="reset-background" type="button" data-i18n="k.reset_to_default">Reset to default</button>
                 </div>
               </div>
               <div class="setting" data-group="graphics">
