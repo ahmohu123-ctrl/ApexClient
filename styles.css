@@ -1384,3 +1384,33 @@ html[dir="rtl"] .bottombar .play { left: 0; right: 0; margin: 0 auto; }
 }
 .update-btn[disabled] { opacity: 0.6; cursor: default; }
 .update-later { background: transparent; color: #9fb2c0; border: 0; cursor: pointer; font-size: 15px; }
+
+
+/* the update bar takes its own space at the top instead of covering the app */
+body.has-update-bar { padding-top: 46px; }
+body.has-update-bar .update-bar { position: fixed; top: 0; }
+
+/* the filter row has to fit a 960-wide window at 150% scaling */
+.v3-pills { flex-wrap: wrap; row-gap: 8px; }
+.v3-filters { flex-wrap: wrap; row-gap: 8px; }
+
+/* version ids, numbers with units and Latin text inside Arabic stay in order */
+[dir="rtl"] select,
+[dir="rtl"] .v3-native,
+[dir="rtl"] input[type="search"],
+[dir="rtl"] .v3-select {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+[dir="rtl"] .v3-select > span,
+[dir="rtl"] .v3-select label {
+  unicode-bidi: plaintext;
+}
+[dir="rtl"] .ltr-value,
+[dir="rtl"] .v-id,
+[dir="rtl"] .row .v-version {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}

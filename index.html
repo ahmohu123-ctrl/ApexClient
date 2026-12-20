@@ -266,13 +266,12 @@
               </label>
             </div>
             <div class="v3-pills" id="dm-pills">
-              <button class="seg v3-pill is-active" type="button">All Mods</button>
-              <button class="seg v3-pill" type="button">Trending</button>
-              <button class="seg v3-pill" type="button">Performance</button>
-              <button class="seg v3-pill" type="button">Tech &amp; Automation</button>
-              <button class="seg v3-pill" type="button">Adventure &amp; Biomes</button>
-              <button class="seg v3-pill" type="button">Magic</button>
-              <button class="seg v3-pill" type="button">UI &amp; Tweaks</button>
+              <button class="seg v3-pill is-active" type="button" data-category="all" data-i18n="mods.catAll">All Mods</button>
+              <button class="seg v3-pill" type="button" data-category="optimization" data-i18n="mods.catPerf">Performance</button>
+              <button class="seg v3-pill" type="button" data-category="technology" data-i18n="mods.catTech">Tech &amp; Automation</button>
+              <button class="seg v3-pill" type="button" data-category="adventure" data-i18n="mods.catAdventure">Adventure &amp; Biomes</button>
+              <button class="seg v3-pill" type="button" data-category="magic" data-i18n="mods.catMagic">Magic</button>
+              <button class="seg v3-pill" type="button" data-category="utility" data-i18n="mods.catUi">UI &amp; Tweaks</button>
               <label class="v3-select v3-select-sort" for="dm-sort-select">Sort:
                 <select class="v3-native" id="dm-sort-select" aria-label="Sort results">
                   <option value="downloads" selected>Most Downloaded</option>
@@ -539,7 +538,7 @@
                 </select>
               </div>
               <div class="setting" data-group="about">
-                <div class="setting-copy"><h3 data-i18n="v.settings.version">Version</h3><p>2.2.3 · web</p></div>
+                <div class="setting-copy"><h3 data-i18n="v.settings.version">Version</h3><p id="about-version">1.5.6</p></div>
                 <button class="btn btn-quiet" type="button" data-action="open-folder" data-i18n="v.settings.folder">Open folder</button>
               </div>
             </div>
@@ -687,7 +686,7 @@
           <span class="apex-mark" aria-hidden="true"></span>
           <span class="apex-name">APEX <b>CLIENT</b></span>
         </div>
-        <p class="apex-ver">v2.4.0</p>
+        <p class="apex-ver" id="apex-ver-label">v1.5.6</p>
         <button class="pg-btn" type="button" data-action="resume">BACK TO GAME</button>
         <button class="pg-btn is-green" type="button" data-action="open-apex-settings">
           <svg class="gear" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>APEX CLIENT SETTINGS
@@ -699,7 +698,7 @@
         <button class="pg-btn" type="button" data-action="noop">OPTIONS...</button>
         <button class="pg-btn" type="button" data-action="noop">OPEN TO LAN</button>
         <button class="pg-btn is-red" type="button" data-action="noop">DISCONNECT / QUIT TO TITLE</button>
-        <p class="pause-foot">Apex Client v2.4.0 &nbsp;|&nbsp; Connected to Survival Server</p>
+        <p class="pause-foot">Apex Client <span id="apex-ver-foot">v1.5.6</span> &nbsp;|&nbsp; Connected to Survival Server</p>
       </div>
     </section>
 

@@ -13,10 +13,21 @@
   var pending = null;
   var busy = false;
 
+  function isArabic() {
+    return document.documentElement.lang === "ar" || document.documentElement.dir === "rtl";
+  }
+  function say(ar, en) {
+    return isArabic() ? ar : en;
+  }
   function show(info) {
     pending = info;
-    text.textContent = "تحديث متاح " + (info.version || "") + " — نزّله وثبّته من غير ما تعيد التنصيب";
+    text.textContent = say(
+      "تحديث متاح " + (info.version || "") + " — نزّله وثبّته من غير ما تعيد التنصيب",
+      "Update " + (info.version || "") + " is available - install it without reinstalling anything"
+    );
+    now.textContent = say("تحديث الآن", "Update now");
     bar.hidden = false;
+    document.body.classList.add("has-update-bar");
   }
 
   var bridge = window.apexDesktop && window.apexDesktop.update;
@@ -25,7 +36,7 @@
     if (bridge.onProgress) {
       bridge.onProgress(function (p) {
         var pct = Math.round((p && p.fraction ? p.fraction : 0) * 100);
-        text.textContent = "بننزّل التحديث… " + pct + "%";
+        text.textContent = say("بننزّل التحديث… " + pct + "%", "Downloading the update… " + pct + "%");
       });
     }
   }
@@ -34,18 +45,18 @@
     if (busy || !bridge) return;
     busy = true;
     now.disabled = true;
-    text.textContent = "بننزّل التحديث…";
+    text.textContent = say("بننزّل التحديث…", "Downloading the update…");
     bridge.download().then(function (out) {
       if (!out || !out.ok) {
-        text.textContent = "التنزيل مكملش. جرّب تاني.";
+        text.textContent = say("التنزيل مكملش. جرّب تاني.", "The download did not finish. Try again.");
         busy = false;
         now.disabled = false;
         return;
       }
-      text.textContent = "بنثبّت التحديث… اللانشر هيتقفل ويفتح لوحده";
+      text.textContent = say("بنثبّت التحديث… اللانشر هيتقفل ويفتح لوحده", "Installing the update… the launcher will close and reopen by itself");
       return bridge.run().then(function (runOut) {
         if (!runOut || !runOut.ok) {
-          text.textContent = "مقدرناش نشغّل المثبّت. الملف اتحمّل هنا: " + (out.path || "");
+          text.textContent = say("مقدرناش نشغّل المثبّت. الملف اتحمّل هنا: ", "Could not start the installer. It is here: ") + (out.path || "");
           busy = false;
           now.disabled = false;
         }
@@ -55,5 +66,6 @@
 
   later.addEventListener("click", function () {
     bar.hidden = true;
+    document.body.classList.remove("has-update-bar");
   });
 })();

@@ -101,8 +101,10 @@
     var params = new URLSearchParams();
     params.set("query", query || "");
     params.set("limit", String(opts.limit || 12));
-    params.set("index", "relevance");
+    var INDEX = { downloads: "downloads", follows: "follows", newest: "newest", updated: "updated", relevance: "relevance" };
+    params.set("index", INDEX[opts.sort] || "relevance");
     var facets = [["project_type:mod"]];
+    if (opts.category && opts.category !== "all") facets.push(["categories:" + opts.category]);
     if (opts.loader) facets.push(["categories:" + opts.loader]);
     if (opts.gameVersion) facets.push(["versions:" + opts.gameVersion]);
     params.set("facets", JSON.stringify(facets));

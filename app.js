@@ -53,6 +53,22 @@
 
   var state = { lang: "en", slide: 0, route: "mods", version: "1.21.4" };
 
+  /* One version number for the whole app: whatever the installed build is. */
+  function paintVersion() {
+    var bridge = window.apexDesktop;
+    if (!bridge || !bridge.appVersion) return;
+    bridge.appVersion().then(function (res) {
+      var v = (res && (res.version || (res.value && res.value.version))) || "";
+      if (!v) return;
+      ["about-version", "apex-ver-label", "apex-ver-foot"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = id === "apex-ver-label" ? "v" + v : (id === "apex-ver-foot" ? "v" + v : v);
+      });
+    }).catch(function () {});
+  }
+  document.addEventListener("DOMContentLoaded", paintVersion);
+  paintVersion();
+
   function $(id) { return document.getElementById(id); }
 
   function applyLanguage(lang) {
@@ -475,10 +491,24 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    // a dialog closes first, and that is all Escape does while one is open
+    var dialog = document.querySelector(".dialog-backdrop:not([hidden])");
+    if (dialog) {
+      e.preventDefault();
+      dialog.hidden = true;
+      return;
+    }
+    // then a field being typed in gives up focus, nothing else
+    var active = document.activeElement;
+    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
+      e.preventDefault();
+      active.blur();
+      return;
+    }
+    // the in-game preview screens step back; a launcher screen does nothing at all
     var r = document.body.getAttribute("data-route");
     if (r === "pause") { setRoute("hud"); }
     else if (r === "apex-settings") { setRoute("pause"); }
-    else { setRoute("pause"); }
   });
 
   document.addEventListener("click", function (e) {
@@ -1306,8 +1336,7 @@
       e.preventDefault();
       pills.querySelectorAll(".v3-pill").forEach(function (p) { p.classList.remove("is-active"); });
       pill.classList.add("is-active");
-      var label = pill.textContent.trim();
-      state.category = label === "All Mods" ? "all" : label.toLowerCase().replace(/ & /g, "-").replace(/ /g, "-");
+      state.category = pill.getAttribute("data-category") || "all";
       state.cache = {};
       loadMods(true);
     }
@@ -1585,7 +1614,7 @@
         var id = String(cfg.microsoftClientId || "");
         note.textContent = "Configured - Azure client id " + id.slice(0, 4) + "..." + id.slice(-4) + ". Sign in from the account panel.";
       } else {
-        note.textContent = "Microsoft sign-in not configured. Press Set client id and paste your Azure app client id. Offline play works now.";
+        note.textContent = "Microsoft sign-in needs your own app id: press Set client id and paste the Application (client) id of an Azure app you own (portal.azure.com -> App registrations -> your app), allow public client flows, then sign in from the account panel. Offline play works now.";
         note.setAttribute("data-warn", "1");
       }
     }).catch(function () {
