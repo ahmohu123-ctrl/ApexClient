@@ -22,7 +22,8 @@ jobs:
             --env browser,node,es2022 \
             --parser-options ecmaVersion:2022 \
             --rule '{"no-undef":"error"}' \
-            --global T --global ApexEngine --global ApexProfile --global ApexSetPlay \
+            --global T --global fill --global ApexErrorText --global ApexUI \
+            --global ApexEngine --global ApexProfile --global ApexSetPlay \
             --global ApexJoinServer --global ApexStatusText --global ApexSetVersion \
             --global ApexPerfStatus --global ApexRefreshPerf --global ApexArmWatchdog \
             --global ApexFocus --global ApexRepaintStatus --global apexDesktop \
