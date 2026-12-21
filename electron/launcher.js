@@ -824,6 +824,30 @@ class Launcher {
   }
 
   // ----------------------------------------------------------------- launch
+
+  /**
+   * The mod writes this before it quits when an install needs a restart. It is
+   * read once and deleted, so a relaunch happens once and never on a later launch
+   * the player started themselves.
+   */
+  takeRelaunchRequest(gameDir) {
+    const file = path.join(gameDir, 'apex-relaunch.json');
+    try {
+      if (!fs.existsSync(file)) return null;
+      const raw = fs.readFileSync(file, 'utf8');
+      fs.unlinkSync(file);
+      const parsed = JSON.parse(raw);
+      const world = parsed && typeof parsed.world === 'string' ? parsed.world : '';
+      if (!world) return null;
+      // a request left behind by a crash minutes ago is not this restart
+      const at = Number(parsed.at) || 0;
+      if (at && Date.now() - at > 120000) return null;
+      return { world, at, reason: parsed.reason };
+    } catch (e) {
+      return null;
+    }
+  }
+
   async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
     if (this.child) throw new Error('A game is already running');
     const adopted = await this.runningGame();
@@ -835,6 +859,9 @@ class Launcher {
       throw e;
     }
     if (adopted) throw new Error('A game is already running (pid ' + adopted.pid + '). Close it before starting another.');
+    // the same launch, kept so the automatic relaunch after an install can repeat
+    // it without asking the player anything
+    this.lastLaunch = { versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile };
     try {
       return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile });
     } finally {
@@ -842,7 +869,7 @@ class Launcher {
     }
   }
 
-  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
+  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false, quickPlayWorld = null }) {
     this.startStallWatch();
     const id = versionId;
     const prep = await this.prepare(id);
@@ -1013,7 +1040,12 @@ class Launcher {
 
     const fill = (s) => s.replace(/\$\{([a-z_]+)\}/g, (_, k) => (k in vars ? vars[k] : ''));
 
-    const args = ['-Xmx' + memoryMb + 'M', '-Xms512M', '-Djava.library.path=' + prep.nativesDir];
+    const args = ['-Xmx' + memoryMb + 'M', '-Xms512M', '-Djava.library.path=' + prep.nativesDir,
+      // the in-game hot-load bridge reaches sun.instrument to ask the JVM which
+      // classes are loaded, and a module system only opens that package when the
+      // launch asks for it. Without this flag every mod that changes game classes
+      // has to be reported as needing a restart, which is not what the player asked for.
+      '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'];
 
     if (v.logging && v.logging.client && v.logging.client.file) {
       const logFile = path.join(p.assets, 'log_configs', v.logging.client.file.id);
@@ -1080,6 +1112,12 @@ class Launcher {
       args.push('--server', host, '--port', String(port || 25565));
       this.onLog('joining server: ' + host + ':' + String(port || 25565));
     }
+    if (quickPlayWorld) {
+      // the game's own entry point for "straight into this world": no title screen,
+      // no menu, the world loads as soon as the client is up
+      args.push('--quickPlaySingleplayer', String(quickPlayWorld));
+      this.onLog('rejoining world: ' + quickPlayWorld);
+    }
     // Fabric writes what it loaded into the game's own log. Copy the lines that
     // matter into launcher.log and tell the window how many mods it saw.
     this.watchGameLog(path.join(gameDir, 'logs', 'latest.log'), modsDir);
@@ -1115,6 +1153,12 @@ class Launcher {
       if (this.child !== child && this.child !== null) return;
       announced = true;
       this.onLog('game is up (' + why + '): pid=' + child.pid + ' after ' + Math.round((Date.now() - startedAt) / 1000) + 's');
+      if (this.relaunchAskedAt) {
+        // the number that decides whether this feels like nothing happened: from the
+        // player pressing the button to the game window being up again
+        this.onLog('RELAUNCH window up ' + Math.round((Date.now() - this.relaunchAskedAt) / 100) / 10 + 's after the request, world=' + this.relaunchWorld);
+        this.relaunchAskedAt = null;
+      }
       this.onProgress({ phase: 'running', label: 'Minecraft is running', pid: child.pid, percent: 100 });
     };
     let aliveCheck = null;
@@ -1191,6 +1235,30 @@ class Launcher {
       this.child = null;
       logStream.end();
       const lived = Date.now() - startedAt;
+      // The install asked for a restart: the mod wrote down which world it was in
+      // before it quit, and this is where the launcher picks that up and puts the
+      // player back without a single press in between.
+      const relaunch = this.takeRelaunchRequest(gameDir);
+      if (relaunch && !this._stopped) {
+        if (!this.lastLaunch) {
+          this.onLog('RELAUNCH asked for world ' + relaunch.world + ' but this window has no record of the launch to repeat');
+          this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100 });
+          return;
+        }
+        const askedAt = Number(relaunch.at) || Date.now();
+        this.onLog('RELAUNCH asked by the game: world=' + relaunch.world + ', reason=' + (relaunch.reason || 'restart to load a mod'));
+        setTimeout(() => {
+          this._launch(Object.assign({}, this.lastLaunch, { quickPlayWorld: relaunch.world }))
+            .then(() => this.onLog('RELAUNCH spawned ' + (Date.now() - askedAt) + 'ms after the request'))
+            .catch((e) => {
+              this.onLog('RELAUNCH failed: ' + (e && e.message));
+              this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100 });
+            });
+        }, 300);
+        this.relaunchAskedAt = askedAt;
+        this.relaunchWorld = relaunch.world;
+        return;
+      }
       if (this._stopped) {
         this._stopped = false;
         this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100, stopped: true });
