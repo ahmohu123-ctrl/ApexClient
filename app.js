@@ -2577,16 +2577,32 @@
   }
 
   // ids end in a 4-digit clock suffix, which comes round every ~28 minutes: two
-  // profiles made that far apart could land on the same game folder
-  function uniqueId(version) {
-    var base = "fabric-" + String(version || "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
-    var id = base + "-" + Date.now().toString(36).slice(-4);
+  // profiles made that far apart could land on the same game folder, and the
+  // older one would be silently overwritten
+  function uniqueId(base) {
+    var slug = String(base || "profile").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "profile";
+    var id = slug + "-" + Date.now().toString(36).slice(-4);
     var n = 0;
     while (state.profiles.some(function (p) { return p.id === id; })) {
       n += 1;
-      id = base + "-" + Date.now().toString(36).slice(-4) + "-" + n;
+      id = slug + "-" + Date.now().toString(36).slice(-4) + "-" + n;
     }
     return id;
+  }
+
+  /* An imported profile joins the list through the same merge as every other
+     write, so importing before the first load cannot replace what is on disk. */
+  function importProfile(prof) {
+    if (!prof || !prof.id) return Promise.resolve(null);
+    return load().then(function () {
+      var exists = state.profiles.some(function (x) { return x.id === prof.id; });
+      var next = exists
+        ? state.profiles.map(function (x) { return x.id === prof.id ? prof : x; })
+        : state.profiles.concat([prof]);
+      state.profiles = next;
+      state.activeId = prof.id;
+      return persist(next, prof.id);
+    });
   }
 
   /* A first launch has no profile yet, and a profile is the only thing that
@@ -2613,16 +2629,20 @@
       if (!want && select && select.value && String(select.value).indexOf("profile:") !== 0) want = String(select.value);
       if (!want) want = String(window.__apexLatest || "");
       if (!want) return null;
-      // any profile for this version is better than a second one with the same
-      // version and a different loader: two folders, one of them invisible
+      // A Fabric profile for this version is the one to reuse: reusing a vanilla
+      // one would start the game with no mods while the button says PLAY. A
+      // duplicate profile costs a folder; a modless launch costs trust, so when
+      // only a non-Fabric profile exists a Fabric one is made beside it.
+      var fabricForVersion = null;
       for (var b = 0; b < state.profiles.length; b += 1) {
-        if (state.profiles[b].version === want) {
-          state.activeId = state.profiles[b].id;
-          var reuse = state.profiles[b];
-          return persist(state.profiles, reuse.id).then(function () { applyActive(); return reuse; });
-        }
+        if (state.profiles[b].version === want && state.profiles[b].loader === "fabric") { fabricForVersion = state.profiles[b]; break; }
       }
-      var made = { id: uniqueId(want), name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
+      if (fabricForVersion) {
+        state.activeId = fabricForVersion.id;
+        var reuse = fabricForVersion;
+        return persist(state.profiles, reuse.id).then(function () { applyActive(); return reuse; });
+      }
+      var made = { id: uniqueId("fabric-" + want), name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
       state.profiles = state.profiles.concat([made]);
       state.activeId = made.id;
       return persist(state.profiles, made.id).then(function () {
@@ -2636,6 +2656,7 @@
   }
 
   window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); }, ensureForLaunch: ensureForLaunch };
+  window.ApexProfileImport = importProfile;
 
   function save(patch) {
     return desktop.prefs.set(patch).catch(function () {});
@@ -2765,18 +2786,23 @@
       if (errEl) { errEl.textContent = "Pick a Minecraft version."; errEl.hidden = false; }
       return;
     }
-    var id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
-    state.profiles.push({ id: id, name: name, version: version, loader: loader, createdAt: Date.now() });
-    state.activeId = id;
-    persist(state.profiles, id).then(function () {
-      if (dlg) dlg.hidden = true;
-      return desktop.versionsList().catch(function () { return {}; });
-    }).then(function (data) {
-      paintSelect((data && data.versions) || []);
-      applyActive();
-      toast("Profile " + name + " created - it starts with an empty mods folder.");
-      document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: id } }));
-    });
+    if (saveBtn) saveBtn.disabled = true;
+    // wait for the stored list before adding to it: a profile made before the
+    // first load answered used to be written over a list that was not there yet
+    load().then(function () {
+      var id = uniqueId(name);
+      state.profiles.push({ id: id, name: name, version: version, loader: loader, createdAt: Date.now() });
+      state.activeId = id;
+      return persist(state.profiles, id).then(function () {
+        if (dlg) dlg.hidden = true;
+        return desktop.versionsList().catch(function () { return {}; });
+      }).then(function (data) {
+        paintSelect((data && data.versions) || []);
+        applyActive();
+        toast("Profile " + name + " created - it starts with an empty mods folder.");
+        document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: id } }));
+      });
+    }).catch(function () {}).then(function () { if (saveBtn) saveBtn.disabled = false; });
   });
 
   // ---- switching --------------------------------------------------------
@@ -2962,9 +2988,9 @@
         if (!res || res.canceled) return;
         if (!res.ok) { toast("Import failed: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
         var p = res.profile;
-        var list = (window.ApexProfile && window.ApexProfile.list()) || [];
-        list.push(p);
-        window.apexDesktop.prefs.set({ profiles: list, activeProfile: p.id }).then(function () {
+        // the imported profile joins the list through the same merge every other
+        // write uses: an import before the first load must not replace the list
+        window.ApexProfileImport(p).then(function () {
           toast("Imported " + p.name + " - reloading the profile list.");
           setTimeout(function () { window.location.reload(); }, 900);
         });
