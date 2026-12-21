@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.apex.optimize.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MinecraftMixin",
+    "ParticleEngineMixin",
+    "ParticleEngineAccessor",
+    "EntityRenderDispatcherMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}

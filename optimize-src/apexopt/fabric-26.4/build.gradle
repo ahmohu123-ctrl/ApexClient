@@ -1,0 +1,16 @@
+plugins {
+    id 'fabric-loom' version '1.20.2'
+    id 'java'
+}
+version = '1.0.0'
+group = 'com.apex'
+base { archivesName = 'apexoptimize-26.4.1' }
+repositories { mavenCentral() }
+dependencies {
+    minecraft "com.mojang:minecraft:26.4.1"
+    // 26.4.1 ships unobfuscated; an identity mapping tells Loom to use the jar as it is
+    mappings files('mappings/identity.jar')
+    modImplementation "net.fabricmc:fabric-loader:0.20.1"
+}
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
