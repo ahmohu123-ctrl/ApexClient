@@ -1045,7 +1045,7 @@ class Launcher {
       // classes are loaded, and a module system only opens that package when the
       // launch asks for it. Without this flag every mod that changes game classes
       // has to be reported as needing a restart, which is not what the player asked for.
-      '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'];
+      '--add-opens=java.base/java.lang.invoke=ALL-UNNAMED'];
 
     if (v.logging && v.logging.client && v.logging.client.file) {
       const logFile = path.join(p.assets, 'log_configs', v.logging.client.file.id);
