@@ -348,6 +348,12 @@ app.whenReady().then(async () => {
   log.info('appData=' + app.getPath('appData') + ' userData=' + app.getPath('userData'));
   log.info('baseDir=' + baseDir + ' resources=' + process.resourcesPath);
   log.info('JAVA_HOME=' + (process.env.JAVA_HOME || '(not set)') + ' PATH has java=' + /java/i.test(process.env.PATH || ''));
+  // the fallback happens before this log exists, so the line that names both
+  // ports is written again here, where a report of it can actually be found
+  if (fellBackFrom) {
+    log.warn('port ' + fellBackFrom + ' was busy; this session is on port ' + port +
+      ' - the name and the language will not be kept (close whatever holds ' + fellBackFrom + ' and reopen)');
+  }
   launcher = new Launcher({
     baseDir,
     logger: log,
