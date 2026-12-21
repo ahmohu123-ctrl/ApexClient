@@ -28,6 +28,12 @@ const MIME = {
 // A loopback-only static server keeps the page on a real http origin, so the
 // engine's fetches to Mojang and Modrinth behave exactly as they do in a browser
 // (file:// would drop them to a CORS failure and fall back to static data).
+//
+// The port is FIXED on purpose. The browser keys localStorage by origin, and the
+// account, the profiles, the installed list and the language all live there: a
+// port the OS picked at random made a new origin on every launch, so a name typed
+// and signed in was gone the next time the app opened. Do not put this back to 0.
+const APP_PORT = 47823;
 function startServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
@@ -41,8 +47,27 @@ function startServer() {
         res.end(data);
       });
     });
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve(server));
+    // a port that is briefly busy (the previous window closing, another launch)
+    // is retried on the same port, never replaced by another one: the whole point
+    // is that the origin stays the same from one launch to the next
+    let tries = 0;
+    const onError = (err) => {
+      if (err && err.code === 'EADDRINUSE') {
+        if (tries < 60) { tries += 1; setTimeout(listen, 250); return; }
+        // last resort: a random port keeps the window working, but the stored
+        // account will not come back next launch, so it goes in the log
+        logLine('WARN ', 'port ' + APP_PORT + ' stayed busy; stored data will not survive this session');
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', () => resolve(server));
+        return;
+      }
+      reject(err);
+    };
+    function listen() {
+      server.once('error', onError);
+      server.listen(APP_PORT, '127.0.0.1', () => { server.removeListener('error', onError); resolve(server); });
+    }
+    listen();
   });
 }
 
@@ -203,6 +228,20 @@ const CORROBORATE_SELFTEST = process.argv.includes('--selftest-corroborate');
 const RUNNING_VERSION = process.env.APEX_FAKE_VERSION || require('../package.json').version;
 const UPDATE_SELFTEST = process.argv.includes('--update-selftest');
 const updater = new Updater(RUNNING_VERSION);
+
+// One window, one origin. A second launch would find the fixed port busy and
+// could end up on a different one, which is the same data loss in another shape.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
