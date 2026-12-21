@@ -29,7 +29,13 @@ public class EntityRenderDispatcherMixin {
          System.out.println("[APEXOPT] hook=entity-cull applied");
       }
       Minecraft mc = Minecraft.getInstance();
-      if (entity == null || (mc != null && entity == mc.player)) return;
+      if (entity == null || mc == null || mc.player == null) return;
+      // never cull the player, the vehicle he is riding (a boat or a mount past
+      // the limit would vanish from under him), the root of that chain, or
+      // anything riding him
+      if (entity == mc.player) return;
+      if (entity == mc.player.getVehicle() || entity == mc.player.getRootVehicle()) return;
+      if (mc.player.hasPassenger(entity)) return;
       double dx = entity.getX() - camX;
       double dy = entity.getY() - camY;
       double dz = entity.getZ() - camZ;

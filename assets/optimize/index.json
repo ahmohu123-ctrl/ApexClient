@@ -1,6 +1,18 @@
 {
-  "_note": "APEX Optimize ships as a jar a player installs himself. It is NOT in the bundled-mod index and NOT auto-installed: its speed gain has not been measured, so it is not pushed onto every profile. What it provably does: reads the hardware, applies a profile to the game's real options with every value read back, and installs four hooks.",
-  "26.4.1": { "file": "apexoptimize-26.4.1-1.0.0-34b95887.jar", "sha1": "e93651b27c17b07dd6613057d0c51a3846482cb1", "version": "1.0.0" },
-  "26.3":   { "file": "apexoptimize-26.3-1.0.0-b50b3083.jar",   "sha1": "6649c4cd43be98d4c066427f3a44cbbf2cfb0582", "version": "1.0.0" },
-  "26.1.2": { "file": "apexoptimize-26.1.2-1.0.0-e01586ef.jar", "sha1": "f4ff31dccd4e6a180c5ea397fe06487c5c76337f", "version": "1.0.0" }
+  "_note": "APEX Optimize ships as a jar a player installs himself. It is NOT in the bundled-mod index and NOT auto-installed: its speed gain has not been measured, so it is not pushed onto every profile. 1.0.0 fixes the entity cull: the vehicle, the root of a vehicle chain and anything riding the player are exempt too, so a boat or a mount no longer vanishes past the cull distance.",
+  "26.4.1": {
+    "file": "apexoptimize-26.4.1-1.0.0-65a15fe5.jar",
+    "sha1": "4eb7af513ae86c6bd8ce7662d6b43f69948d4ddb",
+    "version": "1.0.0"
+  },
+  "26.3": {
+    "file": "apexoptimize-26.3-1.0.0-e242dcd8.jar",
+    "sha1": "b3b008f9981ce1174d7f91c5a3a5d47b16c642cf",
+    "version": "1.0.0"
+  },
+  "26.1.2": {
+    "file": "apexoptimize-26.1.2-1.0.0-5c1a4145.jar",
+    "sha1": "7a0bb4f45aaf927300bc08331c7fd66bdd7c4e21",
+    "version": "1.0.0"
+  }
 }
