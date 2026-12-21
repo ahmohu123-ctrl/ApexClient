@@ -179,6 +179,7 @@
       "k.no_results_here_try_another_tab_or_version": "No results here. Try another tab or version.",
       "k.create": "Create",
       "k.import_mod_file_jar": "Import Mod File (.jar)",
+      "k.toggle_label": "Toggle",
       "k.failed_upper": "FAILED",
       "k.installing_dots2": "Installing...",
       "k.updated_word": "Updated",
@@ -500,6 +501,7 @@
       "k.no_results_here_try_another_tab_or_version": "لا توجد نتائج هنا. جرّب تبويبًا أو إصدارًا آخر.",
       "k.create": "إنشاء",
       "k.import_mod_file_jar": "استيراد ملف مود (.jar)",
+      "k.toggle_label": "تشغيل/إيقاف",
       "k.failed_upper": "فشل",
       "k.installing_dots2": "بثبّت...",
       "k.updated_word": "اتحدّث",
@@ -2192,7 +2194,7 @@ window.ApexErrorText = function (e, fallback) {
           '<p class="mc-author">' + (m.id || "") + '</p>' +
           '<p class="mc-desc">' + m.file + '</p>' +
           '<span class="mc-state">' + (m.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED")) + '</span>' +
-          '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="Toggle"><i></i></button>' +
+          '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="' + T("k.toggle_label", "Toggle") + '"><i></i></button>' +
           '</article>';
       }).join("");
     });
@@ -2258,13 +2260,15 @@ window.ApexErrorText = function (e, fallback) {
       if (fillEl) fillEl.style.width = pct + "%";
       if (label) label.textContent = fill(T("k.downloading_upper", "DOWNLOADING {pct}%"), { pct: Math.round(pct) });
     }
-    var st = document.getElementById("status-text");
-    if (st && pendingInstall && document.body.getAttribute("data-route") !== "downloads") {
-      st.textContent = fill(T("k.st_mod_downloading", "Downloading {file} • {pct}%{speed}"), {
+    // through setStatus, not straight into the node: setStatus is what unhides the
+    // pill, and writing textContent here left the text in a display:none box - the
+    // status line had the words and the player had nothing
+    if (pendingInstall && document.body.getAttribute("data-route") !== "downloads") {
+      window.ApexUI.setStatus(fill(T("k.st_mod_downloading", "Downloading {file} • {pct}%{speed}"), {
         file: p.label || T("k.st_mod_file", "mod"),
         pct: Math.round(pct),
         speed: p.speed ? fill(T("k.st_speed", " • {speed} MB/s"), { speed: (p.speed / 1048576).toFixed(1) }) : ""
-      });
+      }), "downloading");
     }
   });
 
@@ -2503,8 +2507,8 @@ window.ApexErrorText = function (e, fallback) {
       inst.removeAttribute("data-busy");
       // "is on disk now" was said whether or not every file arrived. The launcher
       // now reports what it checked; if it did not verify, this says so instead.
-      if (res && res.ok && res.verified !== false) { inst.textContent = "Installed"; toast(fill(T("k.t_installed_verified", "Minecraft {ver} is installed, and every file was checked against its hash."), { ver: id })); }
-      else if (res && res.ok) { inst.textContent = "Installed"; toast(fill(T("k.t_installed_unverified", "Minecraft {ver} is installed, but some files could not be checked. Press PLAY; the log has the details."), { ver: id })); }
+      if (res && res.ok && res.verified !== false) { inst.textContent = T("k.installed_word", "Installed"); toast(fill(T("k.t_installed_verified", "Minecraft {ver} is installed, and every file was checked against its hash."), { ver: id })); }
+      else if (res && res.ok) { inst.textContent = T("k.installed_word", "Installed"); toast(fill(T("k.t_installed_unverified", "Minecraft {ver} is installed, but some files could not be checked. Press PLAY; the log has the details."), { ver: id })); }
       else {
         inst.textContent = label;
         toast(fill(T("k.t_install_failed", "Install failed: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "no reason given") : T("k.t_no_reason", "no reason given")) }));
