@@ -439,7 +439,13 @@ app.whenReady().then(async () => {
   handle('apex:installed-versions', async () => {
     const dir = launcher.paths.versions;
     let names = [];
-    try { names = fs.readdirSync(dir); } catch (e) { return { ok: true, versions: [] }; }
+    try { names = fs.readdirSync(dir); } catch (e) {
+      // A versions folder that is not there yet means nothing is installed. A
+      // folder that is there and cannot be read means we do not know, and that
+      // is not the same answer: saying "none installed" hid the failure.
+      if (e && e.code === 'ENOENT') return { ok: true, versions: [] };
+      return { ok: false, error: 'versions-unreadable', detail: String((e && e.message) || e) };
+    }
     const out = names.filter((id) => {
       try { return fs.existsSync(path.join(dir, id, id + '.jar')); } catch (e) { return false; }
     });

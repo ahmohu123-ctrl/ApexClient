@@ -178,7 +178,80 @@
       "k.install": "INSTALL",
       "k.no_results_here_try_another_tab_or_version": "No results here. Try another tab or version.",
       "k.create": "Create",
-      "k.import_mod_file_jar": "Import Mod File (.jar)"
+      "k.import_mod_file_jar": "Import Mod File (.jar)",
+      "k.p_stalled": "STILL {step} - NO PROGRESS FOR {secs}S. OPEN THE LOG.",
+      "k.p_assets": "Downloading assets {pct}%",
+      "k.p_working": "Working",
+      "k.p_java": "Downloading Java {ver}{pct}",
+      "k.p_starting": "Starting Minecraft",
+      "k.p_running": "GAME RUNNING",
+      "k.p_failed": "Launch failed",
+      "k.p_failed_log": "Launch failed - see LOG",
+      "k.t_running": "Minecraft is running.",
+      "k.t_stopped_job": "Stopped the running job.",
+      "k.t_nothing_running": "Nothing was running.",
+      "k.t_menu_copied": "APEX Menu copied into {name}.",
+      "k.t_menu_updated": "APEX Menu updated in {name}.",
+      "k.t_menu_current": "APEX Menu is already up to date in {name}.",
+      "k.t_files_added": "Added {n} mod files to {ver}.",
+      "k.t_no_jars_added": "No .jar files were added.",
+      "k.t_gfx_fps_backup": "Graphics set for FPS. Old options.txt saved as {name}",
+      "k.t_gfx_fps_new": "Graphics set for FPS in a new options.txt.",
+      "k.t_updated_mods": "Updated {n} mods{failed}.",
+      "k.t_update_none": "Nothing was updated.",
+      "k.t_update_failed_tail": ", {n} failed",
+      "k.st_downloading": "Downloading {n} files ({speed} MB/s) • {pct}%",
+      "k.st_java": "Java 21: {what}{mb}",
+      "k.st_java_preparing": "preparing",
+      "k.st_launch_failed": "Launch failed: {why}",
+      "k.st_no_version": "Launch failed: no Minecraft version is selected.",
+      "k.st_ready": "Ready to play",
+      "k.st_running": "Minecraft is running",
+      "k.st_starting": "Starting Minecraft {ver}",
+      "k.st_starting_short": "Starting...",
+      "k.t_add_needs_desktop": "Adding mod files needs the desktop app.",
+      "k.t_added_perf": "Added {n} performance mods to {name}.",
+      "k.t_all_newest": "Every installed mod is already the newest build for {ver} ({n} checked).",
+      "k.t_cleared_downloads": "Cleared the finished downloads from this list ({left} still in progress).",
+      "k.t_could_not_add": "Could not add the file: {why}",
+      "k.t_could_not_check": "Could not check: {why}",
+      "k.t_could_not_install": "Could not install: {why}",
+      "k.t_could_not_optimize": "Could not optimize: {why}",
+      "k.t_could_not_read_profiles": "Could not read the profile list: {why}",
+      "k.t_could_not_save_profile": "Could not save this profile: {why}",
+      "k.t_could_not_stop": "Could not stop: {why}",
+      "k.t_export_failed": "Export failed: {why}",
+      "k.t_exported": "Exported {n} files ({mb} MB) to {path}",
+      "k.t_import_failed": "Import failed: {why}",
+      "k.t_imported": "Imported {name} - reloading the profile list.",
+      "k.t_install_failed": "Install failed: {why}",
+      "k.t_installed_unverified": "Minecraft {ver} is installed, but some files could not be checked. Press PLAY; the log has the details.",
+      "k.t_installed_verified": "Minecraft {ver} is installed, and every file was checked against its hash.",
+      "k.t_java_saved": "Java path saved.",
+      "k.t_joining": "Joining {name} - the address is on the clipboard too.",
+      "k.t_launch_failed": "Launch failed: {why}",
+      "k.t_loaded": "Fabric loaded {n} mods.",
+      "k.t_menu_copy_failed": "Could not copy APEX Menu: {why}",
+      "k.t_menu_not_copied": "APEX Menu was not copied: {why}",
+      "k.t_moved_copies": "Moved {n} older copies to mods-disabled",
+      "k.t_moved_old_menu": "Moved {n} older APEX Menu jar to mods-disabled",
+      "k.t_ms_cleared": "Microsoft client id cleared.",
+      "k.t_ms_saved": "Microsoft client id saved.",
+      "k.t_needs_desktop": "Needs the desktop app.",
+      "k.t_needs_desktop_downloads": "Downloads need the desktop app.",
+      "k.t_no_reason": "no reason given",
+      "k.t_nothing_checked": "Nothing could be checked for {ver}, so this is not a clean result. Try again.",
+      "k.t_pick_profile": "Pick a profile first.",
+      "k.t_profile_not_remembered": "This profile will not be remembered: {why}",
+      "k.t_project_created": "Project created: {name} ({id})",
+      "k.t_ram": "The game will use {gb} GB of RAM.",
+      "k.t_removed": "Removed {name}.",
+      "k.t_saved": "Saved {name}.",
+      "k.t_signed_in": "Signed in as {name}",
+      "k.t_stalled": "Minecraft has not moved for {s} seconds. The log has the reason.",
+      "k.t_unknown_reason": "unknown reason",
+      "k.t_update_cancelled": "Update cancelled.",
+      "k.t_update_failed": "Update failed: {why}",
 },
     ar: {
       "nav.home": "الرئيسية", "nav.versions": "الإصدارات", "nav.mods": "المودات", "nav.skins": "الجلود",
@@ -343,7 +416,80 @@
       "k.install": "تثبيت",
       "k.no_results_here_try_another_tab_or_version": "لا توجد نتائج هنا. جرّب تبويبًا أو إصدارًا آخر.",
       "k.create": "إنشاء",
-      "k.import_mod_file_jar": "استيراد ملف مود (.jar)"
+      "k.import_mod_file_jar": "استيراد ملف مود (.jar)",
+      "k.p_stalled": "واقف على {step} - مفيش تقدم من {secs} ثانية. افتح اللوج.",
+      "k.p_assets": "بننزّل الملفات {pct}%",
+      "k.p_working": "بيشتغل",
+      "k.p_java": "بننزّل جافا {ver}{pct}",
+      "k.p_starting": "بشغّل ماينكرافت",
+      "k.p_running": "اللعبة شغالة",
+      "k.p_failed": "اللعبة ما اشتغلتش",
+      "k.p_failed_log": "اللعبة ما اشتغلتش - شوف اللوج",
+      "k.t_running": "ماينكرافت شغالة.",
+      "k.t_stopped_job": "وقفت الشغل اللي كان شغال.",
+      "k.t_nothing_running": "مفيش حاجة كانت شغالة.",
+      "k.t_menu_copied": "APEX Menu اتنقل لـ {name}.",
+      "k.t_menu_updated": "APEX Menu اتحدّث في {name}.",
+      "k.t_menu_current": "APEX Menu محدّث خلاص في {name}.",
+      "k.t_files_added": "ضفت {n} ملف مود لـ {ver}.",
+      "k.t_no_jars_added": "مفيش ملفات .jar اتضافت.",
+      "k.t_gfx_fps_backup": "الجرافيكس اتظبط للـ FPS. الـ options.txt القديم اتحفظ باسم {name}",
+      "k.t_gfx_fps_new": "الجرافيكس اتظبط للـ FPS في options.txt جديد.",
+      "k.t_updated_mods": "حدّثت {n} مود{failed}.",
+      "k.t_update_none": "مفيش حاجة اتحدّثت.",
+      "k.t_update_failed_tail": "، {n} فشل",
+      "k.st_downloading": "بننزّل {n} ملف ({speed} م.ب/ث) • {pct}%",
+      "k.st_java": "جافا 21: {what}{mb}",
+      "k.st_java_preparing": "بيتجهّز",
+      "k.st_launch_failed": "اللعبة ما اشتغلتش: {why}",
+      "k.st_no_version": "اللعبة ما اشتغلتش: مفيش إصدار ماينكرافت مختار.",
+      "k.st_ready": "جاهز للعب",
+      "k.st_running": "ماينكرافت شغالة",
+      "k.st_starting": "بشغّل ماينكرافت {ver}",
+      "k.st_starting_short": "بيبدأ...",
+      "k.t_add_needs_desktop": "إضافة ملفات المودات محتاجة تطبيق الديسكتوب.",
+      "k.t_added_perf": "ضفت {n} مود أداء لـ {name}.",
+      "k.t_all_newest": "كل المودات المثبتة محدّثة خلاص على {ver} (اتفحص {n}).",
+      "k.t_cleared_downloads": "شلت التحميلات اللي خلصت من اللستة ({left} لسه شغالين).",
+      "k.t_could_not_add": "ما قدرتش أضيف الملف: {why}",
+      "k.t_could_not_check": "ما قدرتش أفحص: {why}",
+      "k.t_could_not_install": "ما قدرتش أثبّت: {why}",
+      "k.t_could_not_optimize": "ما قدرتش أحسّن الأداء: {why}",
+      "k.t_could_not_read_profiles": "ما قدرتش أقرا لستة البروفايلات: {why}",
+      "k.t_could_not_save_profile": "ما قدرتش أحفظ البروفايل ده: {why}",
+      "k.t_could_not_stop": "ما قدرتش أوقف: {why}",
+      "k.t_export_failed": "التصدير ما كملش: {why}",
+      "k.t_exported": "صدّرت {n} ملف ({mb} ميجا) في {path}",
+      "k.t_import_failed": "الاستيراد ما كملش: {why}",
+      "k.t_imported": "استوردت {name} - بعدّل لستة البروفايلات.",
+      "k.t_install_failed": "التثبيت ما كملش: {why}",
+      "k.t_installed_unverified": "ماينكرافت {ver} اتثبتت، بس فيه ملفات ما قدرناش نتأكد منها. اضغط PLAY، والتفاصيل في اللوج.",
+      "k.t_installed_verified": "ماينكرافت {ver} اتثبتت، وكل ملف اتأكدنا منه بالهاش.",
+      "k.t_java_saved": "مسار الجافا اتحفظ.",
+      "k.t_joining": "بدخل {name} - العنوان اتحط في الكليبورد كمان.",
+      "k.t_launch_failed": "اللعبة ما اشتغلتش: {why}",
+      "k.t_loaded": "فابريك حمّلت {n} مود.",
+      "k.t_menu_copy_failed": "ما قدرتش أنقل APEX Menu: {why}",
+      "k.t_menu_not_copied": "APEX Menu ما اتنقلش: {why}",
+      "k.t_moved_copies": "نقلت {n} نسخ قديمة لمجلد mods-disabled",
+      "k.t_moved_old_menu": "نقلت {n} نسخة قديمة من APEX Menu لمجلد mods-disabled",
+      "k.t_ms_cleared": "معرّف مايكروسوفت اتمسح.",
+      "k.t_ms_saved": "معرّف مايكروسوفت اتحفظ.",
+      "k.t_needs_desktop": "ده محتاج تطبيق الديسكتوب.",
+      "k.t_needs_desktop_downloads": "التحميل محتاج تطبيق الديسكتوب.",
+      "k.t_no_reason": "مفيش سبب مذكور",
+      "k.t_nothing_checked": "ما قدرناش نفحص حاجة في {ver}، فالنتيجة دي مش مضمونة. جرّب تاني.",
+      "k.t_pick_profile": "اختار بروفايل الأول.",
+      "k.t_profile_not_remembered": "البروفايل ده مش هيتذكر: {why}",
+      "k.t_project_created": "اتعمل مشروع جديد: {name} ({id})",
+      "k.t_ram": "اللعبة هتاخد {gb} جيجا رام.",
+      "k.t_removed": "اتشال: {name}.",
+      "k.t_saved": "اتحفظ: {name}.",
+      "k.t_signed_in": "دخلت باسم {name}",
+      "k.t_stalled": "ماينكرافت مش بتتحرك من {s} ثانية. السبب في اللوج.",
+      "k.t_unknown_reason": "سبب غير معروف",
+      "k.t_update_cancelled": "التحديث اتلغى.",
+      "k.t_update_failed": "التحديث ما كملش: {why}",
 }
   };
 
@@ -366,6 +512,13 @@
     var lang = document.documentElement.lang === "ar" ? "ar" : "en";
     var table = (window.STRINGS && (window.STRINGS[lang] || window.STRINGS.en)) || {};
     return table[key] || fallback || key;
+  };
+  // A sentence with values in it: the words are translated, the values are not.
+  // {n} {speed} {pct} {ver} {name} stay exactly as the launcher got them - a
+  // version, a count, a file name and a reason from the OS are not translatable.
+  window.fill = function (s, vars) {
+    Object.keys(vars || {}).forEach(function (k) { s = s.split("{" + k + "}").join(String(vars[k])); });
+    return s;
   };
 
 
@@ -587,7 +740,7 @@
       if (result.ok) {
         err.hidden = true;
         window.ApexEngine.closeAccount();
-        window.ApexEngine.toast((state.lang === "ar" ? "دخلت باسم " : "Signed in as ") + result.account.name);
+        window.ApexEngine.toast(fill(T("k.t_signed_in", "Signed in as {name}"), { name: result.account.name }));
       } else {
         err.textContent = result.error;
         err.hidden = false;
@@ -987,9 +1140,9 @@ window.ApexErrorText = function (e, fallback) {
       // say what is true: nothing has moved, here is where it stopped, the log has
       // the rest. Never a dead button with no words.
       var step = (labelEl && labelEl.textContent) ? String(labelEl.textContent) : "STARTING";
-      setPlay("working", "STILL " + step + " - NO PROGRESS FOR " + secs + "S. OPEN THE LOG.", wdPercent);
+      setPlay("working", fill(T("k.p_stalled", "STILL {step} - NO PROGRESS FOR {secs}S. OPEN THE LOG."), { step: step, secs: secs }), wdPercent);
       if (window.ApexEngine && window.ApexEngine.toast) {
-        window.ApexEngine.toast("Minecraft has not moved for " + secs + " seconds. The log has the reason.");
+        window.ApexEngine.toast(fill(T("k.t_stalled", "Minecraft has not moved for {s} seconds. The log has the reason."), { s: secs }));
       }
     }, 30000);
     if (wdTimer && wdTimer.unref) wdTimer.unref();
@@ -1011,7 +1164,7 @@ window.ApexErrorText = function (e, fallback) {
     playEl.classList.toggle("is-failed", state === "failed");
     playEl.classList.toggle("is-running", state === "running");
     if (state === "running") {
-      if (labelEl) labelEl.textContent = text || "GAME RUNNING";
+      if (labelEl) labelEl.textContent = text || T("k.p_running", "GAME RUNNING");
       if (fillEl) { fillEl.style.width = "0%"; fillEl.classList.remove("is-indeterminate"); }
       playEl.disabled = true;
       return;
@@ -1023,7 +1176,7 @@ window.ApexErrorText = function (e, fallback) {
       return;
     }
     if (state === "failed") {
-      if (labelEl) labelEl.textContent = text || "Launch failed - see LOG";
+      if (labelEl) labelEl.textContent = text || T("k.p_failed_log", "Launch failed - see LOG");
       if (fillEl) { fillEl.style.width = "100%"; fillEl.classList.remove("is-indeterminate"); }
       playEl.disabled = false;      // a second click retries
       return;
@@ -1196,8 +1349,8 @@ window.ApexErrorText = function (e, fallback) {
       if (bigTitle) bigTitle.textContent = "Minecraft " + (versionSelect ? versionSelect.value : "");
       if (bigMeta) bigMeta.textContent = (p.speed ? Math.round(p.speed / 1048576 * 10) / 10 + " MB/s • " : "") + fmtBytes(p.done) + " / " + fmtBytes(p.total);
       if (bigEta) bigEta.textContent = fmtEta(p.eta);
-      setStatus("Downloading " + (p.files || 0) + " files (" + Math.round((p.speed || 0) / 1048576 * 10) / 10 + " MB/s) • " + Math.round(p.percent || 0) + "%", "downloading");
-      if (setPlay) setPlay("working", "Downloading assets " + Math.round(p.percent || 0) + "%", p.percent);
+      setStatus(fill(T("k.st_downloading", "Downloading {n} files ({speed} MB/s) • {pct}%"), { n: (p.files || 0), speed: Math.round((p.speed || 0) / 1048576 * 10) / 10, pct: Math.round(p.percent || 0) }), "downloading");
+      if (setPlay) setPlay("working", fill(T("k.p_assets", "Downloading assets {pct}%"), { pct: Math.round(p.percent || 0) }), p.percent);
     } else if (p.phase === "prep") {
       // every launch step reports itself, so the button never sits still.
       // A step that is quietly downloading a Java runtime used to reach the
@@ -1222,14 +1375,14 @@ window.ApexErrorText = function (e, fallback) {
       }
       // the button is a button: it keeps a short label, and the sentence that
       // explains the wait goes on the status line above it where it has room
-      if (setPlay) setPlay("working", short.length > 26 ? "Working" : short, null);
+      if (setPlay) setPlay("working", short.length > 26 ? T("k.p_working", "Working") : short, null);
       setStatus(plain, "downloading");
       if (window.ApexDesktopNote) window.ApexDesktopNote(plain);
     } else if (p.phase === "java") {
       var mb = p.done ? " (" + Math.round(p.done / 1048576) + " MB" + (p.total ? " / " + Math.round(p.total / 1048576) + " MB" : "") + ")" : "";
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      setStatus("Java 21: " + (p.label || "preparing") + mb, "downloading");
-      if (setPlay) setPlay("working", "Downloading Java" + (p.required ? " " + p.required : "") + (p.percent ? " " + Math.round(p.percent) + "%" : ""), p.percent);
+      setStatus(fill(T("k.st_java", "Java 21: {what}{mb}"), { what: p.label || T("k.st_java_preparing", "preparing"), mb: mb }), "downloading");
+      if (setPlay) setPlay("working", fill(T("k.p_java", "Downloading Java {ver}{pct}"), { ver: p.required ? " " + p.required : "", pct: p.percent ? " " + Math.round(p.percent) + "%" : "" }), p.percent);
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       // the picker holds "profile:<id>" when a profile is active: printing that
@@ -1239,32 +1392,32 @@ window.ApexErrorText = function (e, fallback) {
         var ap = window.ApexProfile && window.ApexProfile.active ? window.ApexProfile.active() : null;
         startVer = ap ? ap.version : "";
       }
-      setStatus("Starting Minecraft " + startVer, "running");
+      setStatus(fill(T("k.st_starting", "Starting Minecraft {ver}"), { ver: startVer }), "running");
       // the command is out, the game is not up yet: the bar stops just short of
       // the end and waits for the window, instead of filling to 100% and then
       // snapping away a second later (that snap was the flash)
-      if (setPlay) setPlay("working", p.label || "Starting Minecraft", 92);
+      if (setPlay) setPlay("working", p.label || T("k.p_starting", "Starting Minecraft"), 92);
     } else if (p.phase === "mods") {
       window.ApexModsLoaded = p.count;
       var chipEl = document.getElementById("profile-chip");
       if (chipEl) chipEl.setAttribute("data-mods", String(p.count));
-      if (window.ApexEngine) window.ApexEngine.toast("Fabric loaded " + p.count + " mod" + (p.count === 1 ? "" : "s") + ".");
+      if (window.ApexEngine) window.ApexEngine.toast(fill(T("k.t_loaded", "Fabric loaded {n} mods."), { n: p.count }));
     } else if (p.phase === "running") {
       running = true;
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      setStatus("Minecraft is running", "running");
-      if (setPlay) setPlay("running", "GAME RUNNING");
+      setStatus(T("k.st_running", "Minecraft is running"), "running");
+      if (setPlay) setPlay("running", T("k.p_running", "GAME RUNNING"));
       // a failure shown a moment ago is not true any more: the window is up, so
       // the red state and its message are cleared rather than left standing
       if (playEl) playEl.title = "";
       var toastEl = document.getElementById("toast");
       if (toastEl) { toastEl.hidden = true; toastEl.textContent = ""; }
       if (window.ApexEngine && window.ApexEngine.toast) {
-        window.ApexEngine.toast(p.recovered ? "Minecraft is running." : "Minecraft is running.");
+        window.ApexEngine.toast(T("k.t_running", "Minecraft is running."));
       }
     } else if (p.phase === "exited") {
       running = false;
-      setStatus("Ready to play", "ready");
+      setStatus(T("k.st_ready", "Ready to play"), "ready");
       if (setPlay) setPlay("idle");
     } else if (p.phase === "error") {
       running = false;
@@ -1277,8 +1430,8 @@ window.ApexErrorText = function (e, fallback) {
         // the pid and the reason stay in launcher.log; this is what a player reads
         why = T("k.game_unproven", "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.");
       }
-      setStatus("Launch failed: " + why, "error");
-      if (setPlay) setPlay("failed", "Launch failed");
+      setStatus(fill(T("k.st_launch_failed", "Launch failed: {why}"), { why: why }), "error");
+      if (setPlay) setPlay("failed", T("k.p_failed", "Launch failed"));
       // the reason belongs on the screen, not only in the log: the button keeps
       // it as a tooltip and it is said out loud once, in the interface language
       if (playEl) playEl.title = why;
@@ -1334,7 +1487,7 @@ window.ApexErrorText = function (e, fallback) {
         if (raw) { var st = JSON.parse(raw); if (st && st.account && st.account.name) name = st.account.name; }
       } catch (err) {}
       running = true;
-      setStatus("Starting...", "running");
+      setStatus(T("k.st_starting_short", "Starting..."), "running");
       if (window.ApexSetPlay) window.ApexSetPlay("working", "Preparing...", null);
       armWatchdog();
       var memMb = parseInt(localStorage.getItem("apex.memoryMb") || "0", 10);
@@ -1375,7 +1528,7 @@ window.ApexErrorText = function (e, fallback) {
       profReady.then(function (prof) {
         if (!prof) {
           running = false;
-          setStatus("Launch failed: no Minecraft version is selected.", "error");
+          setStatus(T("k.st_no_version", "Launch failed: no Minecraft version is selected."), "error");
           if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
           return null;
         }
@@ -1391,20 +1544,20 @@ window.ApexErrorText = function (e, fallback) {
           if (!res || res.ok === false) {
             running = false;
             var msg = res && res.error ? prettyError(res.error) : "The launcher did not report a reason.";
-            setStatus("Launch failed: " + msg, "error");
+            setStatus(fill(T("k.st_launch_failed", "Launch failed: {why}"), { why: msg }), "error");
             if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
             if (window.ApexEngine) {
         var where = window.__apexLogPath || "%APPDATA%\\ApexClient\\logs\\launcher.log";
-        window.ApexEngine.toast("Launch failed: " + msg + " (details: " + where + ")");
+        window.ApexEngine.toast(fill(T("k.t_launch_failed", "Launch failed: {why}"), { why: msg }));
       }
           }
         })
         .catch(function (err) {
           running = false;
           var msg = prettyError(err);
-          setStatus("Launch failed: " + msg, "error");
+          setStatus(fill(T("k.st_launch_failed", "Launch failed: {why}"), { why: msg }), "error");
           if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
-          if (window.ApexEngine) window.ApexEngine.toast("Launch failed: " + msg);
+          if (window.ApexEngine) window.ApexEngine.toast(fill(T("k.t_launch_failed", "Launch failed: {why}"), { why: msg }));
         });
     }, true);
   }
@@ -1838,7 +1991,7 @@ window.ApexErrorText = function (e, fallback) {
           return;
         }
         createDialog.hidden = true;
-        if (window.ApexEngine) window.ApexEngine.toast("Project created: " + res.project.name + " (" + res.project.id + ")");
+        if (window.ApexEngine) window.ApexEngine.toast(fill(T("k.t_project_created", "Project created: {name} ({id})"), { name: res.project.name, id: res.project.id }));
         if (document.body.getAttribute("data-route") === "installed-mods") renderInstalled();
       }).catch(function (err) {
         // mods:create was the one handler in that block with no try/catch, so a
@@ -1891,7 +2044,7 @@ window.ApexErrorText = function (e, fallback) {
             btn.className = "dc-cta is-update";
             btn.textContent = "FAILED";
             var why = (res && res.error) ? window.ApexErrorText(res.error, "unknown reason") : ((res && res.message) || "unknown reason");
-            if (window.ApexEngine) window.ApexEngine.toast("Install failed: " + why);
+            if (window.ApexEngine) window.ApexEngine.toast(fill(T("k.t_install_failed", "Install failed: {why}"), { why: why }));
             if (window.apexDesktop.log && window.apexDesktop.log.note) window.apexDesktop.log.note("mod install failed: " + id + " :: " + why);
           }
         }).catch(function (err) {
@@ -2005,7 +2158,7 @@ window.ApexErrorText = function (e, fallback) {
       if (window.ApexEngine) {
         window.ApexEngine.setAccount(evt.account);
         window.ApexEngine.closeAccount();
-        window.ApexEngine.toast("Signed in as " + evt.account.name);
+        window.ApexEngine.toast(fill(T("k.t_signed_in", "Signed in as {name}"), { name: evt.account.name }));
       }
       if (panel) panel.hidden = true;
     } else if (evt.state === "error") {
@@ -2094,7 +2247,7 @@ window.ApexErrorText = function (e, fallback) {
     var id = row ? row.getAttribute("data-version") : null;
     if (!id || inst.getAttribute("data-busy") === "1") return;
     var desktop = api();
-    if (!desktop || !desktop.install) { toast("Downloads need the desktop app."); return; }
+    if (!desktop || !desktop.install) { toast(T("k.t_needs_desktop_downloads", "Downloads need the desktop app.")); return; }
     var label = inst.textContent;
     inst.setAttribute("data-busy", "1");
     inst.textContent = "Installing...";
@@ -2102,16 +2255,16 @@ window.ApexErrorText = function (e, fallback) {
       inst.removeAttribute("data-busy");
       // "is on disk now" was said whether or not every file arrived. The launcher
       // now reports what it checked; if it did not verify, this says so instead.
-      if (res && res.ok && res.verified !== false) { inst.textContent = "Installed"; toast("Minecraft " + id + " is installed, and every file was checked against its hash."); }
-      else if (res && res.ok) { inst.textContent = "Installed"; toast("Minecraft " + id + " is installed, but some files could not be checked. Press PLAY; the log has the details."); }
+      if (res && res.ok && res.verified !== false) { inst.textContent = "Installed"; toast(fill(T("k.t_installed_verified", "Minecraft {ver} is installed, and every file was checked against its hash."), { ver: id })); }
+      else if (res && res.ok) { inst.textContent = "Installed"; toast(fill(T("k.t_installed_unverified", "Minecraft {ver} is installed, but some files could not be checked. Press PLAY; the log has the details."), { ver: id })); }
       else {
         inst.textContent = label;
-        toast("Install failed: " + (res && res.error ? window.ApexErrorText(res.error, "no reason given") : "no reason given"));
+        toast(fill(T("k.t_install_failed", "Install failed: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "no reason given") : T("k.t_no_reason", "no reason given")) }));
       }
     }).catch(function (err) {
       inst.removeAttribute("data-busy");
       inst.textContent = label;
-      toast("Install failed: " + window.ApexErrorText(err));
+      toast(fill(T("k.t_install_failed", "Install failed: {why}"), { why: window.ApexErrorText(err) }));
     });
   });
 
@@ -2124,7 +2277,7 @@ window.ApexErrorText = function (e, fallback) {
     if (clear) {
       if (!window.ApexDl) return;
       var left = window.ApexDl.clearFinished();
-      toast("Cleared the finished downloads from this list (" + left + " still in progress).");
+      toast(fill(T("k.t_cleared_downloads", "Cleared the finished downloads from this list ({left} still in progress)."), { left: left }));
       return;
     }
 
@@ -2133,8 +2286,8 @@ window.ApexErrorText = function (e, fallback) {
       var desktop = api();
       if (!desktop || !desktop.stop) return;
       desktop.stop().then(function (res) {
-        toast(res && res.stopped ? "Stopped the running job." : "Nothing was running.");
-      }).catch(function (err) { toast("Could not stop: " + window.ApexErrorText(err)); });
+        toast(res && res.stopped ? T("k.t_stopped_job", "Stopped the running job.") : T("k.t_nothing_running", "Nothing was running."));
+      }).catch(function (err) { toast(fill(T("k.t_could_not_stop", "Could not stop: {why}"), { why: window.ApexErrorText(err) })); });
       return;
     }
 
@@ -2197,7 +2350,7 @@ window.ApexErrorText = function (e, fallback) {
       browse.addEventListener("click", function () {
       desktop.java.choose().then(function (res) {
         if (!res || res.canceled) return;
-        if (res.ok) { paint(res, T("k.using", "Using")); if (window.ApexEngine) window.ApexEngine.toast("Java path saved."); }
+        if (res.ok) { paint(res, T("k.using", "Using")); if (window.ApexEngine) window.ApexEngine.toast(T("k.t_java_saved", "Java path saved.")); }
         else {
           note.setAttribute("data-warn", "1");
           note.textContent = res.error ? window.ApexErrorText(res.error, "That file is not a usable Java.") : "That file is not a usable Java.";
@@ -2237,11 +2390,11 @@ window.ApexErrorText = function (e, fallback) {
             if (cfg.configured) {
               note.removeAttribute("data-warn");
               note.textContent = "Saved. Microsoft sign-in is configured - try the account panel.";
-              if (window.ApexEngine) window.ApexEngine.toast("Microsoft client id saved.");
+              if (window.ApexEngine) window.ApexEngine.toast(T("k.t_ms_saved", "Microsoft client id saved."));
             } else {
               note.setAttribute("data-warn", "1");
               note.textContent = "Cleared. Microsoft sign-in not configured. Offline play works now.";
-              if (window.ApexEngine) window.ApexEngine.toast("Microsoft client id cleared.");
+              if (window.ApexEngine) window.ApexEngine.toast(T("k.t_ms_cleared", "Microsoft client id cleared."));
             }
           } else {
             note.textContent = res && res.error ? window.ApexErrorText(res.error, "That client id was not accepted.") : "That client id was not accepted.";
@@ -2274,9 +2427,9 @@ window.ApexErrorText = function (e, fallback) {
     if (!btn) return;
     btn.addEventListener("click", function () {
       var desktop = window.apexDesktop;
-      if (!desktop || !desktop.mods || !desktop.mods.installBundled) { toast("Needs the desktop app."); return; }
+      if (!desktop || !desktop.mods || !desktop.mods.installBundled) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
       var p = window.ApexProfile && window.ApexProfile.active();
-      if (!p) { toast("Pick a profile first."); return; }
+      if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       btn.disabled = true;
       btn.textContent = "Installing...";
       desktop.mods.installBundled({ gameVersion: p.version, loader: p.loader, profileId: p.id }).then(function (res) {
@@ -2284,24 +2437,24 @@ window.ApexErrorText = function (e, fallback) {
         if (res && res.ok) {
           var n = (res.added || []).length;
           var r = (res.replaced || []).length;
-          if ((res.moved || []).length) toast("Moved " + (res.moved || []).length + " older APEX Menu jar to mods-disabled");
+          if ((res.moved || []).length) toast(fill(T("k.t_moved_old_menu", "Moved {n} older APEX Menu jar to mods-disabled"), { n: (res.moved || []).length }));
           // a skip is not always "up to date": a copy that failed was skipped too
           var badSkip = (res.skipped || []).filter(function (x) { return !/\(up to date\)|\(disabled by the user\)/.test(String(x)); });
           if (!n && !r && badSkip.length) {
             btn.textContent = "Install APEX Menu";
-            toast("APEX Menu was not copied: " + badSkip[0]);
+            toast(fill(T("k.t_menu_not_copied", "APEX Menu was not copied: {why}"), { why: badSkip[0] }));
           } else {
             btn.textContent = n ? "Installed" : (r ? "Updated" : "Already there");
-            toast(n ? "APEX Menu copied into " + p.name + "." : (r ? "APEX Menu updated in " + p.name + "." : "APEX Menu is already up to date in " + p.name + "."));
+            toast(n ? fill(T("k.t_menu_copied", "APEX Menu copied into {name}."), { name: p.name }) : (r ? fill(T("k.t_menu_updated", "APEX Menu updated in {name}."), { name: p.name }) : fill(T("k.t_menu_current", "APEX Menu is already up to date in {name}."), { name: p.name })));
           }
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
         } else {
           btn.textContent = "Install APEX Menu";
-          toast("Could not copy APEX Menu: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason"));
+          toast(fill(T("k.t_menu_copy_failed", "Could not copy APEX Menu: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) }));
         }
       }).catch(function (err) {
         btn.disabled = false; btn.textContent = "Install APEX Menu";
-        toast("Could not copy APEX Menu: " + window.ApexErrorText(err));
+        toast(fill(T("k.t_menu_copy_failed", "Could not copy APEX Menu: {why}"), { why: window.ApexErrorText(err) }));
       });
     });
   })();
@@ -2406,7 +2559,7 @@ window.ApexErrorText = function (e, fallback) {
         writeServers(list);
         paintServers();
         closeServerDialog();
-        toast("Saved " + name + ".");
+        toast(fill(T("k.t_saved", "Saved {name}."), { name: name }));
       });
     }
     var cancelServer = document.getElementById("server-cancel");
@@ -2421,7 +2574,7 @@ window.ApexErrorText = function (e, fallback) {
         if (!srv) return;
         window.ApexJoinServer = srv.address;
         if (navigator.clipboard) { try { navigator.clipboard.writeText(srv.address); } catch (err) {} }
-        toast("Joining " + srv.name + " - the address is on the clipboard too.");
+        toast(fill(T("k.t_joining", "Joining {name} - the address is on the clipboard too."), { name: srv.name }));
         var play = document.getElementById("play-button");
         route("home");
         if (play) setTimeout(function () { play.click(); }, 250);
@@ -2434,7 +2587,7 @@ window.ApexErrorText = function (e, fallback) {
       var gone = list.splice(i, 1)[0];
       writeServers(list);
       paintServers();
-      if (gone) toast("Removed " + gone.name + ".");
+      if (gone) toast(fill(T("k.t_removed", "Removed {name}."), { name: gone.name }));
     });
 
     var sSearch = document.getElementById("servers-search");
@@ -2549,7 +2702,7 @@ window.ApexErrorText = function (e, fallback) {
         window.ApexEngine.state.settings.memory = gb + " GB";
         if (window.ApexEngine.save) window.ApexEngine.save();
       }
-      toast("The game will use " + gb + " GB of RAM.");
+      toast(fill(T("k.t_ram", "The game will use {gb} GB of RAM."), { gb: gb }));
     });
   }
 
@@ -2560,19 +2713,19 @@ window.ApexErrorText = function (e, fallback) {
       btn.addEventListener("click", function (e) {
         e.preventDefault();
         var desktop = api();
-        if (!desktop || !desktop.mods || !desktop.mods.importJars) { toast("Adding mod files needs the desktop app."); return; }
+        if (!desktop || !desktop.mods || !desktop.mods.importJars) { toast(T("k.t_add_needs_desktop", "Adding mod files needs the desktop app.")); return; }
         btn.setAttribute("data-busy", "1");
         desktop.mods.importJars({ gameVersion: currentVersion(), profileId: (window.ApexProfile && window.ApexProfile.active() || {}).id || null }).then(function (res) {
           btn.removeAttribute("data-busy");
           if (!res || res.canceled) return;
           if (res.ok) {
             var n = (res.imported || []).length;
-            toast(n ? "Added " + n + " mod file" + (n === 1 ? "" : "s") + " to " + currentVersion() + "." : "No .jar files were added.");
+            toast(n ? fill(T("k.t_files_added", "Added {n} mod files to {ver}."), { n: n, ver: currentVersion() }) : T("k.t_no_jars_added", "No .jar files were added."));
             document.dispatchEvent(new CustomEvent("apex:mods-changed"));
           } else {
-            toast("Could not add the file: " + window.ApexErrorText(res.error, "unknown reason"));
+            toast(fill(T("k.t_could_not_add", "Could not add the file: {why}"), { why: window.ApexErrorText(res.error, "unknown reason") }));
           }
-        }).catch(function (err) { btn.removeAttribute("data-busy"); toast("Could not add the file: " + window.ApexErrorText(err)); });
+        }).catch(function (err) { btn.removeAttribute("data-busy"); toast(fill(T("k.t_could_not_add", "Could not add the file: {why}"), { why: window.ApexErrorText(err) })); });
       });
     }
   );
@@ -2608,7 +2761,7 @@ window.ApexErrorText = function (e, fallback) {
   function humanError(e) { return window.ApexErrorText(e); }
   function saySaveFailed(e) {
     var msg = window.ApexErrorText(e, "the profile list could not be saved");
-    if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("This profile will not be remembered: " + msg);
+    if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(fill(T("k.t_profile_not_remembered", "This profile will not be remembered: {why}"), { why: msg }));
   }
 
   function persist(nextProfiles, activeId) {
@@ -2854,7 +3007,7 @@ window.ApexErrorText = function (e, fallback) {
       applyActive();
     }).catch(function (e) {
       state.loadError = e && e.message ? e.message : String(e);
-      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not read the profile list: " + humanError(e));
+      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(fill(T("k.t_could_not_read_profiles", "Could not read the profile list: {why}"), { why: humanError(e) }));
       paintChip();
     });
     return loadPromise;
@@ -2907,12 +3060,12 @@ window.ApexErrorText = function (e, fallback) {
       }).then(function (data) {
         paintSelect((data && data.versions) || []);
         applyActive();
-        toast("Profile " + name + " created - it starts with an empty mods folder.");
+        toast(fill(T("k.t_profile_created", "Profile {name} created - it starts with an empty mods folder."), { name: name }));
         document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: id } }));
       }).catch(function (e) {
         // the profile is in memory but not in the file: say that, do not close
         if (errEl) { errEl.textContent = "Could not save this profile: " + window.ApexErrorText(e); errEl.hidden = false; }
-        toast("Could not save this profile: " + window.ApexErrorText(e));
+        toast(fill(T("k.t_could_not_save_profile", "Could not save this profile: {why}"), { why: window.ApexErrorText(e) }));
       });
     }).catch(function () {}).then(function () { if (saveBtn) saveBtn.disabled = false; });
   });
@@ -2997,27 +3150,27 @@ window.ApexErrorText = function (e, fallback) {
     installBtn.addEventListener("click", function () {
       var m = api();
       var p = activeProfile();
-      if (!m || !m.perfInstall) { toast("Needs the desktop app."); return; }
-      if (!p) { toast("Pick a profile first."); return; }
+      if (!m || !m.perfInstall) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
+      if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       installBtn.disabled = true;
       installBtn.textContent = "Installing…";
       m.perfInstall({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id, includeOptional: false })
         .then(function (res) {
           installBtn.disabled = false;
           installBtn.textContent = "Install missing";
-          if (!res || !res.ok) { toast("Could not install: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
+          if (!res || !res.ok) { toast(fill(T("k.t_could_not_install", "Could not install: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) })); return; }
           paint(res.status);
           var got = (res.installed || []).length;
           var failed = (res.failed || []).length;
           var moved = (res.moved || []).length;
-          toast(got ? "Installed " + got + " performance mod" + (got === 1 ? "" : "s") + (failed ? ", " + failed + " not available for " + p.version : "") : "Nothing new to install.");
-          if (moved) toast("Moved " + moved + " older cop" + (moved === 1 ? "y" : "ies") + " to mods-disabled");
+          toast(fill(T("k.t_added_perf", "Added {n} performance mods to {name}."), { n: got, name: p.name }));
+          if (moved) toast(fill(T("k.t_moved_copies", "Moved {n} older copies to mods-disabled"), { n: moved }));
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
         })
         .catch(function (err) {
           installBtn.disabled = false;
           installBtn.textContent = "Install missing";
-          toast("Could not install: " + window.ApexErrorText(err));
+          toast(fill(T("k.t_could_not_install", "Could not install: {why}"), { why: window.ApexErrorText(err) }));
         });
     });
   }
@@ -3027,14 +3180,14 @@ window.ApexErrorText = function (e, fallback) {
     optBtn.addEventListener("click", function () {
       var m = api();
       var p = activeProfile();
-      if (!m || !m.optimize) { toast("Needs the desktop app."); return; }
-      if (!p) { toast("Pick a profile first."); return; }
+      if (!m || !m.optimize) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
+      if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       optBtn.disabled = true;
       m.optimize({ profileId: p.id }).then(function (res) {
         optBtn.disabled = false;
-        if (!res || !res.ok) { toast("Could not optimize: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
-        toast(res.backup ? "Graphics set for FPS. Old options.txt saved as " + String(res.backup).split(/[\\/]/).pop() : "Graphics set for FPS in a new options.txt.");
-      }).catch(function (err) { optBtn.disabled = false; toast("Could not optimize: " + window.ApexErrorText(err)); });
+        if (!res || !res.ok) { toast(fill(T("k.t_could_not_optimize", "Could not optimize: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) })); return; }
+        toast(res.backup ? fill(T("k.t_gfx_fps_backup", "Graphics set for FPS. Old options.txt saved as {name}"), { name: String(res.backup).split(/[\\/]/).pop() }) : T("k.t_gfx_fps_new", "Graphics set for FPS in a new options.txt."));
+      }).catch(function (err) { optBtn.disabled = false; toast(fill(T("k.t_could_not_optimize", "Could not optimize: {why}"), { why: window.ApexErrorText(err) })); });
     });
   }
 
@@ -3043,21 +3196,21 @@ window.ApexErrorText = function (e, fallback) {
     updBtn.addEventListener("click", function () {
       var m = api();
       var p = activeProfile();
-      if (!m || !m.checkUpdates) { toast("Needs the desktop app."); return; }
-      if (!p) { toast("Pick a profile first."); return; }
+      if (!m || !m.checkUpdates) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
+      if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       updBtn.disabled = true;
       updBtn.textContent = "Checking…";
       m.checkUpdates({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id }).then(function (res) {
         updBtn.disabled = false;
         updBtn.textContent = "Update all mods";
-        if (!res || !res.ok) { toast("Could not check: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
+        if (!res || !res.ok) { toast(fill(T("k.t_could_not_check", "Could not check: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) })); return; }
         var list = res.updates || [];
         if (!list.length) {
-          if (!res.checked) { toast("Nothing could be checked for " + p.version + ", so this is not a clean result. Try again."); return; }
-          toast("Every installed mod is already the newest build for " + p.version + " (" + res.checked + " checked)."); return;
+          if (!res.checked) { toast(fill(T("k.t_nothing_checked", "Nothing could be checked for {ver}, so this is not a clean result. Try again."), { ver: p.version })); return; }
+          toast(fill(T("k.t_all_newest", "Every installed mod is already the newest build for {ver} ({n} checked)."), { ver: p.version, n: res.checked })); return;
         }
         var lines = list.map(function (u) { return "• " + u.file + "  " + u.from + " → " + u.to; }).join("\n");
-        if (!window.confirm("Update " + list.length + " mod" + (list.length === 1 ? "" : "s") + "?\n\n" + lines)) { toast("Update cancelled."); return; }
+        if (!window.confirm("Update " + list.length + " mod" + (list.length === 1 ? "" : "s") + "?\n\n" + lines)) { toast(T("k.t_update_cancelled", "Update cancelled.")); return; }
         updBtn.disabled = true;
         updBtn.textContent = "Updating…";
         m.applyUpdates({ profileId: p.id, updates: list }).then(function (out) {
@@ -3065,10 +3218,10 @@ window.ApexErrorText = function (e, fallback) {
           updBtn.textContent = "Update all mods";
           var done = (out && out.done || []).length;
           var failed = (out && out.failed || []).length;
-          toast(done ? "Updated " + done + " mod" + (done === 1 ? "" : "s") + (failed ? ", " + failed + " failed" : "") + "." : "Nothing was updated.");
+          toast(done ? fill(T("k.t_updated_mods", "Updated {n} mods{failed}."), { n: done, failed: failed ? T("k.t_update_failed_tail", ", {n} failed").split("{n}").join(String(failed)) : "" }) : T("k.t_update_none", "Nothing was updated."));
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
-        }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Update failed: " + window.ApexErrorText(err)); });
-      }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Could not check: " + window.ApexErrorText(err)); });
+        }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast(fill(T("k.t_update_failed", "Update failed: {why}"), { why: window.ApexErrorText(err) })); });
+      }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast(fill(T("k.t_could_not_check", "Could not check: {why}"), { why: window.ApexErrorText(err) })); });
     });
   }
 
@@ -3077,15 +3230,15 @@ window.ApexErrorText = function (e, fallback) {
     expBtn.addEventListener("click", function () {
       var m = api();
       var p = activeProfile();
-      if (!m || !m.exportProfile) { toast("Needs the desktop app."); return; }
-      if (!p) { toast("Pick a profile first."); return; }
+      if (!m || !m.exportProfile) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
+      if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       expBtn.disabled = true;
       m.exportProfile({ profile: p }).then(function (res) {
         expBtn.disabled = false;
         if (!res || res.canceled) return;
-        if (!res.ok) { toast("Export failed: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
-        toast("Exported " + res.files + " files (" + Math.round(res.bytes / 1048576) + " MB) to " + res.path);
-      }).catch(function (err) { expBtn.disabled = false; toast("Export failed: " + window.ApexErrorText(err)); });
+        if (!res.ok) { toast(fill(T("k.t_export_failed", "Export failed: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) })); return; }
+        toast(fill(T("k.t_exported", "Exported {n} files ({mb} MB) to {path}"), { n: res.files, mb: Math.round(res.bytes / 1048576), path: res.path }));
+      }).catch(function (err) { expBtn.disabled = false; toast(fill(T("k.t_export_failed", "Export failed: {why}"), { why: window.ApexErrorText(err) })); });
     });
   }
 
@@ -3141,20 +3294,20 @@ window.ApexErrorText = function (e, fallback) {
   if (impBtn) {
     impBtn.addEventListener("click", function () {
       var m = api();
-      if (!m || !m.importProfile) { toast("Needs the desktop app."); return; }
+      if (!m || !m.importProfile) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
       impBtn.disabled = true;
       m.importProfile().then(function (res) {
         impBtn.disabled = false;
         if (!res || res.canceled) return;
-        if (!res.ok) { toast("Import failed: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
+        if (!res.ok) { toast(fill(T("k.t_import_failed", "Import failed: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) })); return; }
         var p = res.profile;
         // the imported profile joins the list through the same merge every other
         // write uses: an import before the first load must not replace the list
         return window.ApexProfileImport(p).then(function () {
-          toast("Imported " + p.name + " - reloading the profile list.");
+          toast(fill(T("k.t_imported", "Imported {name} - reloading the profile list."), { name: p.name }));
           setTimeout(function () { window.location.reload(); }, 900);
         });
-      }).catch(function (err) { impBtn.disabled = false; toast("Import failed: " + window.ApexErrorText(err)); });
+      }).catch(function (err) { impBtn.disabled = false; toast(fill(T("k.t_import_failed", "Import failed: {why}"), { why: window.ApexErrorText(err) })); });
     });
   }
 
@@ -3174,7 +3327,7 @@ window.ApexErrorText = function (e, fallback) {
           paint(res.status);
           var got = (res.installed || []).length;
           if (got) {
-            toast("Added " + got + " performance mod" + (got === 1 ? "" : "s") + " to " + p.name + ".");
+            toast(fill(T("k.t_added_perf", "Added {n} performance mods to {name}."), { n: got, name: p.name }));
             document.dispatchEvent(new CustomEvent("apex:mods-changed"));
           }
         }
