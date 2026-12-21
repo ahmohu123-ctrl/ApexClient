@@ -232,7 +232,7 @@ async function scan() {
 
 async function closePid(pid) {
   if (process.platform !== 'win32') return { pid, ok: false, reason: 'closing apps needs Windows' };
-  if (!pid) return { pid, ok: false, reason: 'this app has no process id from the scan' };
+  if (!Number.isInteger(pid) || pid <= 0) return { pid, ok: false, reason: 'this app has no process id from the scan' };
 
   // true = still running, false = gone, null = Windows would not tell us.
   // "cannot tell" must never be reported as "closed": that is what made the

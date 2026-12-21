@@ -358,9 +358,11 @@ app.whenReady().then(async () => {
   handle('focus:close', async (_e, opts) => {
     // a program is usually several processes (Chrome is a dozen); the screen
     // closes all of them and reports what refused
+    // a negative pid is a process group: closePid would signal every member of it
+    const usablePid = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0; };
     const list = Array.isArray(opts && opts.pids)
-      ? opts.pids.map(Number).filter(Boolean)
-      : [Number(opts && opts.pid) || 0].filter(Boolean);
+      ? opts.pids.map(Number).filter(usablePid)
+      : [Number(opts && opts.pid)].filter(usablePid);
     if (!list.length) {
       logLine('FOCUS', 'close refused: the scan gave no process id for this app');
       return { ok: false, closed: [], failed: [], reason: 'the scan found no process id for this app' };
@@ -762,7 +764,9 @@ app.whenReady().then(async () => {
   win.webContents.once('did-finish-load', () => {
     if (!launcher) return;
     launcher.runningGame().then((still) => {
-      if (!still) return;
+      // unproven means "there is a pid we cannot identify": nothing is painted,
+      // but the record stays, so PLAY refuses instead of starting a second game
+      if (!still || still.unproven) return;
       logLine('INFO ', 'a game from an earlier launcher is still running (pid ' + still.pid + ', ' + (still.gameDir || 'no folder') + ')');
       sendProgress({ phase: 'running', label: 'Minecraft is running', pid: still.pid, versionId: still.versionId, recovered: true });
     }).catch(() => {});

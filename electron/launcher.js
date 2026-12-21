@@ -812,6 +812,9 @@ class Launcher {
   async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
     if (this.child) throw new Error('A game is already running');
     const adopted = await this.runningGame();
+    if (adopted && adopted.unproven) {
+      throw new Error('The process this launcher last started (pid ' + adopted.pid + ') may still be running, and this machine would not say enough about it to be sure. Close it, then press PLAY again.');
+    }
     if (adopted) throw new Error('A game is already running (pid ' + adopted.pid + '). Close it before starting another.');
     try {
       return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile });
@@ -1342,14 +1345,24 @@ class Launcher {
     const pid = rec && rec.pid;
     // a negative pid is a process group: signal 0 would probe every member
     if (!Number.isInteger(pid) || pid <= 0) { this.forgetGame(); return null; }
+    // "proved not ours" and "could not prove anything" are two different answers
+    // and must not share a code path. A record we cannot check is kept: deleting
+    // it would let PLAY start a second game over a live one, which is the bug the
+    // whole file exists to prevent. A record we can prove is not ours is deleted.
     const drop = (why) => {
       this.onLog('ignoring the recorded game pid ' + pid + ': ' + why);
       this.forgetGame();
       return null;
     };
+    const unproven = (why) => {
+      this.onLog('keeping the recorded game pid ' + pid + ' but not acting on it: ' + why);
+      return { pid: pid, unproven: true, why: why };
+    };
+    // the process itself is the one thing we can always ask: gone means gone, and
+    // that is a definite answer, so the record goes with it
     try { process.kill(pid, 0); } catch (e) { if (!(e && e.code === 'EPERM')) return drop('no such process'); }
     const started = await this.processStartMs(pid);
-    if (!started) return drop('the OS would not say when it started');
+    if (!started) return unproven('the OS would not say when it started');
     const recAt = Number(rec.startedAt);
     // the record is written within a second of the spawn, so 15s covers a slow
     // first write and the OS's clock granularity. A pid the OS handed out that
@@ -1358,8 +1371,15 @@ class Launcher {
       return drop('it started at ' + new Date(started).toISOString() + ', the record says ' + (isFinite(recAt) ? new Date(recAt).toISOString() : 'nothing'));
     }
     const cmd = await this.processCmdline(pid);
-    if (!cmd) return drop('its command line could not be read');
+    if (!cmd) return unproven('its command line could not be read');
     const dir = rec.gameDir ? String(rec.gameDir) : '';
+    // Deliberate: this is a plain substring test against the gameDir string we
+    // passed to spawn, not a comparison of two resolved paths. The launcher hands
+    // the child "--gameDir <dir>" itself, so the same bytes come back in the
+    // command line; normalising one side (realpath, case folding, separator
+    // rewriting) would only create a way for the two to disagree. If they ever
+    // do disagree the answer is "not ours", which is the safe direction: nothing
+    // is signalled and the record is deleted.
     if (!dir || cmd.indexOf(dir) === -1) return drop('it is not running in ' + (dir || 'a folder we recorded'));
     return { pid: pid, versionId: rec.versionId || null, profileId: rec.profileId || null, gameDir: dir, startedAt: recAt };
   }
@@ -1371,7 +1391,7 @@ class Launcher {
     this._stopped = true;
     if (this.child) { this.child.kill(); this.child = null; return true; }
     const adopted = await this.runningGame();
-    if (!adopted) {
+    if (!adopted || adopted.unproven) {
       // fail closed: a pid that did not pass the checks never gets a signal, and
       // the log says so rather than stopping something that is not our game
       this.onLog('STOP: no game could be corroborated, so nothing was signalled');
