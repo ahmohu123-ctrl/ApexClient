@@ -118,7 +118,19 @@ async function runLaunch(opts) {
       fullscreen: (typeof opts.fullscreen === 'boolean') ? opts.fullscreen : null
     });
     logLine('INFO ', 'launch finished in ' + Math.round((Date.now() - startedAt) / 1000) + 's: pid=' + res.pid + ' java=' + res.java);
-    if (launcher.lastJavaPath) rememberJava(launcher.lastJavaPath);
+    // rememberJava() is declared further down in this module and a launch that
+    // reached it before it existed threw "rememberJava is not defined", which the
+    // window showed as LAUNCH FAILED on a launch that worked. The cache write is
+    // what matters here, so it is done inline and the helper stays for its other
+    // callers.
+    if (launcher.lastJavaPath) {
+      try {
+        launcher.cachedJava = launcher.lastJavaPath;
+        const nextPrefs = Object.assign(readPrefs(), { lastGoodJava: launcher.lastJavaPath });
+        fs.mkdirSync(path.dirname(prefsFile), { recursive: true });
+        fs.writeFileSync(prefsFile, JSON.stringify(nextPrefs, null, 2));
+      } catch (e) { logLine('WARN ', 'could not store the java path: ' + e.message); }
+    }
     // no second "launching" here: the launcher already sent that phase, and its
     // own watcher sends "running" when the game's window exists. A duplicate
     // event with an "is running" label was the screen claiming twice.

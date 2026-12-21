@@ -355,7 +355,19 @@
     loadSavedPrefs(function () {
       var b0 = bridge();
       if (!b0) { close(); return; }
-      b0.scan().then(function (res) {
+      // If the scan never answers the layer sits over the whole launcher and every
+    // control behind it is dead. A screen that covers the app must always have a
+    // way out, so the scan gets a deadline.
+    var scanGuard = setTimeout(function () {
+      if (!state.open) return;
+      state.scanNote = t("focus.empty");
+      state.apps = [];
+      renderRows();
+      if (launch) launch.disabled = false;
+      if (window.ApexEngine) window.ApexEngine.toast(t("focus.onlyUs"));
+    }, 8000);
+    b0.scan().then(function (res) {
+      clearTimeout(scanGuard);
         var failed = !res || res.ok === false;
         // an empty list means two different things: nothing heavy is running
         // (fine, say so) or the table could not be read (say why)
