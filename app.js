@@ -2553,6 +2553,15 @@
      failed one, would have written an empty array over every profile he has
      made, taking its mods, config and saves with it. This re-reads the file and
      merges by id, so a write only ever adds or updates the profiles it names. */
+  // An IPC failure reads like "Error invoking remote method 'prefs:get': ..."
+  // in a toast. The sentence ends at the human part; the rest belongs in the log.
+  function humanError(e) {
+    var m = e && e.message ? e.message : String(e || "");
+    m = m.replace(/^Error invoking remote method '[^']*':\s*/i, "").replace(/^Error:\s*/i, "");
+    m = String(m).split("\n")[0].trim();
+    return m || "the launcher did not say why";
+  }
+
   function persist(nextProfiles, activeId) {
     return desktop.prefs.get().then(function (res) {
       var prefs = (res && res.prefs) || {};
@@ -2571,7 +2580,7 @@
       return desktop.prefs.set({ profiles: merged, activeProfile: active }).then(function () { return merged; });
     }).catch(function (e) {
       // a failed write is not a licence to forget: keep what we have in memory
-      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not save the profile list: " + (e && e.message ? e.message : e));
+      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not save the profile list: " + humanError(e));
       return state.profiles;
     });
   }
@@ -2644,7 +2653,10 @@
         var reuse = fabricForVersion;
         return persist(state.profiles, reuse.id).then(function () { applyActive(); return reuse; });
       }
-      var made = { id: uniqueId("fabric-" + want), name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
+      // The id is derived from the version, not from the clock: when the profile
+      // list cannot be written, every PLAY would otherwise make a new folder with
+      // the mod copied into it and none of them recorded anywhere.
+      var made = { id: "fabric-" + String(want).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
       state.profiles = state.profiles.concat([made]);
       state.activeId = made.id;
       return persist(state.profiles, made.id).then(function () {
@@ -2769,7 +2781,7 @@
       applyActive();
     }).catch(function (e) {
       state.loadError = e && e.message ? e.message : String(e);
-      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not read the profile list: " + state.loadError);
+      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not read the profile list: " + humanError(e));
       paintChip();
     });
     return loadPromise;
