@@ -1198,7 +1198,14 @@
       if (setPlay) setPlay("working", "Downloading Java" + (p.required ? " " + p.required : "") + (p.percent ? " " + Math.round(p.percent) + "%" : ""), p.percent);
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      setStatus("Starting Minecraft " + (versionSelect ? versionSelect.value : ""), "running");
+      // the picker holds "profile:<id>" when a profile is active: printing that
+      // in the bar named a folder instead of a version
+      var startVer = versionSelect ? String(versionSelect.value || "") : "";
+      if (startVer.indexOf("profile:") === 0) {
+        var ap = window.ApexProfile && window.ApexProfile.active ? window.ApexProfile.active() : null;
+        startVer = ap ? ap.version : "";
+      }
+      setStatus("Starting Minecraft " + startVer, "running");
       // the command is out, the game is not up yet: the bar stops just short of
       // the end and waits for the window, instead of filling to 100% and then
       // snapping away a second later (that snap was the flash)
@@ -1313,11 +1320,24 @@
       if (capGb && memMb > capGb * 1024) memMb = capGb * 1024;
       var joinTo = window.ApexJoinServer || null;
       window.ApexJoinServer = null;
-      var prof = window.ApexProfile && window.ApexProfile.active();
+      // A launch with no profile asked the launcher for a version and nothing
+      // else: it started VANILLA, so no mod (APEX Menu included) was ever loaded,
+      // while the bar above the button said Fabric. ensureForLaunch settles the
+      // profile from what the screen shows BEFORE the launch is asked for.
+      var prof = window.ApexProfile && window.ApexProfile.active ? window.ApexProfile.active() : null;
+      if (!prof && window.ApexProfile && window.ApexProfile.ensureForLaunch) {
+        prof = window.ApexProfile.ensureForLaunch(versionSelect ? versionSelect.value : (window.__apexLatest || ""));
+      }
+      if (!prof) {
+        running = false;
+        setStatus("Launch failed: no Minecraft version is selected.", "error");
+        if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
+        return;
+      }
       window.apexDesktop.launch({
-        versionId: prof ? prof.version : (versionSelect ? versionSelect.value : (window.__apexLatest || "")),
+        versionId: prof.version,
         username: name, memoryMb: memMb, server: joinTo, fullscreen: fullscreenPref,
-        profile: prof ? { id: prof.id, name: prof.name, version: prof.version, loader: prof.loader } : null
+        profile: { id: prof.id, name: prof.name, version: prof.version, loader: prof.loader }
       })
         .then(function (res) {
           if (res && res.ok && res.state === "starting") { armWatchdog(); }
@@ -2516,7 +2536,52 @@
     for (var i = 0; i < state.profiles.length; i += 1) if (state.profiles[i].id === state.activeId) return state.profiles[i];
     return null;
   }
-  window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); } };
+  /* A first launch has no profile yet, and a profile is the only thing that
+     tells the launcher which loader to build. Without one PLAY started vanilla
+     and no mod was loaded, while the bar said Fabric. This settles the profile
+     the screen is already showing - same version, Fabric - and saves it, so the
+     next launch, the mods screen and the launch all name the same thing. */
+  function ensureForLaunch(hint) {
+    var p = active();
+    if (p) return p;
+    var want = String(hint || "").trim();
+    if (want.indexOf("profile:") === 0) {
+      var pid = want.slice(8);
+      for (var a = 0; a < state.profiles.length; a += 1) {
+        if (state.profiles[a].id === pid) {
+          state.activeId = pid;
+          save({ activeProfile: pid });
+          applyActive();
+          return state.profiles[a];
+        }
+      }
+      want = "";
+    }
+    if (!want && select && select.value && String(select.value).indexOf("profile:") !== 0) want = String(select.value);
+    if (!want) want = String(window.__apexLatest || "");
+    if (!want) return null;
+    for (var b = 0; b < state.profiles.length; b += 1) {
+      if (state.profiles[b].version === want && state.profiles[b].loader === "fabric") {
+        state.activeId = state.profiles[b].id;
+        save({ activeProfile: state.activeId });
+        applyActive();
+        return state.profiles[b];
+      }
+    }
+    var nid = "fabric-" + want.replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now().toString(36).slice(-4);
+    var made = { id: nid, name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
+    state.profiles.push(made);
+    state.activeId = nid;
+    save({ profiles: state.profiles, activeProfile: nid }).then(function () {
+      return desktop.versionsList().catch(function () { return {}; });
+    }).then(function (data) {
+      paintSelect((data && data.versions) || []);
+      applyActive();
+    });
+    return made;
+  }
+
+  window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); }, ensureForLaunch: ensureForLaunch };
 
   function save(patch) {
     return desktop.prefs.set(patch).catch(function () {});
@@ -2537,7 +2602,10 @@
     if (p) {
       var loaderName = p.loader ? (p.loader.charAt(0).toUpperCase() + p.loader.slice(1)) : "Vanilla";
       var loaded = window.ApexModsLoaded;
-      label.textContent = p.name + " · " + p.version + " · " + loaderName + (typeof loaded === "number" ? " · " + loaded + " mods" : "");
+      // the profile name already carries the version in the default profile:
+      // printing it twice made the bar look like two different installs
+      var verTail = p.name.indexOf(p.version) === -1 ? " · " + p.version : "";
+      label.textContent = p.name + verTail + " · " + loaderName + (typeof loaded === "number" ? " · " + loaded + " mods" : "");
       label.hidden = false;
     } else {
       // No profile: show what the pill is actually on, so the line above it
