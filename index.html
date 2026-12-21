@@ -678,5 +678,15 @@
       </footer>
     </section>
   </div>
+<!-- The player never sees the word restart. A mod that cannot come up live is
+     prepared while this screen is up, and the game reopens behind it straight
+     into the same world. The headline stays "Downloading mod" for the whole run. -->
+<div id="apex-veil" class="apex-veil" hidden aria-live="polite" aria-busy="true">
+  <div class="apex-veil-card">
+    <p class="apex-veil-title" id="apex-veil-title">Downloading mod</p>
+    <div class="apex-veil-track"><span class="apex-veil-fill" id="apex-veil-fill"></span></div>
+    <p class="apex-veil-step" id="apex-veil-step">Getting the mod ready</p>
+  </div>
+</div>
 </body>
 </html>

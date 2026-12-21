@@ -838,7 +838,8 @@ class Launcher {
       fs.unlinkSync(file);
       const parsed = JSON.parse(raw);
       const world = parsed && typeof parsed.world === 'string' ? parsed.world : '';
-      if (!world) return null;
+      // an empty world means "the install finished from the title screen": the game
+      // still has to reopen, it just has nowhere to land
       // a request left behind by a crash minutes ago is not this restart
       const at = Number(parsed.at) || 0;
       if (at && Date.now() - at > 120000) return null;
@@ -1117,6 +1118,7 @@ class Launcher {
       // no menu, the world loads as soon as the client is up
       args.push('--quickPlaySingleplayer', String(quickPlayWorld));
       this.onLog('rejoining world: ' + quickPlayWorld);
+      this.onProgress({ phase: 'relaunch', step: 'starting', percent: 38 });
     }
     // Fabric writes what it loaded into the game's own log. Copy the lines that
     // matter into launcher.log and tell the window how many mods it saw.
@@ -1132,6 +1134,13 @@ class Launcher {
     const tail = [];
     const pipe = (buf) => {
       const s = buf.toString();
+      // the world is the last step and it is the one that cannot be timed from
+      // outside: the game itself says when it has joined one
+      if (this.relaunchAskedAt && !this.relaunchReady && /Loaded \d+ advancements|Preparing spawn area: 100%/.test(s)) {
+        this.relaunchReady = true;
+        this.onProgress({ phase: 'relaunch', step: 'ready', percent: 100 });
+        this.onLog('RELAUNCH world ready ' + (this.relaunchAskedAt ? Math.round((Date.now() - this.relaunchAskedAt) / 100) / 10 + 's after the request' : ''));
+      }
       logStream.write(s);
       this.onLog(s);
       s.split(/\r?\n/).filter(Boolean).forEach((line) => { tail.push(line.trim()); if (tail.length > 12) tail.shift(); });
@@ -1153,6 +1162,7 @@ class Launcher {
       if (this.child !== child && this.child !== null) return;
       announced = true;
       this.onLog('game is up (' + why + '): pid=' + child.pid + ' after ' + Math.round((Date.now() - startedAt) / 1000) + 's');
+      this.onProgress({ phase: 'relaunch', step: this.relaunchWorld ? 'loading' : 'ready', percent: 74 });
       if (this.relaunchAskedAt) {
         // the number that decides whether this feels like nothing happened: from the
         // player pressing the button to the game window being up again
@@ -1247,16 +1257,24 @@ class Launcher {
         }
         const askedAt = Number(relaunch.at) || Date.now();
         this.onLog('RELAUNCH asked by the game: world=' + relaunch.world + ', reason=' + (relaunch.reason || 'restart to load a mod'));
+        // the player sees one screen: the mod being prepared. Nothing on it says
+        // restart, because from their side nothing is restarting - it is still
+        // the same install, and the game coming back is part of it.
+        this.onProgress({ phase: 'relaunch', step: 'preparing', percent: 6 });
         setTimeout(() => {
           this._launch(Object.assign({}, this.lastLaunch, { quickPlayWorld: relaunch.world }))
             .then(() => this.onLog('RELAUNCH spawned ' + (Date.now() - askedAt) + 'ms after the request'))
             .catch((e) => {
+              // the one case the player has to be told about: the game did not come
+              // back, and pretending otherwise would leave them waiting on nothing
               this.onLog('RELAUNCH failed: ' + (e && e.message));
+              this.onProgress({ phase: 'relaunch', step: 'failed', why: (e && e.message) || 'the game did not start' });
               this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100 });
             });
         }, 300);
         this.relaunchAskedAt = askedAt;
         this.relaunchWorld = relaunch.world;
+        this.relaunchReady = false;
         return;
       }
       if (this._stopped) {

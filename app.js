@@ -232,6 +232,12 @@
       "k.err_unknown": "Unknown error",
       "k.installing_dots": "Installing...",
       "k.downloading_upper": "DOWNLOADING {pct}%",
+      "k.veil_title": "Downloading mod",
+      "k.veil_ready": "Getting the mod ready",
+      "k.veil_copying": "Copying the mod",
+      "k.veil_starting": "Starting the game",
+      "k.veil_loading": "Loading your world",
+      "k.veil_failed": "The game did not come back. {why}",
       "k.already_there": "Already there",
       "k.server_bad_address": "That does not look like a server address (for example mc.example.net or play.example.net:25565).",
       "k.uninstall_confirm": "Uninstall Apex Client? Your Minecraft data and mods are not touched.",
@@ -570,6 +576,12 @@
       "k.err_unknown": "خطأ مش معروف",
       "k.installing_dots": "بثبّت...",
       "k.downloading_upper": "بننزّل {pct}%",
+      "k.veil_title": "بننزّل المود",
+      "k.veil_ready": "بنجهّز المود",
+      "k.veil_copying": "بننسخ المود",
+      "k.veil_starting": "بنشغّل اللعبة",
+      "k.veil_loading": "بنحمّل عالمك",
+      "k.veil_failed": "اللعبة ما رجعتش. {why}",
       "k.already_there": "موجود خلاص",
       "k.server_bad_address": "ده مش شكل عنوان سيرفر (مثال: mc.example.net أو play.example.net:25565).",
       "k.uninstall_confirm": "تشيل Apex Client؟ بيانات ماينكرافت والمودات مش هتتأثر.",
@@ -2323,7 +2335,60 @@ window.ApexErrorText = function (e, fallback) {
     });
   }
 
+  // The mod veil: one screen, one headline, and the steps underneath. It is the
+  // only thing on screen while the game closes and comes back, so the player has
+  // nothing else to read and nothing to press.
+  var veil = {
+    el: function () { return document.getElementById("apex-veil"); },
+    title: function () { return document.getElementById("apex-veil-title"); },
+    fill: function () { return document.getElementById("apex-veil-fill"); },
+    step: function () { return document.getElementById("apex-veil-step"); },
+    show: function () {
+      var el = this.el();
+      if (!el) return;
+      el.hidden = false;
+      el.classList.remove("is-done", "is-failed", "is-waiting");
+      var t = this.title(); if (t) t.textContent = T("k.veil_title", "Downloading mod");
+      this.at(6, T("k.veil_ready", "Getting the mod ready"), false);
+    },
+    at: function (pct, line, waiting) {
+      var f = this.fill(); var st = this.step(); var el = this.el();
+      if (f) f.style.width = Math.max(0, Math.min(100, pct)) + "%";
+      if (st && line) st.textContent = line;
+      if (el) el.classList.toggle("is-waiting", !!waiting);
+    },
+    done: function () {
+      var el = this.el();
+      if (!el) return;
+      el.classList.add("is-done");
+      setTimeout(function () { if (el) { el.hidden = true; el.classList.remove("is-done"); } }, 320);
+    },
+    fail: function (why) {
+      var el = this.el();
+      if (!el) return;
+      el.hidden = false;
+      el.classList.remove("is-waiting");
+      el.classList.add("is-failed");
+      var st = this.step();
+      if (st) st.textContent = fill(T("k.veil_failed", "The game did not come back. {why}"), {
+        why: window.ApexErrorText ? window.ApexErrorText(why, T("k.err_unknown", "Unknown error")) : String(why || "")
+      });
+    }
+  };
+  window.ApexVeil = veil;
+
   var pendingInstall = null;
+
+  // the veil is driven by the launcher's own steps, so what the player reads is
+  // what is actually happening rather than a timed animation
+  window.apexDesktop.onProgress(function (p) {
+    if (!p || p.phase !== "relaunch") return;
+    if (p.step === "preparing") veil.show();
+    else if (p.step === "starting") veil.at(38, T("k.veil_starting", "Starting the game"), false);
+    else if (p.step === "loading") veil.at(74, T("k.veil_loading", "Loading your world"), true);
+    else if (p.step === "ready") veil.done();
+    else if (p.step === "failed") veil.fail(p.why);
+  });
 
   window.apexDesktop.onProgress(function (p) {
     if (p.phase !== "mod") return;
