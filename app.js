@@ -179,6 +179,15 @@
       "k.no_results_here_try_another_tab_or_version": "No results here. Try another tab or version.",
       "k.create": "Create",
       "k.import_mod_file_jar": "Import Mod File (.jar)",
+      "k.failed_upper": "FAILED",
+      "k.installing_dots2": "Installing...",
+      "k.updated_word": "Updated",
+      "k.missing_prefix": "missing: ",
+      "k.installing_ell": "Installing…",
+      "k.checking_ell": "Checking…",
+      "k.updating_ell": "Updating…",
+      "k.perf_examples": "Sodium, Lithium, Ferrite Core, ImmediatelyFast",
+      "k.mem_capped": "Set to {wanted} GB: this machine has {total} GB of RAM, and {max} GB is the most the game can be given. The saved {asked} GB would have been reduced at launch anyway.",
       "v.versions.reading": "Reading the version list from Mojang…",
       "k.add_mod_jar": "Add Mod (.jar)",
       "account.ms.step": "Open the link below and enter this code:",
@@ -491,6 +500,15 @@
       "k.no_results_here_try_another_tab_or_version": "لا توجد نتائج هنا. جرّب تبويبًا أو إصدارًا آخر.",
       "k.create": "إنشاء",
       "k.import_mod_file_jar": "استيراد ملف مود (.jar)",
+      "k.failed_upper": "فشل",
+      "k.installing_dots2": "بثبّت...",
+      "k.updated_word": "اتحدّث",
+      "k.missing_prefix": "ناقص: ",
+      "k.installing_ell": "بثبّت…",
+      "k.checking_ell": "بفحص…",
+      "k.updating_ell": "بحدّث…",
+      "k.perf_examples": "Sodium, Lithium, Ferrite Core, ImmediatelyFast",
+      "k.mem_capped": "اتظبط على {wanted} جيجا: الجهاز فيه {total} جيجا رام، وأقصى حاجة تتديها للعبة {max} جيجا. الـ {asked} جيجا اللي كانت محفوظة كانت هتتقلل عند التشغيل على أي حال.",
       "v.versions.reading": "بقرا لستة الإصدارات من موجانج…",
       "k.add_mod_jar": "ضيف مود (.jar)",
       "account.ms.step": "افتح اللينك اللي تحت واكتب الكود ده:",
@@ -2233,9 +2251,11 @@ window.ApexErrorText = function (e, fallback) {
     if (p.phase !== "mod") return;
     var pct = Math.max(0, Math.min(100, p.percent || 0));
     if (pendingInstall && pendingInstall.btn) {
-      var fill = pendingInstall.btn.querySelector(".cta-fill");
+      // not "fill": that name is the translation helper, and var hoists, so the
+      // whole callback was shadowed and every progress event threw a TypeError
+      var fillEl = pendingInstall.btn.querySelector(".cta-fill");
       var label = pendingInstall.btn.querySelector(".cta-label");
-      if (fill) fill.style.width = pct + "%";
+      if (fillEl) fillEl.style.width = pct + "%";
       if (label) label.textContent = fill(T("k.downloading_upper", "DOWNLOADING {pct}%"), { pct: Math.round(pct) });
     }
     var st = document.getElementById("status-text");
@@ -2270,7 +2290,7 @@ window.ApexErrorText = function (e, fallback) {
             });
           } else {
             btn.className = "dc-cta is-update";
-            btn.textContent = "FAILED";
+            btn.textContent = T("k.failed_upper", "FAILED");
             var why = (res && res.error) ? window.ApexErrorText(res.error, "unknown reason") : ((res && res.message) || "unknown reason");
             if (window.ApexEngine) window.ApexEngine.toast(fill(T("k.t_install_failed", "Install failed: {why}"), { why: why }));
             if (window.apexDesktop.log && window.apexDesktop.log.note) window.apexDesktop.log.note("mod install failed: " + id + " :: " + why);
@@ -2596,7 +2616,7 @@ window.ApexErrorText = function (e, fallback) {
         if (res.ok) { paint(res, T("k.using", "Using")); if (window.ApexEngine) window.ApexEngine.toast(T("k.t_java_saved", "Java path saved.")); }
         else {
           note.setAttribute("data-warn", "1");
-          note.textContent = res.error ? window.ApexErrorText(res.error, "That file is not a usable Java.") : "That file is not a usable Java.";
+          note.textContent = res.error ? window.ApexErrorText(res.error, T("k.java_unusable", "That file is not a usable Java.")) : T("k.java_unusable", "That file is not a usable Java.");
         }
       }).catch(function (err) { note.textContent = window.ApexErrorText(err, T("k.java_unusable", "That file is not a usable Java.")); });
       });
@@ -2674,7 +2694,7 @@ window.ApexErrorText = function (e, fallback) {
       var p = window.ApexProfile && window.ApexProfile.active();
       if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       btn.disabled = true;
-      btn.textContent = "Installing...";
+      btn.textContent = T("k.installing_dots2", "Installing...");
       desktop.mods.installBundled({ gameVersion: p.version, loader: p.loader, profileId: p.id }).then(function (res) {
         btn.disabled = false;
         if (res && res.ok) {
@@ -2687,7 +2707,7 @@ window.ApexErrorText = function (e, fallback) {
             btn.textContent = T("k.install_menu", "Install APEX Menu");
             toast(fill(T("k.t_menu_not_copied", "APEX Menu was not copied: {why}"), { why: badSkip[0] }));
           } else {
-            btn.textContent = n ? "Installed" : (r ? "Updated" : T("k.already_there", "Already there"));
+            btn.textContent = n ? T("k.installed_word", "Installed") : (r ? T("k.updated_word", "Updated") : T("k.already_there", "Already there"));
             toast(n ? fill(T("k.t_menu_copied", "APEX Menu copied into {name}."), { name: p.name }) : (r ? fill(T("k.t_menu_updated", "APEX Menu updated in {name}."), { name: p.name }) : fill(T("k.t_menu_current", "APEX Menu is already up to date in {name}."), { name: p.name })));
           }
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
@@ -2897,7 +2917,7 @@ window.ApexErrorText = function (e, fallback) {
       // never show a number the launch will quietly change: if the machine cannot
       // hold what was saved, the screen says the value it will actually use and why
       if (overridden) {
-        note.textContent = "Set to " + wanted + " GB: this machine has " + plan.totalShown + " GB of RAM, and " + plan.maxGb + " GB is the most the game can be given. The saved " + asked + " GB would have been reduced at launch anyway.";
+        note.textContent = fill(T("k.mem_capped", "Set to {wanted} GB: this machine has {total} GB of RAM, and {max} GB is the most the game can be given. The saved {asked} GB would have been reduced at launch anyway."), { wanted: wanted, total: plan.totalShown, max: plan.maxGb, asked: asked });
       } else if (plan.tight) {
         note.textContent = fill(T("k.mem_tight", "Allocated to the game. This machine has about {total} GB of RAM, which is less than Minecraft needs. {max} GB is the most it can be given and the game may still struggle."), { total: plan.totalShown, max: plan.maxGb });
       } else {
@@ -3366,7 +3386,7 @@ window.ApexErrorText = function (e, fallback) {
     count.textContent = done + "/" + total;
     line.setAttribute("data-state", done === total ? "ok" : (done === 0 ? "none" : "partial"));
     var missing = (status.items || []).filter(function (i) { return i.required && !i.installed; }).map(function (i) { return i.name; });
-    names.textContent = missing.length ? "missing: " + missing.join(", ") : "Sodium, Lithium, Ferrite Core, ImmediatelyFast";
+    names.textContent = missing.length ? T("k.missing_prefix", "missing: " + missing.join(", ")) : T("k.perf_examples", "Sodium, Lithium, Ferrite Core, ImmediatelyFast");
     window.ApexPerfStatus = status;
   }
 
@@ -3380,7 +3400,7 @@ window.ApexErrorText = function (e, fallback) {
     return m.perfStatus({ profileId: p.id }).then(function (res) {
       if (res && res.ok) { paint(res); return res; }
       count.textContent = "-/-";
-      names.textContent = (res && res.error) ? window.ApexErrorText(res.error, "could not read the mods folder") : "could not read the mods folder";
+      names.textContent = (res && res.error) ? window.ApexErrorText(res.error, T("k.mods_folder_unreadable", "could not read the mods folder")) : T("k.mods_folder_unreadable", "could not read the mods folder");
       return null;
     }).catch(function (err) {
       names.textContent = window.ApexErrorText(err, T("k.mods_folder_unreadable", "could not read the mods folder"));
@@ -3396,7 +3416,7 @@ window.ApexErrorText = function (e, fallback) {
       if (!m || !m.perfInstall) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
       if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       installBtn.disabled = true;
-      installBtn.textContent = "Installing…";
+      installBtn.textContent = T("k.installing_ell", "Installing…");
       m.perfInstall({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id, includeOptional: false })
         .then(function (res) {
           installBtn.disabled = false;
@@ -3442,7 +3462,7 @@ window.ApexErrorText = function (e, fallback) {
       if (!m || !m.checkUpdates) { toast(T("k.t_needs_desktop", "Needs the desktop app.")); return; }
       if (!p) { toast(T("k.t_pick_profile", "Pick a profile first.")); return; }
       updBtn.disabled = true;
-      updBtn.textContent = "Checking…";
+      updBtn.textContent = T("k.checking_ell", "Checking…");
       m.checkUpdates({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id }).then(function (res) {
         updBtn.disabled = false;
         updBtn.textContent = T("k.update_all_mods", "Update all mods");
@@ -3455,7 +3475,7 @@ window.ApexErrorText = function (e, fallback) {
         var lines = list.map(function (u) { return "• " + u.file + "  " + u.from + " → " + u.to; }).join("\n");
         if (!window.confirm("Update " + list.length + " mod" + (list.length === 1 ? "" : "s") + "?\n\n" + lines)) { toast(T("k.t_update_cancelled", "Update cancelled.")); return; }
         updBtn.disabled = true;
-        updBtn.textContent = "Updating…";
+        updBtn.textContent = T("k.updating_ell", "Updating…");
         m.applyUpdates({ profileId: p.id, updates: list }).then(function (out) {
           updBtn.disabled = false;
           updBtn.textContent = T("k.update_all_mods", "Update all mods");

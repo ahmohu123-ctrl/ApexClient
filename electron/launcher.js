@@ -1050,7 +1050,7 @@ class Launcher {
     }
 
     if (!fs.existsSync(java.path)) {
-      throw new Error('Java was not found at ' + java.path + '. Set JAVA_HOME to a Java 21 install, or let the launcher download one.');
+      throw new Error('Java was not found at ' + java.path + '. Set JAVA_HOME to a Java ' + (this.requiredJava || '') + ' install, or let the launcher download one.');
     }
     this.onLog('java: ' + java.path + (java.downloaded ? ' (downloaded by the launcher)' : ' (found on this machine)'));
     this.onLog('cwd: ' + gameDir);

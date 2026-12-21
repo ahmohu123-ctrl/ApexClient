@@ -518,9 +518,9 @@
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="server-title">
       <h2 class="dialog-title" id="server-title" data-i18n="dialog.server.title">Add a server</h2>
       <p class="dialog-note" data-i18n="dialog.server.note">Saved on this PC. Join launches the game and connects straight to it.</p>
-      <label class="dialog-label" for="server-name">Name</label>
+      <label class="dialog-label" for="server-name" data-i18n="dialog.name">Name</label>
       <input class="search" id="server-name" maxlength="40" placeholder="My server" autocomplete="off">
-      <label class="dialog-label" for="server-address">Address</label>
+      <label class="dialog-label" for="server-address" data-i18n="dialog.address">Address</label>
       <input class="search" id="server-address" maxlength="120" placeholder="mc.example.net" autocomplete="off">
       <p class="dialog-error" id="server-error" hidden></p>
       <div class="dialog-actions">
@@ -533,17 +533,17 @@
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="create-title">
       <h2 class="dialog-title" id="create-title" data-i18n="dialog.mod.title">Create a mod project</h2>
       <p class="dialog-note" data-i18n="dialog.mod.note">Makes a real project folder with a loader manifest, and lists it under Installed Mods.</p>
-      <label class="dialog-label" for="new-mod-name">Name</label>
+      <label class="dialog-label" for="new-mod-name" data-i18n="dialog.name">Name</label>
       <input class="search" id="new-mod-name" maxlength="40" placeholder="My first mod" autocomplete="off">
-      <label class="dialog-label" for="new-mod-desc" style="margin-top:10px">Description</label>
+      <label class="dialog-label" for="new-mod-desc" style="margin-top:10px" data-i18n="dialog.description">Description</label>
       <input class="search" id="new-mod-desc" maxlength="120" placeholder="What it does" autocomplete="off">
       <div class="split" style="margin-top:12px">
         <div>
-          <label class="dialog-label" for="new-mod-version">Minecraft</label>
+          <label class="dialog-label" for="new-mod-version" data-i18n="dialog.minecraft">Minecraft</label>
           <select class="select" id="new-mod-version" style="width:100%"></select>
         </div>
         <div>
-          <label class="dialog-label" for="new-mod-loader">Loader</label>
+          <label class="dialog-label" for="new-mod-loader" data-i18n="dialog.loader">Loader</label>
           <select class="select" id="new-mod-loader" style="width:100%">
             <option value="fabric" selected>Fabric</option>
             <option value="forge">Forge</option>
