@@ -2351,12 +2351,14 @@ window.ApexErrorText = function (e, fallback) {
       el.hidden = false;
       el.classList.remove("is-done", "is-failed", "is-waiting");
       var t = this.title(); if (t) t.textContent = T("k.veil_title", "Downloading mod");
-      this.at(6, T("k.veil_ready", "Getting the mod ready"), false);
+      this.at(6, "k.veil_ready", "Getting the mod ready", false);
     },
-    at: function (pct, line, waiting) {
+    // takes a translation key, never a finished sentence: a literal here is how an
+    // English line ends up under an Arabic headline, and he is strict about that
+    at: function (pct, key, fallback, waiting) {
       var f = this.fill(); var st = this.step(); var el = this.el();
       if (f) f.style.width = Math.max(0, Math.min(100, pct)) + "%";
-      if (st && line) st.textContent = line;
+      if (st && key) st.textContent = T(key, fallback || "");
       if (el) el.classList.toggle("is-waiting", !!waiting);
     },
     done: function () {
@@ -2392,8 +2394,8 @@ window.ApexErrorText = function (e, fallback) {
   window.apexDesktop.onProgress(function (p) {
     if (!p || p.phase !== "relaunch") return;
     if (p.step === "preparing") veil.show();
-    else if (p.step === "starting") veil.at(38, T("k.veil_starting", "Starting the game"), false);
-    else if (p.step === "loading") veil.at(74, T("k.veil_loading", "Loading your world"), true);
+    else if (p.step === "starting") veil.at(38, "k.veil_starting", "Starting the game", false);
+    else if (p.step === "loading") veil.at(74, "k.veil_loading", "Loading your world", true);
     else if (p.step === "ready") veil.done();
     else if (p.step === "failed") veil.fail(p.why);
   });
