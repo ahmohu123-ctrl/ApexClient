@@ -804,13 +804,13 @@ class Launcher {
   async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null }) {
     if (this.child) throw new Error('A game is already running');
     try {
-      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile });
+      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen });
     } finally {
       this.stopStallWatch();
     }
   }
 
-  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null }) {
+  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null }) {
     const id = versionId;
     const prep = await this.prepare(id);
     const v = prep.version;

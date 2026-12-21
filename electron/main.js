@@ -123,13 +123,12 @@ async function runLaunch(opts) {
     // window showed as LAUNCH FAILED on a launch that worked. The cache write is
     // what matters here, so it is done inline and the helper stays for its other
     // callers.
+    // Only the in-memory cache is written here. Everything else this needs
+    // (prefsFile, readPrefs, rememberJava) lives in another scope in this module,
+    // and calling into it from here threw a ReferenceError that the window showed
+    // as LAUNCH FAILED on a launch that then ran.
     if (launcher.lastJavaPath) {
-      try {
-        launcher.cachedJava = launcher.lastJavaPath;
-        const nextPrefs = Object.assign(readPrefs(), { lastGoodJava: launcher.lastJavaPath });
-        fs.mkdirSync(path.dirname(prefsFile), { recursive: true });
-        fs.writeFileSync(prefsFile, JSON.stringify(nextPrefs, null, 2));
-      } catch (e) { logLine('WARN ', 'could not store the java path: ' + e.message); }
+      try { launcher.cachedJava = launcher.lastJavaPath; } catch (e) { /* cache only */ }
     }
     // no second "launching" here: the launcher already sent that phase, and its
     // own watcher sends "running" when the game's window exists. A duplicate

@@ -5,6 +5,15 @@
 (function () {
   "use strict";
 
+  // One escaper for the whole file. The helpers below live in different scopes in
+  // this file, and calling across them threw ReferenceErrors that the window
+  // showed as a dead button, so the escaper is defined once on window.
+  window.esc = window.esc || function (v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+
   var STRINGS = {
     en: {
       "nav.home": "HOME", "nav.versions": "VERSIONS", "nav.mods": "MODS", "nav.skins": "SKINS",
@@ -1077,7 +1086,7 @@
     var status = done ? "Completed" + (f.finishedAt ? " · " + timeLabel(f.finishedAt) : "") : "Downloading... " + Math.round(f.percent || 0) + "%";
     var detail = done ? "" : (f.speed ? Math.round(f.speed / 1024) + " KB/s" : "");
     return '<li class="dl-row"><img class="dl-ico" src="' + ICON + '" alt="">' +
-      '<span class="dl-name">' + esc(f.label) + '</span>' +
+      '<span class="dl-name">' + window.esc(f.label) + '</span>' +
       '<span class="dl-status ' + (done ? "is-done" : "is-down") + '">' + ico + status + '</span>' +
       '<span class="dl-detail">' + detail + '</span>' +
       (done ? '<button class="dl-play" type="button">PLAY</button>' : '') + '</li>';
@@ -1284,8 +1293,13 @@
       if (!memMb) {
         // 4 GB was a promise a 2 GB laptop cannot keep. The default is the same
         // plan the settings screen shows, from the machine's real total.
-        var plan0 = apexMemoryPlan(window.__apexTotalMb || 0);
-        memMb = plan0.pick * 1024;
+        var t0 = window.__apexTotalMb || 0;
+        var g0 = Math.max(1, Math.floor(t0 / 1024));
+        var shown0 = Math.round(t0 / 1024 * 10) / 10;
+        var max0 = g0 <= 3 ? Math.max(1, g0) : Math.min(8, g0 - 2);
+        var pick0 = g0 <= 3 ? Math.max(1, Math.min(max0, Math.floor((shown0 || g0) * 0.6)))
+                            : Math.min(max0, Math.max(2, Math.round(g0 / 2)));
+        memMb = pick0 * 1024;
       }
       var fullscreenPref = null;
       try { var fsv = localStorage.getItem("apex.fullscreen"); if (fsv === "1") fullscreenPref = true; else if (fsv === "0") fullscreenPref = false; } catch (e0) {}
@@ -1655,7 +1669,7 @@
 
   // Strings painted once at load do not follow a live language switch: the
   // status line said "Ready to play (1 of 2 mods loaded)" inside an Arabic UI.
-  window.ApexRepaintStatus = function () { try { paintInstalledCount(); } catch (e) {} };
+  window.ApexRepaintStatus = function () { try { if (window.paintInstalledCount) window.paintInstalledCount(); } catch (e) {} };
 
   function updateCounts(list) {
     var pill = document.querySelector('#mods-filter [data-filter="on"]');
@@ -1750,7 +1764,7 @@
       };
       window.apexDesktop.mods.create(payload).then(function (res) {
         if (!res || !res.ok) {
-          errEl.textContent = res && res.error ? prettyError(res.error) : "Could not create the project.";
+          errEl.textContent = res && res.error ? (window.prettyError ? window.prettyError(res.error) : String(res.error.message || res.error)) : "Could not create the project.";
           errEl.hidden = false;
           return;
         }
@@ -2057,6 +2071,7 @@
   // The Installed pill has one writer (updateCounts). This used to write the
   // same element with a different word, so the pill depended on which ran last.
   function paintInstalledCount() {}
+  window.paintInstalledCount = paintInstalledCount;
   document.addEventListener("apex:mods-changed", function () { setTimeout(paintInstalledCount, 400); });
   document.addEventListener("apex:profile-changed", function () {
     setTimeout(function () {
