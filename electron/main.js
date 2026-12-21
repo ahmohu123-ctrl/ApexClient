@@ -54,9 +54,24 @@ function startServer() {
     const onError = (err) => {
       if (err && err.code === 'EADDRINUSE') {
         if (tries < 60) { tries += 1; setTimeout(listen, 250); return; }
-        // last resort: a random port keeps the window working, but the stored
-        // account will not come back next launch, so it goes in the log
-        logLine('WARN ', 'port ' + APP_PORT + ' stayed busy; stored data will not survive this session');
+        // The port is how the app finds its own saved data. Starting on a
+        // different one would open an empty launcher with the account, the
+        // profiles and the language silently gone - the same failure this port
+        // was fixed to end, wearing a different coat. So the player is told, in
+        // Arabic, and decides: close the other program and retry, or go on
+        // knowing nothing will be kept.
+        const choice = dialog.showMessageBoxSync({
+          type: 'warning',
+          noLink: true,
+          title: 'Apex Client',
+          message: 'برنامج تاني على الجهاز واخد المنفذ ' + APP_PORT + ' اللي اللانشر بيحفظ فيه حسابك وإعداداتك.',
+          detail: 'Another program on this PC is using port ' + APP_PORT + ', where Apex Client keeps your account, profiles and language. Close it and press Retry. If you continue anyway, the launcher opens empty and nothing you change will be kept.',
+          buttons: ['إعادة المحاولة / Retry', 'المتابعة من غير حفظ / Continue without saving'],
+          defaultId: 0,
+          cancelId: 0
+        });
+        if (choice === 0) { tries = 0; listen(); return; }
+        logLine('WARN ', 'port ' + APP_PORT + ' stayed busy; the player chose to continue without storage');
         server.once('error', reject);
         server.listen(0, '127.0.0.1', () => resolve(server));
         return;
