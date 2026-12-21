@@ -1289,6 +1289,10 @@
       }
       var fullscreenPref = null;
       try { var fsv = localStorage.getItem("apex.fullscreen"); if (fsv === "1") fullscreenPref = true; else if (fsv === "0") fullscreenPref = false; } catch (e0) {}
+      // a stored value from a bigger machine (or a hand-edited one) is clamped to
+      // what this machine can hold before it is handed to the JVM
+      var planNow = apexMemoryPlan(window.__apexTotalMb || 0);
+      if (memMb > planNow.maxGb * 1024) memMb = planNow.maxGb * 1024;
       var joinTo = window.ApexJoinServer || null;
       window.ApexJoinServer = null;
       var prof = window.ApexProfile && window.ApexProfile.active();
@@ -2355,8 +2359,13 @@
     var totalShown = Math.round((Number(totalMb) || 0) / 1024 * 10) / 10;
     // a machine at or under 3 GB gets the smallest setting and a plain warning:
     // there is nothing honest to offer above what it has
-    var maxGb = totalGb <= 3 ? 2 : Math.min(8, totalGb - 2);
-    var pick = Math.min(maxGb, Math.max(2, Math.round(totalGb / 2)));
+    // On a small machine the old numbers were a promise it could not keep: a 1.9 GB
+    // box was offered 2 GB and the game was killed at 1200 MB. Ask for a share of
+    // what is really there, never more than it has.
+    var maxGb = totalGb <= 3 ? Math.max(1, totalGb) : Math.min(8, totalGb - 2);
+    var pick = totalGb <= 3
+      ? Math.max(1, Math.min(maxGb, Math.floor((totalShown || totalGb) * 0.6)))
+      : Math.min(maxGb, Math.max(2, Math.round(totalGb / 2)));
     return { totalGb: totalGb, totalShown: totalShown || totalGb, maxGb: maxGb, pick: pick, tight: totalGb <= 3 };
   }
   function apexPaintMemory(plan, savedMb) {
