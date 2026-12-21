@@ -137,7 +137,7 @@ async function runLaunch(opts) {
     return res;
   } catch (err) {
     logLine('ERROR', 'launch failed after ' + Math.round((Date.now() - startedAt) / 1000) + 's: ' + (err.stack || err.message));
-    sendProgress({ phase: 'error', label: err && err.message ? err.message : String(err) });
+    sendProgress({ phase: 'error', label: err && err.message ? err.message : String(err), code: (err && err.code) || null });
     return null;
   } finally {
     launchJob = null;
@@ -196,6 +196,9 @@ function handle(channel, fn) {
 }
 
 const SELFTEST = (process.argv.find((a) => a.startsWith('--selftest-launch=')) || '').slice('--selftest-launch='.length);
+// the corroboration answer, written to a file: a Windows GUI app has no console
+// to print to, and this is the only place the Windows path gets exercised
+const CORROBORATE_SELFTEST = process.argv.includes('--selftest-corroborate');
 
 const RUNNING_VERSION = process.env.APEX_FAKE_VERSION || require('../package.json').version;
 const UPDATE_SELFTEST = process.argv.includes('--update-selftest');
@@ -234,6 +237,24 @@ app.whenReady().then(async () => {
       code = 1;
     }
     app.exit(code);
+    return;
+  }
+  if (CORROBORATE_SELFTEST) {
+    const cBase = path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient');
+    const cLauncher = new Launcher({ baseDir: cBase });
+    let answer = null;
+    let thrown = null;
+    try { answer = await cLauncher.runningGame(); } catch (e) { thrown = e && e.message; }
+    const out = {
+      platform: process.platform,
+      answer: answer,
+      unproven: !!(answer && answer.unproven),
+      adopted: !!(answer && !answer.unproven),
+      thrown: thrown,
+      recordStillThere: fs.existsSync(cLauncher.gameStatePath())
+    };
+    try { fs.writeFileSync(path.join(cBase, 'corroborate-result.json'), JSON.stringify(out, null, 2)); } catch (e) {}
+    app.exit(0);
     return;
   }
   server = await startServer();
@@ -381,6 +402,14 @@ app.whenReady().then(async () => {
     return { ok: failed.length === 0 && closed.length > 0, closed, failed, pids: list.length, reason: reasons.join('; ') };
   });
   handle('apex:running', async () => (launcher ? await launcher.runningGame() : null));
+  // the escape hatch for a record that can never be corroborated: the player
+  // says there is no game, and the launcher believes them
+  handle('apex:forget-game', () => {
+    if (!launcher) return { ok: false };
+    launcher.forgetGame();
+    logLine('INFO ', 'the running-game record was cleared by hand');
+    return { ok: true };
+  });
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {
     const next = Object.assign(readPrefs(), patch || {});

@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   },
   launch: (opts) => ipcRenderer.invoke('apex:launch', opts),
   runningGame: () => ipcRenderer.invoke('apex:running'),
+  forgetGame: () => ipcRenderer.invoke('apex:forget-game'),
   stop: () => ipcRenderer.invoke('apex:stop'),
   install: (opts) => ipcRenderer.invoke('apex:install', opts),
   onProgress: (cb) => ipcRenderer.on('apex:progress', (_e, p) => cb(p)),

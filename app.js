@@ -106,6 +106,9 @@
       "v.settings.updates.note": "On start, and every 10 minutes.",
       "v.settings.restart": "Restart Apex Client", "v.settings.restart.note": "Closes this window and opens it again.", "v.settings.restart.button": "Restart now",
       "k.game_unrecorded": "Minecraft is running, but the launcher could not write down that it is. If you restart the launcher now it will not know about this game.",
+      "k.game_unproven": "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.",
+      "v.settings.forget_game": "Forget the running game", "v.settings.forget_game.note": "If the launcher thinks a game is still running and it is not, this clears that.", "v.settings.forget_game.button": "Clear it",
+      "v.settings.forget_game.done": "Cleared. PLAY will start a game again.",
       "v.settings.restarting": "Restarting...", "v.settings.restart_failed": "The launcher could not restart itself: {why}", "v.settings.restart_unsupported": "Restarting needs the desktop app.",
       "v.settings.updates": "Check for updates",
       "v.settings.sub": "Language, memory, Java and updates.",
@@ -267,6 +270,9 @@
       "v.settings.updates.note": "مع بداية التشغيل وكل 10 دقائق.",
       "v.settings.restart": "إعادة تشغيل Apex Client", "v.settings.restart.note": "بيقفل النافذة ويفتحها تاني.", "v.settings.restart.button": "إعادة التشغيل",
       "k.game_unrecorded": "ماينكرافت شغالة، بس اللانشر ما قدرش يسجّل إنها شغالة. لو عملت رستارت دلوقتي مش هيعرف إن فيه لعبة شغالة.",
+      "k.game_unproven": "ممكن تكون فيه لعبة من مرة قبل كده لسه شغالة، والجهاز مش قال معلومات كفاية أتأكد. اقفل ماينكرافت، أو استخدم «انسَ اللعبة الشغالة» في الإعدادات، وبعدين اضغط PLAY تاني.",
+      "v.settings.forget_game": "انسَ اللعبة الشغالة", "v.settings.forget_game.note": "لو اللانشر فاكر إن فيه لعبة شغالة وهي مش شغالة، ده بيمسح الفكرة دي.", "v.settings.forget_game.button": "امسحها",
+      "v.settings.forget_game.done": "اتمسحت. PLAY هتشغّل اللعبة تاني.",
       "v.settings.restarting": "بيعيد التشغيل...", "v.settings.restart_failed": "اللانشر ما قدرش يعيد تشغيل نفسه: {why}", "v.settings.restart_unsupported": "إعادة التشغيل محتاجة تطبيق الديسكتوب.",
       "v.settings.updates": "التحقق من التحديثات",
       "v.settings.sub": "اللغة والذاكرة وجافا والتحديثات.",
@@ -1265,6 +1271,10 @@ window.ApexErrorText = function (e, fallback) {
       // when the game will not start: it goes through the same filter as every
       // other error, not straight onto the bar
       var why = window.ApexErrorText(p && p.label, "Launch failed");
+      if (p && p.code === "game-unproven") {
+        // the pid and the reason stay in launcher.log; this is what a player reads
+        why = T("k.game_unproven", "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.");
+      }
       setStatus("Launch failed: " + why, "error");
       if (setPlay) setPlay("failed", "Launch failed");
       // the reason belongs on the screen, not only in the log: the button keeps
@@ -3074,6 +3084,24 @@ window.ApexErrorText = function (e, fallback) {
         if (!res.ok) { toast("Export failed: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
         toast("Exported " + res.files + " files (" + Math.round(res.bytes / 1048576) + " MB) to " + res.path);
       }).catch(function (err) { expBtn.disabled = false; toast("Export failed: " + window.ApexErrorText(err)); });
+    });
+  }
+
+  var forgetBtn = document.getElementById("forget-game");
+  if (forgetBtn) {
+    forgetBtn.addEventListener("click", function () {
+      var note = document.getElementById("forget-game-note");
+      var bridge = window.apexDesktop && window.apexDesktop.forgetGame;
+      if (!bridge) return;
+      forgetBtn.disabled = true;
+      bridge().then(function () {
+        forgetBtn.disabled = false;
+        if (note) note.textContent = T("v.settings.forget_game.done", "Cleared. PLAY will start a game again.");
+        toast(T("v.settings.forget_game.done", "Cleared. PLAY will start a game again."));
+      }).catch(function (err) {
+        forgetBtn.disabled = false;
+        if (note) note.textContent = window.ApexErrorText(err, "Could not clear it.");
+      });
     });
   }
 

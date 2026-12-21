@@ -813,7 +813,11 @@ class Launcher {
     if (this.child) throw new Error('A game is already running');
     const adopted = await this.runningGame();
     if (adopted && adopted.unproven) {
-      throw new Error('The process this launcher last started (pid ' + adopted.pid + ') may still be running, and this machine would not say enough about it to be sure. Close it, then press PLAY again.');
+      // the sentence the window shows is chosen by this code and written in the
+      // interface language; the pid belongs in the log, not in front of a player
+      const e = new Error('A game may still be running (pid ' + adopted.pid + '), and this machine would not say enough about it to be sure: ' + adopted.why);
+      e.code = 'game-unproven';
+      throw e;
     }
     if (adopted) throw new Error('A game is already running (pid ' + adopted.pid + '). Close it before starting another.');
     try {
@@ -1358,21 +1362,37 @@ class Launcher {
       this.onLog('keeping the recorded game pid ' + pid + ' but not acting on it: ' + why);
       return { pid: pid, unproven: true, why: why };
     };
-    // the process itself is the one thing we can always ask: gone means gone, and
-    // that is a definite answer, so the record goes with it
-    try { process.kill(pid, 0); } catch (e) { if (!(e && e.code === 'EPERM')) return drop('no such process'); }
+    // a record older than half a day is not a game any more, whatever the OS
+    // says: it is the escape hatch for a machine that can never answer
+    const recAt = Number(rec.startedAt);
+    if (isFinite(recAt) && recAt > 0 && Date.now() - recAt > 12 * 60 * 60 * 1000) {
+      return drop('the record is more than 12 hours old');
+    }
+    // the process itself is the one thing we can always ask. Gone is gone - a
+    // definite answer, so the record goes with it. Anything other than ESRCH
+    // (EPERM included) means we do not know, and "do not know" is not "gone".
+    try { process.kill(pid, 0); } catch (e) {
+      const code = e && e.code;
+      if (code === 'ESRCH') return drop('no such process');
+      if (code !== 'EPERM') return unproven('the OS would not say whether it exists (' + (code || 'no errno') + ')');
+    }
     const started = await this.processStartMs(pid);
     if (!started) return unproven('the OS would not say when it started');
-    const recAt = Number(rec.startedAt);
+    // a record with no start time is indeterminate, not "not ours": 1.7.9 wrote
+    // no gameDir and older builds may have written nothing at all
+    if (!isFinite(recAt) || recAt <= 0) return unproven('the record has no start time');
     // the record is written within a second of the spawn, so 15s covers a slow
     // first write and the OS's clock granularity. A pid the OS handed out that
     // close to our own spawn cannot be a process that has been up for hours.
-    if (!isFinite(recAt) || Math.abs(started - recAt) > 15000) {
-      return drop('it started at ' + new Date(started).toISOString() + ', the record says ' + (isFinite(recAt) ? new Date(recAt).toISOString() : 'nothing'));
+    if (Math.abs(started - recAt) > 15000) {
+      return drop('it started at ' + new Date(started).toISOString() + ', the record says ' + new Date(recAt).toISOString());
     }
     const cmd = await this.processCmdline(pid);
     if (!cmd) return unproven('its command line could not be read');
     const dir = rec.gameDir ? String(rec.gameDir) : '';
+    // the 1.7.9 record has no gameDir, so an upgraded machine would otherwise
+    // have its record deleted at first boot and PLAY would start a second game
+    if (!dir) return unproven('the record has no game folder (written by an older launcher)');
     // Deliberate: this is a plain substring test against the gameDir string we
     // passed to spawn, not a comparison of two resolved paths. The launcher hands
     // the child "--gameDir <dir>" itself, so the same bytes come back in the
@@ -1380,7 +1400,7 @@ class Launcher {
     // rewriting) would only create a way for the two to disagree. If they ever
     // do disagree the answer is "not ours", which is the safe direction: nothing
     // is signalled and the record is deleted.
-    if (!dir || cmd.indexOf(dir) === -1) return drop('it is not running in ' + (dir || 'a folder we recorded'));
+    if (cmd.indexOf(dir) === -1) return drop('it is not running in ' + dir);
     return { pid: pid, versionId: rec.versionId || null, profileId: rec.profileId || null, gameDir: dir, startedAt: recAt };
   }
 

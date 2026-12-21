@@ -78,6 +78,65 @@ jobs:
           if (-not (Select-String -Path $log -Pattern "Downloading Java 21|downloading Java 21" -Quiet)) { Write-Host "::warning::java was not downloaded by the launcher (runner may still have java)"; }
           Write-Host "NO-JAVA PATH OK: the launcher downloaded its own JRE 21 and started the game"
 
+      # The running-game record is the one part of the launcher whose whole job is
+      # to decide whether a pid on THIS machine is the game it started, and it asks
+      # the OS questions that only exist on the platform it ships to. Every proof of
+      # it so far was on Linux. This runs the real corroboration code on Windows,
+      # three times, and asserts the answer each time:
+      #   live non-game pid, record with no game folder -> unproven, record kept
+      #   live pid, record naming a folder it is not in -> not ours, record deleted
+      #   dead pid                                       -> nothing, record deleted
+      - name: Corroboration self-test on Windows
+        shell: pwsh
+        run: |
+          $exe = "dist\win-unpacked\Apex Client.exe"
+          if (-not (Test-Path $exe)) { Write-Host "::error::no unpacked build"; exit 1 }
+          $base = "$env:APPDATA\ApexClient"
+          New-Item -ItemType Directory -Force -Path $base | Out-Null
+          $record = "$base\game-running.json"
+          $result = "$base\corroborate-result.json"
+
+          function Ask-Launcher {
+            Remove-Item -Force $result -ErrorAction SilentlyContinue
+            $p = Start-Process -FilePath $exe -ArgumentList "--selftest-corroborate" -PassThru -NoNewWindow
+            if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force; throw "corroboration self-test did not finish in 60s" }
+            if (-not (Test-Path $result)) { throw "no corroborate-result.json was written" }
+            return Get-Content $result -Raw | ConvertFrom-Json
+          }
+
+          # a live process that is not a game
+          $decoy = Start-Process powershell -ArgumentList '-NoProfile','-Command','Start-Sleep 300' -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 2
+          $startMs = [int64]((Get-Process -Id $decoy.Id).StartTime.ToUniversalTime() - [datetime]'1970-01-01').TotalMilliseconds
+          Write-Host "decoy pid $($decoy.Id) started $startMs"
+
+          # 1. live pid, no game folder in the record (the 1.7.9 shape)
+          $rec = @{ pid = $decoy.Id; versionId = '1.21.4'; startedAt = $startMs } | ConvertTo-Json -Compress
+          Set-Content -Path $record -Value $rec -Encoding utf8
+          $r1 = Ask-Launcher
+          Write-Host "case 1: $($r1 | ConvertTo-Json -Compress)"
+          if (-not $r1.unproven) { Write-Host "::error::case 1: a record with no game folder was not unproven"; exit 1 }
+          if (-not $r1.recordStillThere) { Write-Host "::error::case 1: an unproven record was deleted"; exit 1 }
+
+          # 2. live pid, record naming a folder it is not running in
+          $rec = @{ pid = $decoy.Id; versionId = '1.21.4'; gameDir = 'C:\definitely-not-a-game'; startedAt = $startMs } | ConvertTo-Json -Compress
+          Set-Content -Path $record -Value $rec -Encoding utf8
+          $r2 = Ask-Launcher
+          Write-Host "case 2: $($r2 | ConvertTo-Json -Compress)"
+          if ($r2.answer) { Write-Host "::error::case 2: a record for a process in another folder was still believed"; exit 1 }
+          if ($r2.recordStillThere) { Write-Host "::error::case 2: a record proved not ours was not deleted"; exit 1 }
+
+          # 3. a pid that is not there
+          $rec = @{ pid = 999999; versionId = '1.21.4'; gameDir = 'C:\x'; startedAt = $startMs } | ConvertTo-Json -Compress
+          Set-Content -Path $record -Value $rec -Encoding utf8
+          $r3 = Ask-Launcher
+          Write-Host "case 3: $($r3 | ConvertTo-Json -Compress)"
+          if ($r3.answer) { Write-Host "::error::case 3: a dead pid was adopted"; exit 1 }
+          if ($r3.recordStillThere) { Write-Host "::error::case 3: a record for a dead pid was not deleted"; exit 1 }
+
+          Stop-Process -Id $decoy.Id -Force -ErrorAction SilentlyContinue
+          Write-Host "CORROBORATION OK: unproven is kept, not-ours is deleted, a dead pid is cleared"
+
       - name: List build output
         run: dir dist
 
