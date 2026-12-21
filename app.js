@@ -602,7 +602,7 @@
           if (codeEl) codeEl.hidden = true;
           // errors come back as {message, channel, ...}: showing the object
           // itself is how the panel used to print "[object Object]"
-          var why = res && res.error ? (res.error.message || String(res.error)) : "Could not start the sign-in.";
+          var why = res && res.error ? window.ApexErrorText(res.error, "Could not start the sign-in.") : "Could not start the sign-in.";
           if (statusEl) statusEl.textContent = why;
           if (errEl) { errEl.textContent = why; errEl.hidden = false; }
           return;
@@ -1859,7 +1859,7 @@ window.ApexErrorText = function (e, fallback) {
           } else {
             btn.className = "dc-cta is-update";
             btn.textContent = "FAILED";
-            var why = res && (res.error && (res.error.message || res.error) || res.message) || "unknown reason";
+            var why = (res && res.error) ? window.ApexErrorText(res.error, "unknown reason") : ((res && res.message) || "unknown reason");
             if (window.ApexEngine) window.ApexEngine.toast("Install failed: " + why);
             if (window.apexDesktop.log && window.apexDesktop.log.note) window.apexDesktop.log.note("mod install failed: " + id + " :: " + why);
           }
@@ -1885,7 +1885,7 @@ window.ApexErrorText = function (e, fallback) {
             card.querySelector(".mc-state").textContent = res.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED");
             card.setAttribute("data-file", res.file);
           } else if (window.ApexEngine && window.ApexEngine.toast) {
-            window.ApexEngine.toast((res && res.error && (res.error.message || res.error)) || T("k.toggle_failed", "That mod could not be switched."));
+            window.ApexEngine.toast(res && res.error ? window.ApexErrorText(res.error, T("k.toggle_failed", "That mod could not be switched.")) : T("k.toggle_failed", "That mod could not be switched."));
           }
         }).catch(function (err) {
           // a toggle on a stale card used to move nothing and say nothing
@@ -2067,7 +2067,7 @@ window.ApexErrorText = function (e, fallback) {
       else if (res && res.ok) { inst.textContent = "Installed"; toast("Minecraft " + id + " is installed, but some files could not be checked. Press PLAY; the log has the details."); }
       else {
         inst.textContent = label;
-        toast("Install failed: " + (res && res.error ? (res.error.message || res.error) : "no reason given"));
+        toast("Install failed: " + (res && res.error ? window.ApexErrorText(res.error, "no reason given") : "no reason given"));
       }
     }).catch(function (err) {
       inst.removeAttribute("data-busy");
@@ -2161,7 +2161,7 @@ window.ApexErrorText = function (e, fallback) {
         if (res.ok) { paint(res, T("k.using", "Using")); if (window.ApexEngine) window.ApexEngine.toast("Java path saved."); }
         else {
           note.setAttribute("data-warn", "1");
-          note.textContent = (res.error && (res.error.message || res.error)) || "That file is not a usable Java.";
+          note.textContent = res.error ? window.ApexErrorText(res.error, "That file is not a usable Java.") : "That file is not a usable Java.";
         }
       }).catch(function (err) { note.textContent = window.ApexErrorText(err, T("k.java_unusable", "That file is not a usable Java.")); });
       });
@@ -2205,7 +2205,7 @@ window.ApexErrorText = function (e, fallback) {
               if (window.ApexEngine) window.ApexEngine.toast("Microsoft client id cleared.");
             }
           } else {
-            note.textContent = (res && res.error && (res.error.message || res.error)) || "That client id was not accepted.";
+            note.textContent = res && res.error ? window.ApexErrorText(res.error, "That client id was not accepted.") : "That client id was not accepted.";
             note.setAttribute("data-warn", "1");
           }
         }).catch(function (err) {
@@ -2258,7 +2258,7 @@ window.ApexErrorText = function (e, fallback) {
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
         } else {
           btn.textContent = "Install APEX Menu";
-          toast("Could not copy APEX Menu: " + (res && res.error ? (res.error.message || res.error) : "unknown reason"));
+          toast("Could not copy APEX Menu: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason"));
         }
       }).catch(function (err) {
         btn.disabled = false; btn.textContent = "Install APEX Menu";
@@ -2929,7 +2929,7 @@ window.ApexErrorText = function (e, fallback) {
     return m.perfStatus({ profileId: p.id }).then(function (res) {
       if (res && res.ok) { paint(res); return res; }
       count.textContent = "-/-";
-      names.textContent = (res && (res.error && res.error.message || res.error)) || "could not read the mods folder";
+      names.textContent = (res && res.error) ? window.ApexErrorText(res.error, "could not read the mods folder") : "could not read the mods folder";
       return null;
     }).catch(function (err) {
       names.textContent = window.ApexErrorText(err, T("k.mods_folder_unreadable", "could not read the mods folder"));
@@ -2950,7 +2950,7 @@ window.ApexErrorText = function (e, fallback) {
         .then(function (res) {
           installBtn.disabled = false;
           installBtn.textContent = "Install missing";
-          if (!res || !res.ok) { toast("Could not install: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+          if (!res || !res.ok) { toast("Could not install: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
           paint(res.status);
           var got = (res.installed || []).length;
           var failed = (res.failed || []).length;
@@ -2977,7 +2977,7 @@ window.ApexErrorText = function (e, fallback) {
       optBtn.disabled = true;
       m.optimize({ profileId: p.id }).then(function (res) {
         optBtn.disabled = false;
-        if (!res || !res.ok) { toast("Could not optimize: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        if (!res || !res.ok) { toast("Could not optimize: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
         toast(res.backup ? "Graphics set for FPS. Old options.txt saved as " + String(res.backup).split(/[\\/]/).pop() : "Graphics set for FPS in a new options.txt.");
       }).catch(function (err) { optBtn.disabled = false; toast("Could not optimize: " + window.ApexErrorText(err)); });
     });
@@ -2995,7 +2995,7 @@ window.ApexErrorText = function (e, fallback) {
       m.checkUpdates({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id }).then(function (res) {
         updBtn.disabled = false;
         updBtn.textContent = "Update all mods";
-        if (!res || !res.ok) { toast("Could not check: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        if (!res || !res.ok) { toast("Could not check: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
         var list = res.updates || [];
         if (!list.length) {
           if (!res.checked) { toast("Nothing could be checked for " + p.version + ", so this is not a clean result. Try again."); return; }
@@ -3028,7 +3028,7 @@ window.ApexErrorText = function (e, fallback) {
       m.exportProfile({ profile: p }).then(function (res) {
         expBtn.disabled = false;
         if (!res || res.canceled) return;
-        if (!res.ok) { toast("Export failed: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        if (!res.ok) { toast("Export failed: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
         toast("Exported " + res.files + " files (" + Math.round(res.bytes / 1048576) + " MB) to " + res.path);
       }).catch(function (err) { expBtn.disabled = false; toast("Export failed: " + window.ApexErrorText(err)); });
     });
@@ -3063,11 +3063,11 @@ window.ApexErrorText = function (e, fallback) {
       m.importProfile().then(function (res) {
         impBtn.disabled = false;
         if (!res || res.canceled) return;
-        if (!res.ok) { toast("Import failed: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
+        if (!res.ok) { toast("Import failed: " + (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : "unknown reason")); return; }
         var p = res.profile;
         // the imported profile joins the list through the same merge every other
         // write uses: an import before the first load must not replace the list
-        window.ApexProfileImport(p).then(function () {
+        return window.ApexProfileImport(p).then(function () {
           toast("Imported " + p.name + " - reloading the profile list.");
           setTimeout(function () { window.location.reload(); }, 900);
         });

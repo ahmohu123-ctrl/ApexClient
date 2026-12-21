@@ -335,10 +335,23 @@ class Mods {
   }
 
   // A profile keeps its mods in its own folder, so a new profile starts clean
-  // and never sees another profile's mods.
+  // and never sees another profile's mods. There is no shared folder to fall
+  // back to: a launch with no profile is refused, so a jar written into
+  // game/mods-<version> would sit where nothing reads it. That is how a mod
+  // installed before the first PLAY disappeared from both screens. Everything
+  // that writes asks for a folder and gets a sentence instead.
   modsDir(gameVersion, profileId) {
-    if (profileId) return path.join(this.baseDir, 'game', 'profiles', String(profileId), 'mods');
-    return path.join(this.baseDir, 'game', 'mods' + (gameVersion ? '-' + gameVersion : ''));
+    if (!profileId) {
+      throw new Error('There is no profile yet, so there is no mods folder to use. Create a profile first, then try again.');
+    }
+    return path.join(this.baseDir, 'game', 'profiles', String(profileId), 'mods');
+  }
+
+  // The read-only callers use this one: with no profile there is nothing
+  // installed yet, which is an empty answer, not a folder somewhere else.
+  modsDirIfAny(gameVersion, profileId) {
+    if (!profileId) return null;
+    return path.join(this.baseDir, 'game', 'profiles', String(profileId), 'mods');
   }
 
   async search({ query = '', loader = '', gameVersion = '', category = '', sort = 'downloads', limit = 12, offset = 0, projectType = 'mod' } = {}) {
@@ -514,7 +527,8 @@ class Mods {
   }
 
   async list(gameVersion, profileId) {
-    const dir = this.modsDir(gameVersion, profileId);
+    const dir = this.modsDirIfAny(gameVersion, profileId);
+    if (!dir) return [];
     let names = [];
     try { names = await fsp.readdir(dir); } catch { return []; }
     const jars = names.filter((n) => /\.jar(\.disabled)?$/i.test(n));
@@ -589,7 +603,8 @@ class Mods {
   // version; when no build exists for it the entry says so instead of
   // pretending, and a failed download never blocks the game.
   perfManifestPath(profileId) {
-    return path.join(this.modsDir('', profileId), '.apex-perf.json');
+    const dir = this.modsDirIfAny('', profileId);
+    return dir ? path.join(dir, '.apex-perf.json') : null;
   }
 
 
@@ -597,7 +612,8 @@ class Mods {
   // client itself reports is what decides whether it is installed at all.
   glVersionFromLog(profileId) {
     const dirs = [];
-    try { dirs.push(path.join(path.dirname(this.modsDir('', profileId)), 'logs')); } catch (e) {}
+    const mine = this.modsDirIfAny('', profileId);
+    if (mine) dirs.push(path.join(path.dirname(mine), 'logs'));
     try { dirs.push(path.join(this.baseDir, 'game', 'logs')); } catch (e) {}
     for (const dir of dirs) {
       let text = null;
@@ -617,23 +633,26 @@ class Mods {
   }
 
   readPerfManifest(profileId) {
-    try { return JSON.parse(fs.readFileSync(this.perfManifestPath(profileId), 'utf8')); } catch (e) { return {}; }
+    const p = this.perfManifestPath(profileId);
+    if (!p) return {};
+    try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return {}; }
   }
 
   writePerfManifest(profileId, data) {
     try {
       const p = this.perfManifestPath(profileId);
+      if (!p) return;
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, JSON.stringify(data, null, 2));
     } catch (e) { this.onLog('PERF manifest write failed: ' + (e && e.message ? e.message : e)); }
   }
 
   async perfStatus({ profileId } = {}) {
-    const dir = this.modsDir('', profileId);
+    const dir = this.modsDirIfAny('', profileId);
     const man = this.readPerfManifest(profileId);
     const items = PERF_PROJECTS.map((p) => {
       const rec = man[p.slug] || {};
-      const installed = !!(rec.file && fs.existsSync(path.join(dir, rec.file)));
+      const installed = !!(dir && rec.file && fs.existsSync(path.join(dir, rec.file)));
       return {
         slug: p.slug, name: p.name, required: p.required, installed,
         file: installed ? rec.file : null, version: installed ? rec.version : null
@@ -805,7 +824,8 @@ class Mods {
   // Every installed jar is identified by its own sha1 through Modrinth, so the
   // match is the real project, not a guessed name.
   async checkUpdates({ gameVersion, loader = 'fabric', profileId } = {}) {
-    const dir = this.modsDir('', profileId);
+    const dir = this.modsDirIfAny('', profileId);
+    if (!dir) return { updates: [], checked: 0, dir: null, reason: 'There is no profile yet, so there is nothing installed to check.' };
     let names = [];
     try { names = fs.readdirSync(dir); } catch (e) { return { updates: [], checked: 0, dir }; }
     const jars = names.filter((n) => /\.jar$/i.test(n));

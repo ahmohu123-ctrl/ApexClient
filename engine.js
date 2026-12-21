@@ -314,8 +314,9 @@
       document.documentElement.setAttribute("data-latest", releases[0] ? releases[0].id : "");
       document.dispatchEvent(new CustomEvent("apex:versions", { detail: { count: all.length } }));
     }).catch(function (err) {
-      toast(t("Could not read Mojang's version list: " + err.message,
-              "مش قادر يقرأ قائمة إصدارات موجانج: " + err.message));
+      var why = window.ApexErrorText ? window.ApexErrorText(err, "the launcher did not say why") : ((err && err.message) || "unknown reason");
+      toast(t("Could not read Mojang's version list: " + why,
+              "مش قادر يقرأ قائمة إصدارات موجانج: " + why));
     });
 
     // The Download Mods grid is painted by the app's Modrinth bridge (app.js),

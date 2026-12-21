@@ -723,7 +723,6 @@ html[dir="rtl"] .bottombar { left: 0; right: 205px; }
   direction: ltr; unicode-bidi: plaintext;
   background: #1f1f29; border: 1px solid #2f2f3a; border-radius: 8px; padding: 7px 12px;
 }
-.bottombar .status-track { position: absolute; left: 9px; right: 9px; bottom: 7px; height: 5px; border-radius: 3px; background: #383843; }
 .bottombar .status-fill { display: block; height: 100%; width: 0; border-radius: 2px; background: #3fae4a; }
 
 /* ---------------------------------------------------------------- v3 screens */

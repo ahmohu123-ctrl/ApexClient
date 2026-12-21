@@ -388,7 +388,7 @@
         }
       }).catch(function (err) {
         state.apps = [];
-        state.scanNote = (err && err.message) || "scan failed";
+        state.scanNote = window.ApexErrorText(err, "scan failed");
         renderRows();
         if (launch) launch.disabled = false;
       });
@@ -455,7 +455,7 @@
       renderRows();
     }).catch(function (err) {
       state.busy = false;
-      state.failures[app.key] = (err && err.message) || t("focus.failed");
+      state.failures[app.key] = window.ApexErrorText(err, t("focus.failed"));
       renderRows();
     });
   }
