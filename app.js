@@ -1133,11 +1133,15 @@
   };
 
   function setStatus(text, state) {
-    // the status pill is gone: PLAY itself carries the state now
     window.ApexStatusText = text;
     if (statusText) statusText.textContent = text;
     var pill = document.getElementById("status-pill");
-    if (pill && state) pill.setAttribute("data-state", state);
+    if (pill) {
+      // an empty pill still drew its dark rounded box: it read as a mystery
+      // element at the top of every build instead of an empty status line
+      pill.hidden = !String(text || "").trim();
+      if (state) pill.setAttribute("data-state", state);
+    }
   }
 
   window.apexDesktop.onProgress(function (p) {
@@ -1324,22 +1328,28 @@
       // else: it started VANILLA, so no mod (APEX Menu included) was ever loaded,
       // while the bar above the button said Fabric. ensureForLaunch settles the
       // profile from what the screen shows BEFORE the launch is asked for.
-      var prof = window.ApexProfile && window.ApexProfile.active ? window.ApexProfile.active() : null;
-      if (!prof && window.ApexProfile && window.ApexProfile.ensureForLaunch) {
-        prof = window.ApexProfile.ensureForLaunch(versionSelect ? versionSelect.value : (window.__apexLatest || ""));
-      }
-      if (!prof) {
-        running = false;
-        setStatus("Launch failed: no Minecraft version is selected.", "error");
-        if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
-        return;
-      }
-      window.apexDesktop.launch({
-        versionId: prof.version,
-        username: name, memoryMb: memMb, server: joinTo, fullscreen: fullscreenPref,
-        profile: { id: prof.id, name: prof.name, version: prof.version, loader: prof.loader }
+      var profNow = window.ApexProfile && window.ApexProfile.active ? window.ApexProfile.active() : null;
+      // ensureForLaunch answers with a promise: it may have to wait for the
+      // stored profiles to arrive before it can say which profile this is.
+      var profReady = profNow ? Promise.resolve(profNow)
+        : (window.ApexProfile && window.ApexProfile.ensureForLaunch
+            ? window.ApexProfile.ensureForLaunch(versionSelect ? versionSelect.value : (window.__apexLatest || ""))
+            : Promise.resolve(null));
+      profReady.then(function (prof) {
+        if (!prof) {
+          running = false;
+          setStatus("Launch failed: no Minecraft version is selected.", "error");
+          if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
+          return null;
+        }
+        return window.apexDesktop.launch({
+          versionId: prof.version,
+          username: name, memoryMb: memMb, server: joinTo, fullscreen: fullscreenPref,
+          profile: { id: prof.id, name: prof.name, version: prof.version, loader: prof.loader }
+        });
       })
         .then(function (res) {
+          if (!res) return;
           if (res && res.ok && res.state === "starting") { armWatchdog(); }
           if (!res || res.ok === false) {
             running = false;
@@ -2536,49 +2546,93 @@
     for (var i = 0; i < state.profiles.length; i += 1) if (state.profiles[i].id === state.activeId) return state.profiles[i];
     return null;
   }
+  /* A profile write must never delete a profile the user did not delete.
+     prefs:set on the main side merges the patch into the file, so sending the
+     whole profiles array replaces it - and state.profiles is only as good as
+     the last load. A PLAY pressed before the first load answered, or after a
+     failed one, would have written an empty array over every profile he has
+     made, taking its mods, config and saves with it. This re-reads the file and
+     merges by id, so a write only ever adds or updates the profiles it names. */
+  function persist(nextProfiles, activeId) {
+    return desktop.prefs.get().then(function (res) {
+      var prefs = (res && res.prefs) || {};
+      var onDisk = Array.isArray(prefs.profiles) ? prefs.profiles : [];
+      var byId = {};
+      var order = [];
+      onDisk.concat(nextProfiles || []).forEach(function (p) {
+        if (!p || !p.id) return;
+        if (!byId[p.id]) order.push(p.id);
+        byId[p.id] = p;
+      });
+      var merged = order.map(function (id) { return byId[id]; });
+      state.profiles = merged;
+      var active = activeId;
+      if (active === undefined) active = state.activeId;
+      return desktop.prefs.set({ profiles: merged, activeProfile: active }).then(function () { return merged; });
+    }).catch(function (e) {
+      // a failed write is not a licence to forget: keep what we have in memory
+      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not save the profile list: " + (e && e.message ? e.message : e));
+      return state.profiles;
+    });
+  }
+
+  // ids end in a 4-digit clock suffix, which comes round every ~28 minutes: two
+  // profiles made that far apart could land on the same game folder
+  function uniqueId(version) {
+    var base = "fabric-" + String(version || "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+    var id = base + "-" + Date.now().toString(36).slice(-4);
+    var n = 0;
+    while (state.profiles.some(function (p) { return p.id === id; })) {
+      n += 1;
+      id = base + "-" + Date.now().toString(36).slice(-4) + "-" + n;
+    }
+    return id;
+  }
+
   /* A first launch has no profile yet, and a profile is the only thing that
      tells the launcher which loader to build. Without one PLAY started vanilla
      and no mod was loaded, while the bar said Fabric. This settles the profile
      the screen is already showing - same version, Fabric - and saves it, so the
-     next launch, the mods screen and the launch all name the same thing. */
+     next launch, the mods screen and the launch all name the same thing.
+     It answers with a promise because it waits for the stored profiles first. */
   function ensureForLaunch(hint) {
-    var p = active();
-    if (p) return p;
-    var want = String(hint || "").trim();
-    if (want.indexOf("profile:") === 0) {
-      var pid = want.slice(8);
-      for (var a = 0; a < state.profiles.length; a += 1) {
-        if (state.profiles[a].id === pid) {
-          state.activeId = pid;
-          save({ activeProfile: pid });
-          applyActive();
-          return state.profiles[a];
+    return load().then(function () {
+      var p = active();
+      if (p) return p;
+      var want = String(hint || "").trim();
+      if (want.indexOf("profile:") === 0) {
+        var pid = want.slice(8);
+        for (var a = 0; a < state.profiles.length; a += 1) {
+          if (state.profiles[a].id === pid) {
+            state.activeId = pid;
+            return persist(state.profiles, pid).then(function () { applyActive(); return state.profiles[a]; });
+          }
+        }
+        want = "";
+      }
+      if (!want && select && select.value && String(select.value).indexOf("profile:") !== 0) want = String(select.value);
+      if (!want) want = String(window.__apexLatest || "");
+      if (!want) return null;
+      // any profile for this version is better than a second one with the same
+      // version and a different loader: two folders, one of them invisible
+      for (var b = 0; b < state.profiles.length; b += 1) {
+        if (state.profiles[b].version === want) {
+          state.activeId = state.profiles[b].id;
+          var reuse = state.profiles[b];
+          return persist(state.profiles, reuse.id).then(function () { applyActive(); return reuse; });
         }
       }
-      want = "";
-    }
-    if (!want && select && select.value && String(select.value).indexOf("profile:") !== 0) want = String(select.value);
-    if (!want) want = String(window.__apexLatest || "");
-    if (!want) return null;
-    for (var b = 0; b < state.profiles.length; b += 1) {
-      if (state.profiles[b].version === want && state.profiles[b].loader === "fabric") {
-        state.activeId = state.profiles[b].id;
-        save({ activeProfile: state.activeId });
+      var made = { id: uniqueId(want), name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
+      state.profiles = state.profiles.concat([made]);
+      state.activeId = made.id;
+      return persist(state.profiles, made.id).then(function () {
+        return desktop.versionsList().catch(function () { return {}; });
+      }).then(function (data) {
+        paintSelect((data && data.versions) || []);
         applyActive();
-        return state.profiles[b];
-      }
-    }
-    var nid = "fabric-" + want.replace(/[^a-z0-9]+/gi, "-") + "-" + Date.now().toString(36).slice(-4);
-    var made = { id: nid, name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
-    state.profiles.push(made);
-    state.activeId = nid;
-    save({ profiles: state.profiles, activeProfile: nid }).then(function () {
-      return desktop.versionsList().catch(function () { return {}; });
-    }).then(function (data) {
-      paintSelect((data && data.versions) || []);
-      applyActive();
+        return made;
+      });
     });
-    return made;
   }
 
   window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); }, ensureForLaunch: ensureForLaunch };
@@ -2659,16 +2713,26 @@
     document.dispatchEvent(new CustomEvent("apex:profile", { detail: p }));
   }
 
+  var loadPromise = null;
   function load() {
-    return desktop.prefs.get().then(function (res) {
+    if (loadPromise) return loadPromise;
+    // a rejected prefs.get used to leave the session believing there are no
+    // profiles, and the next write then made that true
+    loadPromise = desktop.prefs.get().then(function (res) {
       var prefs = (res && res.prefs) || {};
       state.profiles = Array.isArray(prefs.profiles) ? prefs.profiles : [];
       state.activeId = prefs.activeProfile || (state.profiles[0] ? state.profiles[0].id : null);
+      state.loaded = true;
       return desktop.versionsList().catch(function () { return {}; });
     }).then(function (data) {
       paintSelect((data && data.versions) || []);
       applyActive();
+    }).catch(function (e) {
+      state.loadError = e && e.message ? e.message : String(e);
+      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not read the profile list: " + state.loadError);
+      paintChip();
     });
+    return loadPromise;
   }
 
   // ---- create a profile -------------------------------------------------
@@ -2704,7 +2768,7 @@
     var id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
     state.profiles.push({ id: id, name: name, version: version, loader: loader, createdAt: Date.now() });
     state.activeId = id;
-    save({ profiles: state.profiles, activeProfile: id }).then(function () {
+    persist(state.profiles, id).then(function () {
       if (dlg) dlg.hidden = true;
       return desktop.versionsList().catch(function () { return {}; });
     }).then(function (data) {

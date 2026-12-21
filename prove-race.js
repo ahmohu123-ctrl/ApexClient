@@ -1,0 +1,27 @@
+const puppeteer = require('puppeteer-core');
+(async () => {
+  const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null });
+  const pages = await b.pages();
+  const p = pages.find((x) => x.url().includes('index.html')) || pages[0];
+  p.on('pageerror', (e) => console.log('PAGEERROR ' + e.message));
+  // reload so the click lands on first paint, before prefs have answered
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  const t0 = Date.now();
+  const at = await p.evaluate(async () => {
+    // wait only for the button to exist, then press it: no waiting for data
+    const start = Date.now();
+    while (!document.getElementById('play-button') && Date.now() - start < 3000) await new Promise((r) => setTimeout(r, 10));
+    const prof = window.ApexProfile ? window.ApexProfile.list().length : -1;
+    document.getElementById('play-button').click();
+    return { msToButton: Date.now() - start, profilesInMemoryAtClick: prof };
+  });
+  console.log('CLICK ' + JSON.stringify(at));
+  await new Promise((r) => setTimeout(r, 1500));
+  const focusOpen = await p.evaluate(() => { const l = document.getElementById('focus-layer'); return !!l && !l.hidden; });
+  if (focusOpen) await p.evaluate(() => document.getElementById('focus-skip').click());
+  await new Promise((r) => setTimeout(r, 6000));
+  const after = await p.evaluate(() => ({ n: window.ApexProfile.list().length, ids: window.ApexProfile.list().map((x) => x.id), active: (window.ApexProfile.active() || {}).id, status: (document.getElementById('status-text') || {}).textContent, pillHidden: document.getElementById('status-pill').hidden }));
+  console.log('AFTER ' + JSON.stringify(after) + ' elapsedMs=' + (Date.now() - t0));
+  await p.screenshot({ path: '/downloads/v175-race.png' });
+  await b.disconnect();
+})().catch((e) => { console.log('ERR ' + (e && e.stack || e)); process.exit(1); });

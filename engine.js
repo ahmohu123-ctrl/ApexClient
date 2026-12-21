@@ -350,6 +350,9 @@
   // language switch has to paint them again.
   document.addEventListener("apex:language", function () {
     if (lastVersionList) renderVersions(lastVersionList);
+    // the account line is state, not a fixed label: an offline account must say
+    // غير متصل in Arabic and Offline in English, whatever the language pass does
+    renderAccount();
   });
 
   function fmtDownloads(n) {
