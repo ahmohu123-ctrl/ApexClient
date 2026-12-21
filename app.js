@@ -2399,7 +2399,9 @@
       o.textContent = v + " GB";
       memSel.appendChild(o);
     });
-    var wanted = savedMb ? Math.round(Number(savedMb) / 1024) : plan.pick;
+    var asked = savedMb ? Math.round(Number(savedMb) / 1024) : plan.pick;
+    var wanted = asked;
+    var overridden = asked > plan.maxGb;
     if (values.indexOf(wanted) === -1) {
       wanted = values.reduce(function (best, v) {
         var d = Math.abs(v - wanted);
@@ -2414,9 +2416,15 @@
     }
     var note = document.querySelector('[data-i18n="v.settings.memory.note"]');
     if (note) {
-      note.textContent = plan.tight
-        ? "Allocated to the game. This machine has about " + plan.totalShown + " GB of RAM, which is less than Minecraft needs. 2 GB is the smallest setting there is and the game may still struggle."
-        : "Allocated to the game. This machine has " + plan.totalGb + " GB, so " + plan.maxGb + " GB is the most the game can be given.";
+      // never show a number the launch will quietly change: if the machine cannot
+      // hold what was saved, the screen says the value it will actually use and why
+      if (overridden) {
+        note.textContent = "Set to " + wanted + " GB: this machine has " + plan.totalShown + " GB of RAM, and " + plan.maxGb + " GB is the most the game can be given. The saved " + asked + " GB would have been reduced at launch anyway.";
+      } else if (plan.tight) {
+        note.textContent = "Allocated to the game. This machine has about " + plan.totalShown + " GB of RAM, which is less than Minecraft needs. " + plan.maxGb + " GB is the most it can be given and the game may still struggle.";
+      } else {
+        note.textContent = "Allocated to the game. This machine has " + plan.totalGb + " GB, so " + plan.maxGb + " GB is the most the game can be given.";
+      }
     }
   }
   if (memSel) {
