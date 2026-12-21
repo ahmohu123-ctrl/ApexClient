@@ -40,20 +40,34 @@ public class ApexOptimize implements ClientModInitializer {
       ready = true;
       try {
          if (hw == null) hw = Hw.detectBasic();
-         if (!hw.readGl()) Log.line("hw gpu=unreadable (no current context on first frame)");
+         boolean glOk = hw.readGl();
+         if (!glOk) Log.line("hw gpu=unreadable (" + hw.unreadable + ")");
          Log.line("hw gpu=\"" + hw.gpu + "\" vendor=\"" + hw.vendor + "\" gl=\"" + hw.gl
                + "\" cores=" + hw.cores + " heap=" + hw.heapMb + "MB os=" + hw.os
                + " tier=" + hw.tier);
-         if (config.autoTune || Boolean.getBoolean("apexopt.forceProfile")) {
-            int changed = Profile.apply(hw, config);
-            if (changed > 0) {
-               config.applied = true;
-               if (!config.save()) Log.line("profile applied but config write FAILED - it will be applied again next launch");
-            } else {
-               Log.line("profile=no option took effect; nothing recorded as applied");
-            }
-         } else {
+         if (!config.autoTune) {
+            Log.line("profile=skipped (autotune=false in config/apexoptimize.properties)");
+            return;
+         }
+         if (!glOk) {
+            // No tier was measured, so there is no profile to apply. The tier field
+            // still holds its default; applying it would tune a machine nobody looked at.
+            Log.line("profile=skipped (hardware was not read, so no tier is known)");
+            return;
+         }
+         boolean force = Boolean.getBoolean("apexopt.forceProfile");
+         if (config.applied && !force) {
             Log.line("profile=skipped (already applied once; set apexopt.forceProfile=true to re-apply)");
+            return;
+         }
+         Profile.Result r = Profile.apply(hw, config);
+         if (!r.ran) {
+            Log.line("profile=nothing to apply on " + hw.tier);
+            return;
+         }
+         config.applied = true;
+         if (!config.save()) {
+            Log.line("profile applied but config write FAILED - it will be applied again next launch");
          }
       } catch (Throwable t) {
          Log.line("first-frame setup failed: " + t);

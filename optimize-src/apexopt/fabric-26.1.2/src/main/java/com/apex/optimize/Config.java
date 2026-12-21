@@ -12,7 +12,6 @@ public class Config {
    public int particleBudget = 1200;
    public boolean entityCull = true;
    public int entityCullDistance = 64;
-   public boolean frameLog = false;
 
    public static File file() {
       return new File("config", "apexoptimize.properties");
@@ -30,7 +29,6 @@ public class Config {
          c.particleBudget = num(p, "particles.budget", c.particleBudget);
          c.entityCull = bool(p, "entity.cull", c.entityCull);
          c.entityCullDistance = num(p, "entity.distance", c.entityCullDistance);
-         c.frameLog = bool(p, "log.frames", c.frameLog);
       } catch (Throwable t) {
          Log.line("config read failed, using defaults: " + t);
       }
@@ -49,7 +47,6 @@ public class Config {
          p.setProperty("particles.budget", String.valueOf(particleBudget));
          p.setProperty("entity.cull", String.valueOf(entityCull));
          p.setProperty("entity.distance", String.valueOf(entityCullDistance));
-         p.setProperty("log.frames", String.valueOf(frameLog));
          try (FileOutputStream out = new FileOutputStream(f)) { p.store(out, "ApeX Optimize"); }
          Log.line("config written to " + f.getAbsolutePath());
          return true;
@@ -65,10 +62,13 @@ public class Config {
    }
 
    private static int num(Properties p, String k, int d) {
+      String v = p.getProperty(k);
+      if (v == null) return d;
       try {
-         String v = p.getProperty(k);
-         return v == null ? d : Integer.parseInt(v.trim());
+         return Integer.parseInt(v.trim());
       } catch (Throwable t) {
+         // say it out loud: a typo in the file must not look like a value that was read
+         Log.line("config: " + k + "=\"" + v + "\" is not a whole number, using " + d);
          return d;
       }
    }

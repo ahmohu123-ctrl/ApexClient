@@ -7,7 +7,11 @@ public final class Cull {
 
    public static boolean shouldCull(double distSq) {
       if (!enabled) return false;
-      int d = ApexOptimize.config == null ? 64 : ApexOptimize.config.entityCullDistance;
+      Config c = ApexOptimize.config;
+      if (c == null) return false;
+      // the switch the config file exposes; before this the key changed nothing
+      if (!c.entityCull) return false;
+      int d = c.entityCullDistance;
       if (d <= 0) return false;
       if (distSq > (double) d * (double) d) {
          culled++;

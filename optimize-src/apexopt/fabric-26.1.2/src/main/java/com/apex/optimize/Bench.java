@@ -28,6 +28,7 @@ public final class Bench {
    private static long lastSec = -1;
    private static int particles;
    private static long droppedAtStart;
+   private static long culledAtStart;
    private static final int WARMUP_S = 5, WINDOW_S = 15;
 
    public static void startIfRequested() {
@@ -36,10 +37,6 @@ public final class Bench {
          Log.line("bench=enabled (warmup " + WARMUP_S + "s, then " + WINDOW_S + "s baseline, "
                + WINDOW_S + "s optimized)");
       }
-   }
-
-   public static boolean active() {
-      return on && phase > 0 && phase < 4;
    }
 
    /** Called once per frame from the client's frame hook. */
@@ -62,7 +59,7 @@ public final class Bench {
       long elapsed = (now - phaseAt) / 1_000_000_000L;
       if (elapsed != lastSec && phase >= 2) {
          lastSec = elapsed;
-         Log.line("bench t=" + elapsed + "s phase=" + phase + " entities=" + countEntities(mc, 96.0D)
+         Log.line("bench t=" + elapsed + "s phase=" + phase + " entities=" + named(countEntities(mc, 96.0D))
                + " particles=" + Budget.total + " culled=" + Cull.culled + " dropped=" + Budget.dropped);
       }
       if (phase == 1 && elapsed >= WARMUP_S) {
@@ -71,7 +68,6 @@ public final class Bench {
          base = slice();
          Budget.enabled = true;
          Cull.enabled = true;
-         droppedAtStart = Budget.dropped;
          begin(3, now);
       } else if (phase == 3 && elapsed >= WINDOW_S) {
          opt = slice();
@@ -84,7 +80,12 @@ public final class Bench {
       phase = p;
       phaseAt = now;
       n = 0;
+      lastNs = 0;   // no sample may span the boundary between two windows
       lastSec = -1;
+      // per-window counters: a lifetime total printed beside a window count reads
+      // as if it belonged to the window
+      droppedAtStart = Budget.dropped;
+      culledAtStart = Cull.culled;
       if (p == 2) {
          Budget.enabled = false;
          Cull.enabled = false;
@@ -96,8 +97,8 @@ public final class Bench {
       entities = countEntities(mc, 96.0D);
       entitiesNear = countEntities(mc, 32.0D);
       particles = Budget.total;
-      Log.line("bench window " + p + " at " + fmtPos(mc) + " entities96=" + entities
-            + " entities32=" + entitiesNear + " particles=" + particles);
+      Log.line("bench window " + p + " at " + fmtPos(mc) + " entities96=" + named(entities)
+            + " entities32=" + named(entitiesNear) + " particles=" + particles);
    }
 
    private static String fmtPos(Minecraft mc) {
@@ -109,32 +110,26 @@ public final class Bench {
     * Authoritative count from the integrated server, not from the render list:
     * ClientLevel.entitiesForRendering() is rebuilt per frame and reads 0 outside
     * the render pass, which is what made an earlier run look like the world had
-    * emptied when it had not.
+    * emptied when it had not. Without an integrated server (multiplayer) there is
+    * no authoritative count here, so this reports -1 = unknown rather than 0.
     */
    private static int countEntities(Minecraft mc, double radius) {
       if (mc == null || mc.player == null) return -1;
       try {
          net.minecraft.client.server.IntegratedServer srv = mc.getSingleplayerServer();
-         if (srv != null) {
-            net.minecraft.server.level.ServerLevel lvl = srv.overworld();
-            if (lvl != null) {
-               net.minecraft.world.phys.Vec3 at = mc.player.position();
-               int n = 0;
-               for (net.minecraft.world.entity.Entity e : lvl.getAllEntities()) {
-                  if (e == mc.player) continue;
-                  if (e.position().distanceToSqr(at) <= radius * radius) n++;
-               }
-               return n;
-            }
+         if (srv == null) return -1;
+         net.minecraft.server.level.ServerLevel lvl = srv.overworld();
+         if (lvl == null) return -1;
+         net.minecraft.world.phys.Vec3 at = mc.player.position();
+         int n = 0;
+         for (net.minecraft.world.entity.Entity e : lvl.getAllEntities()) {
+            if (e == mc.player) continue;
+            if (e.position().distanceToSqr(at) <= radius * radius) n++;
          }
-      } catch (Throwable ignored) { }
-      if (mc.level == null) return -1;
-      int c = 0;
-      for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
-         if (e == mc.player) continue;
-         if (e.distanceToSqr(mc.player) <= radius * radius) c++;
+         return n;
+      } catch (Throwable t) {
+         return -1;
       }
-      return c;
    }
 
    private static long[] slice() {
@@ -145,9 +140,6 @@ public final class Bench {
 
    private static void report() {
       Minecraft mc = ApexOptimize.mc();
-      if (mc != null && mc.level != null && mc.player != null) {
-         entities = mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(96.0D)).size();
-      }
       particles = Budget.total;
       StringBuilder b = new StringBuilder();
       b.append("BENCH summary\n");
@@ -156,15 +148,18 @@ public final class Bench {
             .append(" simulation=").append(opt("simulationDistance"))
             .append(" particles=").append(opt("particles"))
             .append(" graphics=").append(opt("graphicsPreset")).append('\n');
-      b.append("  entities96 ").append(entities).append(" entities32 ").append(entitiesNear)
-            .append(" culled=").append(Cull.culled).append('\n');
+      b.append("  entities96 ").append(named(entities)).append(" entities32 ").append(named(entitiesNear))
+            .append(" culled_in_window=").append(Cull.culled - culledAtStart).append('\n');
       b.append("  particles  ").append(particles).append(" dropped_in_window=")
             .append(Budget.dropped - droppedAtStart).append('\n');
       b.append("  baseline   ").append(describe(base)).append('\n');
       b.append("  optimized  ").append(describe(opt)).append('\n');
       double b50 = pct(base, 50), o50 = pct(opt, 50);
       if (b50 > 0 && o50 > 0) {
-         b.append("  delta_p50  ").append(String.format("%+.1f%%", (o50 / b50 - 1.0) * 100.0)).append('\n');
+         b.append("  delta_p50_frame_time ").append(String.format("%+.1f%%", (o50 / b50 - 1.0) * 100.0))
+               .append(" (negative = shorter frames = faster)\n");
+      } else {
+         b.append("  delta      not computed (a window had no frames)\n");
       }
       String s = b.toString();
       Log.line(s.replace("\n", " | "));
@@ -178,6 +173,10 @@ public final class Bench {
       } catch (Throwable t) {
          Log.line("bench write failed: " + t);
       }
+   }
+
+   private static String named(int v) {
+      return v < 0 ? "unknown" : String.valueOf(v);
    }
 
    private static String opt(String accessor) {

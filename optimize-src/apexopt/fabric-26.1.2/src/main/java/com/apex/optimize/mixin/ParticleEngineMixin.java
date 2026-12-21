@@ -30,18 +30,20 @@ public abstract class ParticleEngineMixin {
 
    @Inject(method = "tick()V", at = @At("TAIL"), require = 0)
    private void apex$recount(CallbackInfo ci) {
-      if (!loggedTick) {
-         loggedTick = true;
-         System.out.println("[APEXOPT] hook=particle-recount applied");
-      }
       int live = 0;
       try {
          for (ParticleGroup<?> g : ((ParticleEngineAccessor) this).apex$groups().values()) {
             live += g.size();
          }
-      } catch (Throwable ignored) {
+      } catch (Throwable t) {
+         // the count failed: say so, do not report a hook that cannot do its job
+         Budget.recountFailed(t);
          return;
       }
       Budget.recount(live);
+      if (!loggedTick) {
+         loggedTick = true;
+         System.out.println("[APEXOPT] hook=particle-recount applied (live=" + live + ")");
+      }
    }
 }

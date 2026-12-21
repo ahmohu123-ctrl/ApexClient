@@ -1,18 +1,18 @@
 {
-  "_note": "APEX Optimize ships as a jar a player installs himself. It is NOT in the bundled-mod index and NOT auto-installed: its speed gain has not been measured, so it is not pushed onto every profile. 1.0.0 fixes the entity cull: the vehicle, the root of a vehicle chain and anything riding the player are exempt too, so a boat or a mount no longer vanishes past the cull distance.",
+  "_note": "APEX Optimize ships as a jar a player installs himself. It is NOT in the bundled-mod index and NOT auto-installed: its speed gain has not been measured, so it is not pushed onto every profile. 1.0.0 fixes the entity cull (the vehicle, the root of a vehicle chain and anything riding the player are exempt, so a boat or a mount no longer vanishes past the cull distance), and applies the settings profile once: profile.applied is now read, so a later launch no longer overwrites the player's own settings. Also fixed: entity.cull=false is honored, an unreadable GL read applies no profile instead of the default tier, and a failed particle recount says so instead of looking healthy.",
   "26.4.1": {
-    "file": "apexoptimize-26.4.1-1.0.0-65a15fe5.jar",
-    "sha1": "4eb7af513ae86c6bd8ce7662d6b43f69948d4ddb",
+    "file": "apexoptimize-26.4.1-1.0.0-d8116086.jar",
+    "sha1": "d8116086d2f1613e02a935cf5204aef0c15c02f3",
     "version": "1.0.0"
   },
   "26.3": {
-    "file": "apexoptimize-26.3-1.0.0-e242dcd8.jar",
-    "sha1": "b3b008f9981ce1174d7f91c5a3a5d47b16c642cf",
+    "file": "apexoptimize-26.3-1.0.0-ad79feaa.jar",
+    "sha1": "ad79feaab6cbaad74e452e09c11c0361505fabfc",
     "version": "1.0.0"
   },
   "26.1.2": {
-    "file": "apexoptimize-26.1.2-1.0.0-5c1a4145.jar",
-    "sha1": "7a0bb4f45aaf927300bc08331c7fd66bdd7c4e21",
+    "file": "apexoptimize-26.1.2-1.0.0-d1f88e35.jar",
+    "sha1": "d1f88e35dab57f94f5959195bc7d3edb1fa4e5ae",
     "version": "1.0.0"
   }
 }
