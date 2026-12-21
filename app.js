@@ -288,6 +288,9 @@
       "k.st_no_version": "Launch failed: no Minecraft version is selected.",
       "k.store_off": "اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.",
       "k.store_off_en": "This session cannot keep your settings: another program is using the port Apex Client saves your name and language on. Close it and reopen the launcher.",
+      "k.pf_need_title": "A profile is needed before adding mods",
+      "k.pf_need_note": "A profile is the folder your mods go into, so the launcher needs one before the first mod.",
+      "k.pf_need_create": "Create it and install",
       "k.st_installed": "Installed {ver} - ready to play",
       "k.st_ready": "Ready to play",
       "k.st_running": "Minecraft is running",
@@ -612,6 +615,9 @@
       "k.st_launch_failed": "اللعبة ما اشتغلتش: {why}",
       "k.st_no_version": "اللعبة ما اشتغلتش: مفيش إصدار ماينكرافت مختار.",
       "k.store_off": "اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.",
+      "k.pf_need_title": "محتاج بروفايل قبل ما تنزّل مود",
+      "k.pf_need_note": "البروفايل هو الفولدر اللي المودات بتتحط فيه، فمحتاجين واحد قبل أول مود.",
+      "k.pf_need_create": "اعمله ونزّل",
       "k.st_installed": "تم تثبيت {ver} - جاهز للعب",
       "k.st_ready": "جاهز للعب",
       "k.st_running": "ماينكرافت شغالة",
@@ -2311,19 +2317,19 @@ window.ApexErrorText = function (e, fallback) {
     }
   });
 
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest && e.target.closest("[data-install]");
-    if (btn) {
-      e.preventDefault();
-      if (btn.classList.contains("is-installed") || btn.classList.contains("is-busy")) return;
-      var id = btn.getAttribute("data-install");
+  // A mod is installed INTO a profile: that folder is what the game reads. With
+  // no profile the press used to go nowhere. It now asks for one first, in the
+  // dialog the app already uses for profiles, says why, and carries the same
+  // install on into the new profile - the press is not wasted, and cancelling
+  // leaves the mod exactly where it was.
+  function beginModInstall(btn, id, pid) {
       btn.className = "dc-cta is-busy";
       // seeded in the interface language: the first progress event replaces it,
       // but until then the user saw an English literal on an Arabic screen
       btn.innerHTML = '<span class="cta-fill"></span><span class="cta-label">' +
         fill(T("k.downloading_upper", "DOWNLOADING {pct}%"), { pct: 0 }) + '</span>';
       pendingInstall = { btn: btn, id: id };
-      window.apexDesktop.mods.install({ projectId: id, loader: currentLoader(), gameVersion: currentVersion(), profileId: profileId(), projectType: state.projectType })
+      window.apexDesktop.mods.install({ projectId: id, loader: currentLoader(), gameVersion: currentVersion(), profileId: pid, projectType: state.projectType })
         .then(function (res) {
           if (pendingInstall && pendingInstall.btn === btn) pendingInstall = null;
           if (res.ok) {
@@ -2349,6 +2355,23 @@ window.ApexErrorText = function (e, fallback) {
             window.ApexEngine.toast(window.ApexErrorText(err, T("k.install_failed", "The install did not finish. Try again.")));
           }
         });
+  }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-install]");
+    if (btn) {
+      e.preventDefault();
+      if (btn.classList.contains("is-installed") || btn.classList.contains("is-busy")) return;
+      var id = btn.getAttribute("data-install");
+      var pid = profileId();
+      if (!pid && window.ApexProfile && window.ApexProfile.needForInstall) {
+        window.ApexProfile.needForInstall(currentVersion()).then(function (prof) {
+          if (!prof) return;               // cancelled: the mod stays on screen
+          beginModInstall(btn, id, prof.id);
+        });
+        return;
+      }
+      beginModInstall(btn, id, pid);
       return;
     }
     var sw = e.target.closest && e.target.closest(".mc .sw");
@@ -3055,6 +3078,72 @@ window.ApexErrorText = function (e, fallback) {
   var loaderIn = document.getElementById("profile-loader");
   var errEl = document.getElementById("profile-error");
 
+  // ---- the dialog, opened by an Install press that has no profile ---------
+  var installAsk = null;
+
+  function setDialogMode(forInstall) {
+    var title = document.getElementById("profile-title");
+    var note = document.getElementById("profile-note");
+    var saveBtnEl = document.getElementById("profile-save");
+    if (title) {
+      title.textContent = forInstall
+        ? T("k.pf_need_title", "A profile is needed before adding mods")
+        : T("dialog.profile.title", "New profile");
+    }
+    if (note) {
+      note.textContent = forInstall
+        ? T("k.pf_need_note", "A profile is the folder your mods go into, so the launcher needs one before the first mod.")
+        : T("dialog.profile.note", "A profile has its own mods, config and saves. Nothing is shared with other profiles.");
+    }
+    if (saveBtnEl) {
+      saveBtnEl.textContent = forInstall
+        ? T("k.pf_need_create", "Create it and install")
+        : T("dialog.profile.create", "Create profile");
+    }
+  }
+
+  // the version on offer is the one the library is filtered by: a profile on
+  // another version cannot run the mod that was just pressed
+  function fillVersions(want) {
+    function settle() {
+      if (!verIn) return;
+      if (want && !Array.prototype.some.call(verIn.options, function (o) { return o.value === want; })) {
+        var o = document.createElement("option");
+        o.value = want;
+        o.textContent = want;
+        verIn.insertBefore(o, verIn.firstChild);
+      }
+      if (want) verIn.value = want;
+    }
+    if (verIn && verIn.options.length) { settle(); return; }
+    desktop.versionsList().then(function (data) {
+      var rel = (data.versions || []).filter(function (v) { return v.type === "release"; }).slice(0, 60);
+      if (verIn) verIn.innerHTML = rel.map(function (v) { return '<option value="' + v.id + '">' + v.id + "</option>"; }).join("");
+      settle();
+    }).catch(function () { settle(); });
+  }
+
+  function needForInstall(version) {
+    return new Promise(function (resolve) {
+      if (!dlg) { resolve(null); return; }
+      installAsk = resolve;
+      if (nameIn) nameIn.value = "";
+      if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+      setDialogMode(true);
+      fillVersions(version);
+      dlg.hidden = false;
+      if (nameIn) nameIn.focus();
+    });
+  }
+
+  function answerInstall(prof) {
+    if (!installAsk) return;
+    var resolve = installAsk;
+    installAsk = null;
+    setDialogMode(false);
+    resolve(prof);
+  }
+
   function toast(msg) { if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(msg); }
   function active() {
     for (var i = 0; i < state.profiles.length; i += 1) if (state.profiles[i].id === state.activeId) return state.profiles[i];
@@ -3204,7 +3293,7 @@ window.ApexErrorText = function (e, fallback) {
     });
   }
 
-  window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); }, ensureForLaunch: ensureForLaunch };
+  window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); }, ensureForLaunch: ensureForLaunch, needForInstall: needForInstall };
   window.ApexProfileImport = importProfile;
 
   function save(patch) {
@@ -3326,6 +3415,8 @@ window.ApexErrorText = function (e, fallback) {
   var newBtn = document.getElementById("new-profile");
   if (newBtn) newBtn.addEventListener("click", function () {
     if (!dlg) return;
+    answerInstall(null);
+    setDialogMode(false);
     if (nameIn) nameIn.value = "";
     if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
     dlg.hidden = false;
@@ -3338,7 +3429,10 @@ window.ApexErrorText = function (e, fallback) {
     if (nameIn) nameIn.focus();
   });
   var cancelBtn = document.getElementById("profile-cancel");
-  if (cancelBtn) cancelBtn.addEventListener("click", function () { if (dlg) dlg.hidden = true; });
+  if (cancelBtn) cancelBtn.addEventListener("click", function () {
+    if (dlg) dlg.hidden = true;
+    answerInstall(null);
+  });
   var saveBtn = document.getElementById("profile-save");
   if (saveBtn) saveBtn.addEventListener("click", function () {
     var name = (nameIn && nameIn.value || "").trim();
@@ -3360,7 +3454,8 @@ window.ApexErrorText = function (e, fallback) {
       // built beside the list, not pushed into it: a profile the file refuses
       // must not be the active one, or PLAY starts in a folder nobody recorded
       var nextList = (state.profiles || []).slice();
-      nextList.push({ id: id, name: name, version: version, loader: loader, createdAt: Date.now() });
+      var created = { id: id, name: name, version: version, loader: loader, createdAt: Date.now() };
+      nextList.push(created);
       return persist(nextList, id).then(function (saved) {
         state.profiles = saved;
         state.activeId = id;
@@ -3371,6 +3466,8 @@ window.ApexErrorText = function (e, fallback) {
         applyActive();
         toast(fill(T("k.t_profile_created", "Profile {name} created - it starts with an empty mods folder."), { name: name }));
         document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: id } }));
+        // a profile made for a waiting install carries that install on, into it
+        answerInstall(created);
       }).catch(function (e) {
         // the profile is in memory but not in the file: say that, do not close
         if (errEl) { errEl.textContent = fill(T("k.t_could_not_save_profile", "Could not save this profile: {why}"), { why: window.ApexErrorText(e) }); errEl.hidden = false; }
