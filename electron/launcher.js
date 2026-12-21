@@ -1358,16 +1358,20 @@ class Launcher {
       this.forgetGame();
       return null;
     };
+    const recAt = Number(rec.startedAt);
     const unproven = (why) => {
+      // The age rule belongs here and only here. It used to sit in front of every
+      // check, so a real game left running overnight was dropped before anything
+      // looked at it: PLAY showed, STOP signalled nothing, and PLAY started a
+      // second JVM in the same profile folder with the same session.lock. Every
+      // other rule fails closed; this one now only ever acts as an escape from a
+      // record that cannot be checked at all.
+      if (isFinite(recAt) && recAt > 0 && Date.now() - recAt > 12 * 60 * 60 * 1000) {
+        return drop('the record is more than 12 hours old and could not be checked');
+      }
       this.onLog('keeping the recorded game pid ' + pid + ' but not acting on it: ' + why);
       return { pid: pid, unproven: true, why: why };
     };
-    // a record older than half a day is not a game any more, whatever the OS
-    // says: it is the escape hatch for a machine that can never answer
-    const recAt = Number(rec.startedAt);
-    if (isFinite(recAt) && recAt > 0 && Date.now() - recAt > 12 * 60 * 60 * 1000) {
-      return drop('the record is more than 12 hours old');
-    }
     // the process itself is the one thing we can always ask. Gone is gone - a
     // definite answer, so the record goes with it. Anything other than ESRCH
     // (EPERM included) means we do not know, and "do not know" is not "gone".
@@ -1401,6 +1405,8 @@ class Launcher {
     // do disagree the answer is "not ours", which is the safe direction: nothing
     // is signalled and the record is deleted.
     if (cmd.indexOf(dir) === -1) return drop('it is not running in ' + dir);
+    this.onLog('adopted the game from an earlier launcher (pid ' + pid + ', up ' +
+      Math.round((Date.now() - started) / 60000) + ' min, ' + dir + ')');
     return { pid: pid, versionId: rec.versionId || null, profileId: rec.profileId || null, gameDir: dir, startedAt: recAt };
   }
 

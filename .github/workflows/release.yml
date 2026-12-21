@@ -91,7 +91,9 @@ jobs:
         run: |
           $exe = "dist\win-unpacked\Apex Client.exe"
           if (-not (Test-Path $exe)) { Write-Host "::error::no unpacked build"; exit 1 }
-          $base = "$env:APPDATA\ApexClient"
+          # the mode uses a temp base dir on purpose, so a run of this flag on a
+          # machine with a real game cannot overwrite or delete its record
+          $base = Join-Path $env:TEMP "apex-corroborate"
           New-Item -ItemType Directory -Force -Path $base | Out-Null
           $record = "$base\game-running.json"
           $result = "$base\corroborate-result.json"

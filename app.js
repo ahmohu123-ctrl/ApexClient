@@ -109,6 +109,7 @@
       "k.game_unproven": "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.",
       "v.settings.forget_game": "Forget the running game", "v.settings.forget_game.note": "If the launcher thinks a game is still running and it is not, this clears that.", "v.settings.forget_game.button": "Clear it",
       "v.settings.forget_game.done": "Cleared. PLAY will start a game again.",
+      "k.forget_game_running": "A game is running. Close it first.",
       "v.settings.restarting": "Restarting...", "v.settings.restart_failed": "The launcher could not restart itself: {why}", "v.settings.restart_unsupported": "Restarting needs the desktop app.",
       "v.settings.updates": "Check for updates",
       "v.settings.sub": "Language, memory, Java and updates.",
@@ -273,6 +274,7 @@
       "k.game_unproven": "ممكن تكون فيه لعبة من مرة قبل كده لسه شغالة، والجهاز مش قال معلومات كفاية أتأكد. اقفل ماينكرافت، أو استخدم «انسَ اللعبة الشغالة» في الإعدادات، وبعدين اضغط PLAY تاني.",
       "v.settings.forget_game": "انسَ اللعبة الشغالة", "v.settings.forget_game.note": "لو اللانشر فاكر إن فيه لعبة شغالة وهي مش شغالة، ده بيمسح الفكرة دي.", "v.settings.forget_game.button": "امسحها",
       "v.settings.forget_game.done": "اتمسحت. PLAY هتشغّل اللعبة تاني.",
+      "k.forget_game_running": "فيه لعبة شغالة. اقفلها الأول.",
       "v.settings.restarting": "بيعيد التشغيل...", "v.settings.restart_failed": "اللانشر ما قدرش يعيد تشغيل نفسه: {why}", "v.settings.restart_unsupported": "إعادة التشغيل محتاجة تطبيق الديسكتوب.",
       "v.settings.updates": "التحقق من التحديثات",
       "v.settings.sub": "اللغة والذاكرة وجافا والتحديثات.",
@@ -3094,8 +3096,18 @@ window.ApexErrorText = function (e, fallback) {
       var bridge = window.apexDesktop && window.apexDesktop.forgetGame;
       if (!bridge) return;
       forgetBtn.disabled = true;
-      bridge().then(function () {
+      bridge().then(function (res) {
         forgetBtn.disabled = false;
+        // the launcher refuses when a game is really running: say that, do not
+        // tell him it is safe to press PLAY over a live session
+        if (!res || !res.ok) {
+          var why = (res && res.code === "game-running")
+            ? T("k.forget_game_running", "A game is running. Close it first.")
+            : window.ApexErrorText(res && res.error, "Could not clear it.");
+          if (note) note.textContent = why;
+          toast(why);
+          return;
+        }
         if (note) note.textContent = T("v.settings.forget_game.done", "Cleared. PLAY will start a game again.");
         toast(T("v.settings.forget_game.done", "Cleared. PLAY will start a game again."));
       }).catch(function (err) {

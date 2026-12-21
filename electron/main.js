@@ -240,7 +240,9 @@ app.whenReady().then(async () => {
     return;
   }
   if (CORROBORATE_SELFTEST) {
-    const cBase = path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient');
+    // a temp base dir: this mode writes and deletes a record, and on a machine
+    // with a real game it would otherwise destroy that machine's record
+    const cBase = path.join(app.getPath('temp'), 'apex-corroborate');
     const cLauncher = new Launcher({ baseDir: cBase });
     let answer = null;
     let thrown = null;
@@ -253,7 +255,10 @@ app.whenReady().then(async () => {
       thrown: thrown,
       recordStillThere: fs.existsSync(cLauncher.gameStatePath())
     };
-    try { fs.writeFileSync(path.join(cBase, 'corroborate-result.json'), JSON.stringify(out, null, 2)); } catch (e) {}
+    try {
+      fs.mkdirSync(cBase, { recursive: true });
+      fs.writeFileSync(path.join(cBase, 'corroborate-result.json'), JSON.stringify(out, null, 2));
+    } catch (e) {}
     app.exit(0);
     return;
   }
@@ -402,10 +407,22 @@ app.whenReady().then(async () => {
     return { ok: failed.length === 0 && closed.length > 0, closed, failed, pids: list.length, reason: reasons.join('; ') };
   });
   handle('apex:running', async () => (launcher ? await launcher.runningGame() : null));
-  // the escape hatch for a record that can never be corroborated: the player
-  // says there is no game, and the launcher believes them
-  handle('apex:forget-game', () => {
+  // the escape hatch for a record that can never be corroborated - and ONLY for
+  // that. Clearing the record of a game that is really running destroys the only
+  // handle on it: STOP would signal nothing and PLAY would start a second JVM in
+  // the same profile folder. So the handler refuses when there is a proven game,
+  // which is what makes the Settings row safe to offer at all.
+  handle('apex:forget-game', async () => {
     if (!launcher) return { ok: false };
+    if (launcher.child) {
+      logLine('INFO ', 'forget refused: this launcher is running a game (pid ' + launcher.child.pid + ')');
+      return { ok: false, code: 'game-running', error: { message: 'A game is running. Close it first.' } };
+    }
+    const running = await launcher.runningGame();
+    if (running && !running.unproven) {
+      logLine('INFO ', 'forget refused: pid ' + running.pid + ' is this launcher\'s game');
+      return { ok: false, code: 'game-running', error: { message: 'A game is running. Close it first.' } };
+    }
     launcher.forgetGame();
     logLine('INFO ', 'the running-game record was cleared by hand');
     return { ok: true };
