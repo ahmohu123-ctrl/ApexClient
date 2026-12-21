@@ -1290,9 +1290,13 @@
       var fullscreenPref = null;
       try { var fsv = localStorage.getItem("apex.fullscreen"); if (fsv === "1") fullscreenPref = true; else if (fsv === "0") fullscreenPref = false; } catch (e0) {}
       // a stored value from a bigger machine (or a hand-edited one) is clamped to
-      // what this machine can hold before it is handed to the JVM
-      var planNow = apexMemoryPlan(window.__apexTotalMb || 0);
-      if (memMb > planNow.maxGb * 1024) memMb = planNow.maxGb * 1024;
+      // what this machine can hold before it is handed to the JVM. apexMemoryPlan
+      // is not in scope here - calling it threw and the launch died silently at
+      // "Preparing...", so the plan saved by the settings screen is used instead.
+      var totalNow = window.__apexTotalMb || 0;
+      var planNow = window.__apexMemPlan || null;
+      var capGb = planNow ? planNow.maxGb : (totalNow ? Math.max(1, Math.floor(totalNow / 1024)) : 0);
+      if (capGb && memMb > capGb * 1024) memMb = capGb * 1024;
       var joinTo = window.ApexJoinServer || null;
       window.ApexJoinServer = null;
       var prof = window.ApexProfile && window.ApexProfile.active();
@@ -2412,6 +2416,7 @@
         window.__apexTotalMb = info && info.totalMemoryMb;
         if (info && info.logsDir) window.__apexLogPath = String(info.logsDir).replace(/[\\/]$/, '') + (info.platform === 'win32' ? '\\' : '/') + 'launcher.log';
         memPlan = apexMemoryPlan(info && info.totalMemoryMb);
+        window.__apexMemPlan = memPlan;
         return window.apexDesktop.prefs ? window.apexDesktop.prefs.get().catch(function () { return null; }) : null;
       }).then(function (res) {
         var fromFile = res && res.prefs && res.prefs.memoryMb;
@@ -2422,6 +2427,7 @@
         paint();
       }).catch(function () {
         memPlan = apexMemoryPlan(0);
+        window.__apexMemPlan = memPlan;
         paint();
       });
     } else {
