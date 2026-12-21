@@ -179,11 +179,34 @@
       "k.no_results_here_try_another_tab_or_version": "No results here. Try another tab or version.",
       "k.create": "Create",
       "k.import_mod_file_jar": "Import Mod File (.jar)",
+      "k.java_auto_row": "Auto · Java {ver}",
+      "k.java_auto_row_unknown": "Auto · not found",
+      "k.st_mod_downloading": "Downloading {file} • {pct}%{speed}",
+      "k.st_mod_file": "mod",
+      "k.st_speed": " • {speed} MB/s",
+      "k.prep_dl_java": "Downloading Java {ver}",
+      "k.prep_dl_java_long": "Downloading Java {ver} - this happens once, it can take a few minutes",
+      "k.prep_dl_files": "Downloading files",
+      "k.prep_dl_files_long": "Downloading Minecraft files - still going",
+      "k.prep_working_long": "Working: {step} - still going",
+      "k.prep_unpack_java": "Unpacking Java {ver}",
+      "k.prep_setup_fabric": "Setting up Fabric for {ver}",
+      "k.prep_java": "Java {ver}",
+      "k.prep_looking_java": "Looking for Java",
+      "k.prep_checking_assets": "Checking assets",
+      "k.prep_checking_files": "Checking files",
+      "k.prep_dl_fabric": "Downloading Fabric libraries",
+      "k.p_preparing": "Preparing...",
+      "k.mods_suffix": " mods",
+      "k.mods_count": "{shown} of {total} mods · {on} enabled",
+      "dialog.profile.version": "Minecraft version",
+      "dialog.cancel": "Cancel",
+      "dialog.profile.name_ph": "My survival world",
       "k.p_stalled": "STILL {step} - NO PROGRESS FOR {secs}S. OPEN THE LOG.",
       "k.p_assets": "Downloading assets {pct}%",
       "k.p_working": "Working",
       "k.p_java": "Downloading Java {ver}{pct}",
-      "k.p_starting": "Starting Minecraft",
+      "k.p_starting": "Starting Minecraft {ver}",
       "k.p_running": "GAME RUNNING",
       "k.p_failed": "Launch failed",
       "k.p_failed_log": "Launch failed - see LOG",
@@ -421,11 +444,34 @@
       "k.no_results_here_try_another_tab_or_version": "لا توجد نتائج هنا. جرّب تبويبًا أو إصدارًا آخر.",
       "k.create": "إنشاء",
       "k.import_mod_file_jar": "استيراد ملف مود (.jar)",
+      "k.java_auto_row": "تلقائي · جافا {ver}",
+      "k.java_auto_row_unknown": "تلقائي · مش موجود",
+      "k.st_mod_downloading": "بننزّل {file} • {pct}%{speed}",
+      "k.st_mod_file": "مود",
+      "k.st_speed": " • {speed} م.ب/ث",
+      "k.prep_dl_java": "بننزّل جافا {ver}",
+      "k.prep_dl_java_long": "بننزّل جافا {ver} - ده بيحصل مرة واحدة وممكن ياخد كام دقيقة",
+      "k.prep_dl_files": "بننزّل الملفات",
+      "k.prep_dl_files_long": "بننزّل ملفات ماينكرافت - لسه شغال",
+      "k.prep_working_long": "بيشتغل: {step} - لسه شغال",
+      "k.prep_unpack_java": "بيفك ضغط جافا {ver}",
+      "k.prep_setup_fabric": "بيجهّز فابريك لـ {ver}",
+      "k.prep_java": "جافا {ver}",
+      "k.prep_looking_java": "بيدوّر على جافا",
+      "k.prep_checking_assets": "بيفحص ملفات اللعبة",
+      "k.prep_checking_files": "بيفحص الملفات",
+      "k.prep_dl_fabric": "بننزّل مكتبات فابريك",
+      "k.p_preparing": "بيتجهّز...",
+      "k.mods_suffix": " مود",
+      "k.mods_count": "{shown} من {total} مود · {on} شغال",
+      "dialog.profile.version": "إصدار ماينكرافت",
+      "dialog.cancel": "إلغاء",
+      "dialog.profile.name_ph": "عالمي في السيرفايفل",
       "k.p_stalled": "واقف على {step} - مفيش تقدم من {secs} ثانية. افتح اللوج.",
       "k.p_assets": "بننزّل الملفات {pct}%",
       "k.p_working": "بيشتغل",
       "k.p_java": "بننزّل جافا {ver}{pct}",
-      "k.p_starting": "بشغّل ماينكرافت",
+      "k.p_starting": "بشغّل ماينكرافت {ver}",
       "k.p_running": "اللعبة شغالة",
       "k.p_failed": "اللعبة ما اشتغلتش",
       "k.p_failed_log": "اللعبة ما اشتغلتش - شوف اللوج",
@@ -884,7 +930,7 @@
       list.appendChild(li);
     });
     var count = document.getElementById("ax-mod-count");
-    if (count) count.textContent = shown + " of " + modsState.length + " mods · " + onCount + " enabled";
+    if (count) count.textContent = fill(T("k.mods_count", "{shown} of {total} mods · {on} enabled"), { shown: shown, total: modsState.length, on: onCount });
   }
 
   function renderHudRows() {
@@ -1043,6 +1089,19 @@
 /* An ipcRenderer.invoke rejection arrives as "Error invoking remote method
    'prefs:get': <the real message>", and some of them carry a stack. A toast is
    read by a person, so it gets the sentence and nothing else. */
+// A failure can come back as a page of XML or a stack from a log. The bar gets the
+// part a person can act on; the whole thing is still in launcher.log.
+window.ApexShortReason = function (s) {
+  var t = String(s == null ? "" : s);
+  var cut = t.search(/<|\n/);
+  if (cut > 0) t = t.slice(0, cut);
+  t = t.replace(/\s+/g, " ").trim();
+  if (t.length > 110) {
+    var sp = t.lastIndexOf(" ", 110);
+    t = t.slice(0, sp > 60 ? sp : 110).replace(/[\s:;,.-]+$/, "") + "…";
+  }
+  return t;
+};
 window.ApexErrorText = function (e, fallback) {
   var m = e && e.message ? String(e.message) : String(e == null ? "" : e);
   m = m.replace(/^Error invoking remote method '[^']*':\s*/i, "").replace(/^Error:\s*/i, "");
@@ -1365,21 +1424,43 @@ window.ApexErrorText = function (e, fallback) {
       // button as "Still working: downloading done (226s)" - a counter with no
       // explanation, which on a first launch looks like nothing is happening.
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      var raw = String(p.label || "Preparing...");
+      var raw = String(p.label || "");
       var step = String(p.step || "");
       var plain = raw;
       var short = raw;
+      var mv;
+      // The launcher reports each step in its own words; every one of them has a
+      // sentence here, and the version or number in it stays as it came.
       if (/^still working/i.test(raw)) {
         if (/java/i.test(step)) {
-          short = "Downloading Java 21";
-          plain = "Downloading Java 21 - this happens once, it can take a few minutes";
+          var jv = (step.match(/java\s+(\d+)/i) || [])[1] || "";
+          short = fill(T("k.prep_dl_java", "Downloading Java {ver}"), { ver: jv });
+          plain = fill(T("k.prep_dl_java_long", "Downloading Java {ver} - this happens once, it can take a few minutes"), { ver: jv });
         } else if (/download/i.test(step)) {
-          short = "Downloading files";
-          plain = "Downloading Minecraft files - still going";
+          short = T("k.prep_dl_files", "Downloading files");
+          plain = T("k.prep_dl_files_long", "Downloading Minecraft files - still going");
         } else {
-          short = "Working";
-          plain = "Working: " + step.replace(/^downloading /, "") + " - still going";
+          short = T("k.p_working", "Working");
+          plain = fill(T("k.prep_working_long", "Working: {step} - still going"), { step: step.replace(/^downloading /, "") });
         }
+      } else if ((mv = raw.match(/^Unpacking Java\s+(\S+)/))) {
+        short = plain = fill(T("k.prep_unpack_java", "Unpacking Java {ver}"), { ver: mv[1] });
+      } else if ((mv = raw.match(/^Downloading Java\s+(\S+)/))) {
+        short = plain = fill(T("k.prep_dl_java", "Downloading Java {ver}"), { ver: mv[1] });
+      } else if ((mv = raw.match(/^Setting up Fabric for\s+(\S+)/))) {
+        short = plain = fill(T("k.prep_setup_fabric", "Setting up Fabric for {ver}"), { ver: mv[1] });
+      } else if ((mv = raw.match(/^Java\s+(\S+)/))) {
+        short = plain = fill(T("k.prep_java", "Java {ver}"), { ver: mv[1] });
+      } else if (/^Looking for Java/i.test(raw)) {
+        short = plain = T("k.prep_looking_java", "Looking for Java");
+      } else if (/^Checking assets/i.test(raw)) {
+        short = plain = T("k.prep_checking_assets", "Checking assets");
+      } else if (/^Checking files/i.test(raw)) {
+        short = plain = T("k.prep_checking_files", "Checking files");
+      } else if (/^Downloading Fabric libraries/i.test(raw)) {
+        short = plain = T("k.prep_dl_fabric", "Downloading Fabric libraries");
+      } else if (!raw) {
+        short = plain = T("k.p_preparing", "Preparing...");
       }
       // the button is a button: it keeps a short label, and the sentence that
       // explains the wait goes on the status line above it where it has room
@@ -1395,7 +1476,7 @@ window.ApexErrorText = function (e, fallback) {
       var need = p.required || (String(p.label || "").match(/(\d+)/) || [])[1] || "";
       var javaWhat = p.label ? T("k.st_java_downloading", "downloading") : T("k.st_java_preparing", "preparing");
       setStatus(fill(T("k.st_java", "Java {ver}: {what}{mb}"), { ver: need, what: javaWhat, mb: mb }), "downloading");
-      if (setPlay) setPlay("working", fill(T("k.p_java", "Downloading Java {ver}{pct}"), { ver: need ? " " + need : "", pct: p.percent ? " " + Math.round(p.percent) + "%" : "" }), p.percent);
+      if (setPlay) setPlay("working", fill(T("k.p_java", "Downloading Java {ver}{pct}"), { ver: need, pct: p.percent ? " " + Math.round(p.percent) + "%" : "" }), p.percent);
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       // the picker holds "profile:<id>" when a profile is active: printing that
@@ -1409,7 +1490,7 @@ window.ApexErrorText = function (e, fallback) {
       // the command is out, the game is not up yet: the bar stops just short of
       // the end and waits for the window, instead of filling to 100% and then
       // snapping away a second later (that snap was the flash)
-      if (setPlay) setPlay("working", p.label || T("k.p_starting", "Starting Minecraft"), 92);
+      if (setPlay) setPlay("working", fill(T("k.p_starting", "Starting Minecraft {ver}"), { ver: startVer }), 92);
     } else if (p.phase === "mods") {
       window.ApexModsLoaded = p.count;
       var chipEl = document.getElementById("profile-chip");
@@ -1438,7 +1519,7 @@ window.ApexErrorText = function (e, fallback) {
       // main.js sets label to err.message, so this is the one sentence he sees
       // when the game will not start: it goes through the same filter as every
       // other error, not straight onto the bar
-      var why = window.ApexErrorText(p && p.label, "Launch failed");
+      var why = window.ApexShortReason(window.ApexErrorText(p && p.label, "Launch failed"));
       if (p && p.code === "game-unproven") {
         // the pid and the reason stay in launcher.log; this is what a player reads
         why = T("k.game_unproven", "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.");
@@ -2028,8 +2109,11 @@ window.ApexErrorText = function (e, fallback) {
     }
     var st = document.getElementById("status-text");
     if (st && pendingInstall && document.body.getAttribute("data-route") !== "downloads") {
-      st.textContent = "Downloading " + (p.label || "mod") + " • " + Math.round(pct) + "%" +
-        (p.speed ? " • " + (p.speed / 1048576).toFixed(1) + " MB/s" : "");
+      st.textContent = fill(T("k.st_mod_downloading", "Downloading {file} • {pct}%{speed}"), {
+        file: p.label || T("k.st_mod_file", "mod"),
+        pct: Math.round(pct),
+        speed: p.speed ? fill(T("k.st_speed", " • {speed} MB/s"), { speed: (p.speed / 1048576).toFixed(1) }) : ""
+      });
     }
   });
 
@@ -2342,14 +2426,25 @@ window.ApexErrorText = function (e, fallback) {
     if (!note) return;
     var desktop = window.apexDesktop;
     if (!desktop || !desktop.java) { note.textContent = T("k.java_needs_desktop", "Java detection needs the desktop app."); return; }
+    // The Settings row that says which Java is in use is painted from the same
+    // answer as the note under it. It used to be static markup saying "Java 21"
+    // on every Minecraft version and in both languages.
+    function paintRow(res) {
+      var row = document.getElementById("java-path");
+      if (!row) return;
+      row.textContent = res && res.major
+        ? fill(T("k.java_auto_row", "Auto · Java {ver}"), { ver: res.major })
+        : T("k.java_auto_row_unknown", "Auto · not found");
+    }
     function paint(res, prefix) {
+      paintRow(res);
       if (res && res.path) {
         var short = String(res.path).replace(/^.*[\\\/]([^\\\/]+[\\\/][^\\\/]+)$/, "...$1");
         note.removeAttribute("data-warn");
         note.textContent = (prefix || T("k.using", "Using")) + " " + T("k.java_word", "Java") + " " + (res.major || "?") + " - " + short;
       } else {
         note.setAttribute("data-warn", "1");
-        note.textContent = T("k.no_java_note", "No Java found on this PC. PLAY will download Java 21 (about 45 MB) the first time.");
+        note.textContent = T("k.no_java_note", "No Java found on this PC. PLAY will download the Java this version needs (about 45 MB) the first time.");
       }
     }
     desktop.java.detect().then(function (res) { paint(res); }).catch(function () {
@@ -2380,6 +2475,7 @@ window.ApexErrorText = function (e, fallback) {
     });
   }
   refreshJavaNote();
+  document.addEventListener("apex:language", function () { refreshJavaNote(); });
   document.addEventListener("apex:language", refreshJavaNote);
 
   // -------------------------------------- Microsoft sign-in configuration
@@ -2933,7 +3029,7 @@ window.ApexErrorText = function (e, fallback) {
       // the profile name already carries the version in the default profile:
       // printing it twice made the bar look like two different installs
       var verTail = p.name.indexOf(p.version) === -1 ? " · " + p.version : "";
-      label.textContent = p.name + verTail + " · " + loaderName + (typeof loaded === "number" ? " · " + loaded + " mods" : "");
+      label.textContent = p.name + verTail + " · " + loaderName + (typeof loaded === "number" ? " · " + loaded + T("k.mods_suffix", " mods") : "");
       label.hidden = false;
     } else {
       // No profile: show what the pill is actually on, so the line above it

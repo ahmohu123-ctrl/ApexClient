@@ -19,6 +19,30 @@ jobs:
         with:
           node-version: '20'
 
+      # The gate runs here, inside the release, not beside it: two workflows that
+      # both fire on the tag and do not depend on each other let v1.7.15 ship with
+      # a red lint and nothing said so. A check that only reports is not a check.
+      - name: gate - no-undef over every shipped script
+        shell: bash
+        run: |
+          npx --yes eslint@8 --no-eslintrc \
+            --env browser,node,es2022 \
+            --parser-options ecmaVersion:2022 \
+            --rule '{"no-undef":"error"}' \
+            --global T --global fill --global ApexErrorText --global ApexUI \
+            --global ApexEngine --global ApexProfile --global ApexSetPlay \
+            --global ApexJoinServer --global ApexStatusText --global ApexSetVersion \
+            --global ApexPerfStatus --global ApexRefreshPerf --global ApexArmWatchdog \
+            --global ApexFocus --global ApexRepaintStatus --global apexDesktop \
+            app.js engine.js focus-ui.js update-ui.js electron/*.js
+
+      - name: gate - syntax check every script
+        shell: bash
+        run: |
+          for f in app.js engine.js focus-ui.js update-ui.js electron/*.js; do
+            node --check "$f" || exit 1
+          done
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
