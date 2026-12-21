@@ -2617,14 +2617,16 @@
       if (p) return p;
       var want = String(hint || "").trim();
       if (want.indexOf("profile:") === 0) {
+        // The picker shows a profile entry by default even when nothing is
+        // active - a paint artifact, not a choice. A real pick goes through the
+        // change handler, which makes the profile active before PLAY is asked,
+        // so reaching here with "profile:<id>" means "this version, no profile".
         var pid = want.slice(8);
+        var hit = null;
         for (var a = 0; a < state.profiles.length; a += 1) {
-          if (state.profiles[a].id === pid) {
-            state.activeId = pid;
-            return persist(state.profiles, pid).then(function () { applyActive(); return state.profiles[a]; });
-          }
+          if (state.profiles[a].id === pid) { hit = state.profiles[a]; break; }
         }
-        want = "";
+        want = hit ? String(hit.version || "") : "";
       }
       if (!want && select && select.value && String(select.value).indexOf("profile:") !== 0) want = String(select.value);
       if (!want) want = String(window.__apexLatest || "");
@@ -2719,6 +2721,20 @@
     html += "</optgroup>";
     select.innerHTML = html;
     if (state.activeId) select.value = "profile:" + state.activeId;
+    else {
+      // no profile is active, so the picker must show a version: leaving it on
+      // the first profile option said "this profile" when nothing was chosen
+      var want = String(state.gameVersion || window.__apexLatest || "");
+      var found = false;
+      for (var k = 0; k < select.options.length; k += 1) {
+        if (select.options[k].value === want) { select.value = want; found = true; break; }
+      }
+      if (!found) {
+        for (var m = 0; m < select.options.length; m += 1) {
+          if (String(select.options[m].value).indexOf("profile:") !== 0) { select.value = select.options[m].value; break; }
+        }
+      }
+    }
   }
 
   function applyActive() {
@@ -2742,7 +2758,10 @@
     loadPromise = desktop.prefs.get().then(function (res) {
       var prefs = (res && res.prefs) || {};
       state.profiles = Array.isArray(prefs.profiles) ? prefs.profiles : [];
-      state.activeId = prefs.activeProfile || (state.profiles[0] ? state.profiles[0].id : null);
+      // No stored choice means no active profile. Falling back to the first one
+      // silently made a Vanilla profile the active one, and PLAY then started the
+      // game with no mods while the bar said Fabric.
+      state.activeId = prefs.activeProfile || null;
       state.loaded = true;
       return desktop.versionsList().catch(function () { return {}; });
     }).then(function (data) {
