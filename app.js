@@ -286,6 +286,8 @@
       "k.st_java_preparing": "preparing",
       "k.st_launch_failed": "Launch failed: {why}",
       "k.st_no_version": "Launch failed: no Minecraft version is selected.",
+      "k.store_off": "اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.",
+      "k.store_off_en": "This session cannot keep your settings: another program is using the port Apex Client saves your name and language on. Close it and reopen the launcher.",
       "k.st_installed": "Installed {ver} - ready to play",
       "k.st_ready": "Ready to play",
       "k.st_running": "Minecraft is running",
@@ -609,6 +611,7 @@
       "k.st_java_preparing": "بيتجهّز",
       "k.st_launch_failed": "اللعبة ما اشتغلتش: {why}",
       "k.st_no_version": "اللعبة ما اشتغلتش: مفيش إصدار ماينكرافت مختار.",
+      "k.store_off": "اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.",
       "k.st_installed": "تم تثبيت {ver} - جاهز للعب",
       "k.st_ready": "جاهز للعب",
       "k.st_running": "ماينكرافت شغالة",
@@ -897,6 +900,27 @@
   try { savedLang = localStorage.getItem("apex.lang"); } catch (e) {}
   var wanted = savedLang === "ar" || savedLang === "en" ? savedLang : (/[?&]lang=ar\b/.test(window.location.search) ? "ar" : "en");
   applyLanguage(wanted);
+  // the launcher could not take its own port, so nothing it stores this session
+  // will be there next time: say it on screen, in the interface language, rather
+  // than let a half-reset launcher look like it simply forgot who he is
+  function storeBarText() {
+    return T("k.store_off", "اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.") +
+      '<span dir="ltr" style="display:block;font-size:11.5px;opacity:.85;margin-top:2px">' +
+      T("k.store_off_en", "This session cannot keep your settings: another program is using the port Apex Client saves your name and language on. Close it and reopen the launcher.") +
+      '</span>';
+  }
+
+  if (/[?&]nostore=1/.test(window.location.search)) {
+    var storeBar = document.getElementById("store-bar");
+    var storeText = document.getElementById("store-text");
+    if (storeBar) {
+      // both languages, Arabic first: this is the one screen where the language
+      // may be exactly what was lost, so it cannot depend on the UI language
+      if (storeText) storeText.innerHTML = storeBarText();
+      storeBar.hidden = false;
+    }
+  }
+
   var screen = (window.location.search.match(/[?&]screen=([a-z-]+)/) || [])[1];
   showSettingsGroup("general");
   filterMods();

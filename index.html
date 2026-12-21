@@ -9,6 +9,11 @@
 <script>window.addEventListener("error",function(e){document.documentElement.setAttribute("data-error",(e.message||"")+" @"+String(e.filename||"").split("/").pop()+":"+(e.lineno||0));});window.addEventListener("unhandledrejection",function(e){document.documentElement.setAttribute("data-reject",String(e.reason&&e.reason.message||e.reason));});</script>
 </head>
 <body>
+<div id="store-bar" class="update-bar" hidden>
+  <span class="update-text" id="store-text" dir="rtl">اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.
+    <span dir="ltr" style="display:block;font-size:11.5px;opacity:.85;margin-top:2px">This session cannot keep your settings: another program is using the port Apex Client saves your name and language on. Close it and reopen the launcher.</span></span>
+</div>
+
 <div id="update-bar" class="update-bar" hidden>
   <span class="update-text" id="update-text">تحديث متاح</span>
   <button id="update-now" class="update-btn">تحديث الآن</button>

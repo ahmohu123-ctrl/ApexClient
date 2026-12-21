@@ -34,6 +34,8 @@ const MIME = {
 // port the OS picked at random made a new origin on every launch, so a name typed
 // and signed in was gone the next time the app opened. Do not put this back to 0.
 const APP_PORT = 47823;
+// set when the fixed port could not be taken, so the window can say so
+let fellBackFrom = 0;
 function startServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
@@ -54,26 +56,19 @@ function startServer() {
     const onError = (err) => {
       if (err && err.code === 'EADDRINUSE') {
         if (tries < 60) { tries += 1; setTimeout(listen, 250); return; }
-        // The port is how the app finds its own saved data. Starting on a
-        // different one would open an empty launcher with the account, the
-        // profiles and the language silently gone - the same failure this port
-        // was fixed to end, wearing a different coat. So the player is told, in
-        // Arabic, and decides: close the other program and retry, or go on
-        // knowing nothing will be kept.
-        const choice = dialog.showMessageBoxSync({
-          type: 'warning',
-          noLink: true,
-          title: 'Apex Client',
-          message: 'برنامج تاني على الجهاز واخد المنفذ ' + APP_PORT + ' اللي اللانشر بيحفظ فيه حسابك وإعداداتك.',
-          detail: 'Another program on this PC is using port ' + APP_PORT + ', where Apex Client keeps your account, profiles and language. Close it and press Retry. If you continue anyway, the launcher opens empty and nothing you change will be kept.',
-          buttons: ['إعادة المحاولة / Retry', 'المتابعة من غير حفظ / Continue without saving'],
-          defaultId: 0,
-          cancelId: 0
-        });
-        if (choice === 0) { tries = 0; listen(); return; }
-        logLine('WARN ', 'port ' + APP_PORT + ' stayed busy; the player chose to continue without storage');
+        // The port is how the app finds its own saved data. Starting on another
+        // one opens a launcher that still has the profiles (they live in
+        // prefs.json) but has lost the name and the language - a half reset,
+        // which reads worse than an empty one. So it is never silent: the log
+        // names both ports, and the window carries a banner in Arabic saying
+        // what happened and how to fix it.
         server.once('error', reject);
-        server.listen(0, '127.0.0.1', () => resolve(server));
+        server.listen(0, '127.0.0.1', () => {
+          fellBackFrom = APP_PORT;
+          logLine('WARN ', 'port ' + APP_PORT + ' was busy; opened on port ' + server.address().port +
+            ' - the name and the language will not be kept this session (close whatever holds ' + APP_PORT + ' and reopen)');
+          resolve(server);
+        });
         return;
       }
       reject(err);
@@ -319,7 +314,10 @@ app.whenReady().then(async () => {
   server = await startServer();
   const port = server.address().port;
   const screen = requestedScreen();
-  const query = screen ? '?screen=' + encodeURIComponent(screen) : '';
+  const qs = [];
+  if (screen) qs.push('screen=' + encodeURIComponent(screen));
+  if (fellBackFrom) qs.push('nostore=1');
+  const query = qs.length ? '?' + qs.join('&') : '';
 
   const sizeArg = process.argv.find((a) => a.startsWith('--size='));
   const [winW, winH] = sizeArg ? sizeArg.slice('--size='.length).split('x').map(Number) : [1280, 720];
