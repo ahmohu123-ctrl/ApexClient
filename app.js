@@ -237,7 +237,8 @@
       "k.veil_copying": "Copying the mod",
       "k.veil_starting": "Starting the game",
       "k.veil_loading": "Loading your world",
-      "k.veil_failed": "The game did not come back. {why}",
+      "k.veil_failed_title": "The game did not open",
+      "k.veil_failed": "The mod is installed. Open the game again from Play.",
       "k.already_there": "Already there",
       "k.server_bad_address": "That does not look like a server address (for example mc.example.net or play.example.net:25565).",
       "k.uninstall_confirm": "Uninstall Apex Client? Your Minecraft data and mods are not touched.",
@@ -581,7 +582,8 @@
       "k.veil_copying": "بننسخ المود",
       "k.veil_starting": "بنشغّل اللعبة",
       "k.veil_loading": "بنحمّل عالمك",
-      "k.veil_failed": "اللعبة ما رجعتش. {why}",
+      "k.veil_failed_title": "اللعبة ما فتحتش",
+      "k.veil_failed": "المود اتركب. افتح اللعبة تاني من زر اللعب.",
       "k.already_there": "موجود خلاص",
       "k.server_bad_address": "ده مش شكل عنوان سيرفر (مثال: mc.example.net أو play.example.net:25565).",
       "k.uninstall_confirm": "تشيل Apex Client؟ بيانات ماينكرافت والمودات مش هتتأثر.",
@@ -2369,10 +2371,16 @@ window.ApexErrorText = function (e, fallback) {
       el.hidden = false;
       el.classList.remove("is-waiting");
       el.classList.add("is-failed");
+      // the headline cannot stay "Downloading mod" when the download is over and the
+      // game is not back: that is the one place the screen has to tell the truth.
+      // The technical reason goes to the log, not to the player.
+      var t = this.title();
+      if (t) t.textContent = T("k.veil_failed_title", "The game did not open");
       var st = this.step();
-      if (st) st.textContent = fill(T("k.veil_failed", "The game did not come back. {why}"), {
-        why: window.ApexErrorText ? window.ApexErrorText(why, T("k.err_unknown", "Unknown error")) : String(why || "")
-      });
+      if (st) st.textContent = T("k.veil_failed", "The mod is installed. Open the game again from Play.");
+      if (window.apexDesktop && window.apexDesktop.log && window.apexDesktop.log.note) {
+        window.apexDesktop.log.note("relaunch failed: " + String(why || "no reason reported"));
+      }
     }
   };
   window.ApexVeil = veil;
