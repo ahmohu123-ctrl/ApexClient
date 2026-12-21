@@ -800,7 +800,7 @@ html[dir="rtl"] .dc-title { text-align: right; }
 .dc-ver { color: #b9b9c2; flex: 0 1 auto; min-width: 0; max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
 .dc-line2 { top: 49px; }
 .dc-line3 { top: 67px; }
-.dc-cta { position: absolute; left: 14px; top: 96px; width: 200px; height: 26px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 6px; font: 700 12px/1 var(--ui-font); letter-spacing: .4px; cursor: pointer; color: #fff; background: #2b8234; }
+.dc-cta { position: absolute; left: 14px; top: 96px; width: 200px; height: 26px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 6px; font: 700 12px/1 var(--ui-font); letter-spacing: .4px; cursor: pointer; color: #fff; background: #2b8234; text-transform: uppercase; }
 .dc-cta.is-get { background: #2b8234; }
 .dc-cta.is-update { background: rgba(232, 134, 42, .14); border: 1px solid rgba(232, 134, 42, .55); color: #e8862a; }
 .dc-cta.is-installed { background: transparent; border: 1px solid #3f7a45; color: #7fc98a; }

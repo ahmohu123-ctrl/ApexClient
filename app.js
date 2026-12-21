@@ -146,7 +146,7 @@
       "account.ms": "Sign in with Microsoft",
       "account.cancel": "Cancel",
       "k.checking_java": "Checking what is on this PC...",
-      "k.installed": "INSTALLED", "k.installed_word": "Installed", "k.log": "LOG",
+      "k.installed": "Installed", "k.log": "LOG",
       "k.mod_missing": "APEX Menu has no build for Minecraft {v} ({loader}). The game starts without it.",
       "k.mod_missing_have": "Builds exist for {have}.",
       "k.minecraft_java_edition_launcher": "Minecraft: Java Edition launcher",
@@ -469,7 +469,7 @@
       "account.ms": "الدخول بمايكروسوفت",
       "account.cancel": "إلغاء",
       "k.checking_java": "بنتأكد إيه الموجود على الجهاز...",
-      "k.installed": "مثبّت", "k.installed_word": "مثبّتة", "k.log": "السجل",
+      "k.installed": "مثبّت", "k.log": "السجل",
       "k.mod_missing": "مود APEX غير مبني لماين كرافت {v} ({loader}). اللعبة ستفتح من دونه.",
       "k.mod_missing_have": "النسخ المتاحة: {have}.",
       "k.minecraft_java_edition_launcher": "لانشر ماين كرافت: جافا إديشن",
@@ -785,14 +785,19 @@
     document.dispatchEvent(new CustomEvent("apex:route", { detail: { route: route } }));
   }
 
-  // One writer for the status line. #status-pill no longer exists, so this must
-  // not assume it does; the launch path uses its own writer further down, and
-  // both write the same element.
+  // The one writer for the status line. Every caller comes through here, so the
+  // pill's visibility is decided here too and not in the callers: the mod
+  // download set its text through this function and left the pill display:none,
+  // so the line had the words and the screen showed nothing. An empty status
+  // hides the pill, because an empty one still drew its dark rounded box.
   function setStatus(text, state_) {
     var el = document.getElementById("status-text");
     if (el) el.textContent = text;
     var pill = document.getElementById("status-pill");
-    if (pill) pill.setAttribute("data-state", state_ || "ready");
+    if (pill) {
+      pill.hidden = !String(text || "").trim();
+      pill.setAttribute("data-state", state_ || "ready");
+    }
   }
 
   // The HUD belongs to the in-game client, which has its own HUD OVERLAYS tab.
@@ -1535,13 +1540,9 @@ window.ApexErrorText = function (e, fallback) {
   function setStatus(text, state) {
     window.ApexStatusText = text;
     if (statusText) statusText.textContent = text;
-    var pill = document.getElementById("status-pill");
-    if (pill) {
-      // an empty pill still drew its dark rounded box: it read as a mystery
-      // element at the top of every build instead of an empty status line
-      pill.hidden = !String(text || "").trim();
-      if (state) pill.setAttribute("data-state", state);
-    }
+    // the pill has one owner: ApexUI.setStatus decides whether it is visible, so
+    // no caller can set a status and leave the pill invisible behind it
+    if (window.ApexUI && window.ApexUI.setStatus) window.ApexUI.setStatus(text, state);
   }
 
   window.apexDesktop.onProgress(function (p) {
@@ -2152,7 +2153,7 @@ window.ApexErrorText = function (e, fallback) {
 
   function updateCounts(list) {
     var pill = document.querySelector('#mods-filter [data-filter="on"]');
-    if (pill) pill.textContent = T("k.installed_word", "Installed") + " (" + list.length + ")";  // the only writer
+    if (pill) pill.textContent = T("k.installed", "Installed") + " (" + list.length + ")";  // the only writer
     var enabled = list.filter(function (m) { return m.enabled; }).length;
     if (document.body.getAttribute("data-route") !== "downloads") {
       var st = document.getElementById("status-text");
@@ -2293,7 +2294,10 @@ window.ApexErrorText = function (e, fallback) {
       if (btn.classList.contains("is-installed") || btn.classList.contains("is-busy")) return;
       var id = btn.getAttribute("data-install");
       btn.className = "dc-cta is-busy";
-      btn.innerHTML = '<span class="cta-fill"></span><span class="cta-label">DOWNLOADING 0%</span>';
+      // seeded in the interface language: the first progress event replaces it,
+      // but until then the user saw an English literal on an Arabic screen
+      btn.innerHTML = '<span class="cta-fill"></span><span class="cta-label">' +
+        fill(T("k.downloading_upper", "DOWNLOADING {pct}%"), { pct: 0 }) + '</span>';
       pendingInstall = { btn: btn, id: id };
       window.apexDesktop.mods.install({ projectId: id, loader: currentLoader(), gameVersion: currentVersion(), profileId: profileId(), projectType: state.projectType })
         .then(function (res) {
@@ -2521,8 +2525,8 @@ window.ApexErrorText = function (e, fallback) {
       inst.removeAttribute("data-busy");
       // "is on disk now" was said whether or not every file arrived. The launcher
       // now reports what it checked; if it did not verify, this says so instead.
-      if (res && res.ok && res.verified !== false) { inst.textContent = T("k.installed_word", "Installed"); toast(fill(T("k.t_installed_verified", "Minecraft {ver} is installed, and every file was checked against its hash."), { ver: id })); }
-      else if (res && res.ok) { inst.textContent = T("k.installed_word", "Installed"); toast(fill(T("k.t_installed_unverified", "Minecraft {ver} is installed, but some files could not be checked. Press PLAY; the log has the details."), { ver: id })); }
+      if (res && res.ok && res.verified !== false) { inst.textContent = T("k.installed", "Installed"); toast(fill(T("k.t_installed_verified", "Minecraft {ver} is installed, and every file was checked against its hash."), { ver: id })); }
+      else if (res && res.ok) { inst.textContent = T("k.installed", "Installed"); toast(fill(T("k.t_installed_unverified", "Minecraft {ver} is installed, but some files could not be checked. Press PLAY; the log has the details."), { ver: id })); }
       else {
         inst.textContent = label;
         toast(fill(T("k.t_install_failed", "Install failed: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "no reason given") : T("k.t_no_reason", "no reason given")) }));
@@ -2725,7 +2729,7 @@ window.ApexErrorText = function (e, fallback) {
             btn.textContent = T("k.install_menu", "Install APEX Menu");
             toast(fill(T("k.t_menu_not_copied", "APEX Menu was not copied: {why}"), { why: badSkip[0] }));
           } else {
-            btn.textContent = n ? T("k.installed_word", "Installed") : (r ? T("k.updated_word", "Updated") : T("k.already_there", "Already there"));
+            btn.textContent = n ? T("k.installed", "Installed") : (r ? T("k.updated_word", "Updated") : T("k.already_there", "Already there"));
             toast(n ? fill(T("k.t_menu_copied", "APEX Menu copied into {name}."), { name: p.name }) : (r ? fill(T("k.t_menu_updated", "APEX Menu updated in {name}."), { name: p.name }) : fill(T("k.t_menu_current", "APEX Menu is already up to date in {name}."), { name: p.name })));
           }
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
