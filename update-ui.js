@@ -61,6 +61,13 @@
           now.disabled = false;
         }
       });
+    }).catch(function (err) {
+      // update.js rejects on a truncated download. Without this the bar stayed
+      // on "Downloading the update…" with the button disabled and nothing to
+      // click, which is the one state a bar like this must never end in.
+      text.textContent = say("التنزيل مكملش. جرّب تاني.", "The download did not finish. Try again.") + " (" + window.ApexErrorText(err, "no reason given") + ")";
+      busy = false;
+      now.disabled = false;
     });
   });
 

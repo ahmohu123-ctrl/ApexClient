@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     set: (patch) => ipcRenderer.invoke('prefs:set', patch)
   },
   launch: (opts) => ipcRenderer.invoke('apex:launch', opts),
+  runningGame: () => ipcRenderer.invoke('apex:running'),
   stop: () => ipcRenderer.invoke('apex:stop'),
   install: (opts) => ipcRenderer.invoke('apex:install', opts),
   onProgress: (cb) => ipcRenderer.on('apex:progress', (_e, p) => cb(p)),

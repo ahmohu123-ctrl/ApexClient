@@ -1338,7 +1338,10 @@ html, body { overflow-x: hidden; max-width: 100%; }
 
 /* ---- new profile button next to the version picker ---- */
 .new-profile {
-  position: absolute; left: 190px; top: 34px; width: 26px; height: 30px;
+  /* in the bar's flow like every other chip. It kept absolute coordinates and
+     a fixed left/top while the status line moved into the grid, so at 1100 in
+     English it was drawn across the middle of "Starting Minecraft 26.4.1". */
+  position: static; flex: 0 0 auto; width: 26px; height: 30px;
   border: 1px solid #3a3a46; border-radius: 7px; background: #1f1f29; color: #d8d8e0;
   font: 600 15px/1 var(--ui-font); cursor: pointer;
 }

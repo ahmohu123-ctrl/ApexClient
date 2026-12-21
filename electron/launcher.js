@@ -1053,6 +1053,10 @@ class Launcher {
 
     const child = spawn(java.path, args, { cwd: gameDir, windowsHide: true });
     this.child = child;
+    // the pid outlives this window. A restart came back showing PLAY over a
+    // game that was still running, one click from a second instance, so the
+    // fact is written down where the next process can find it.
+    this.rememberGame(child.pid, versionId);
     const logStream = fs.createWriteStream(path.join(p.logs, 'game-' + Date.now() + '.log'), { flags: 'a' });
     const tail = [];
     const pipe = (buf) => {
@@ -1148,6 +1152,7 @@ class Launcher {
       if (t.unref) t.unref();
     };
     child.on('exit', (code) => {
+      this.forgetGame();
       if (aliveCheck) clearTimeout(aliveCheck);
       if (watcher) { try { watcher.kill(); } catch (e) {} }
       this.child = null;
@@ -1173,6 +1178,7 @@ class Launcher {
       this.onProgress({ phase: 'exited', label: 'Minecraft closed', code, percent: 100 });
     });
     child.on('error', (e) => {
+      this.forgetGame();
       this.child = null;
       const msg = e.code === 'ENOENT'
         ? 'java.exe was not found at ' + java.path
@@ -1236,12 +1242,58 @@ class Launcher {
     if (timer.unref) timer.unref();
   }
 
+  /* ---------------------------------------------------- the game that outlives us
+     One file, one pid, deleted when the process ends. It is not a lock: it is
+     the answer to "is a game running" for a launcher that did not start it. */
+  gameStatePath() { return path.join(this.baseDir, 'game-running.json'); }
+
+  rememberGame(pid, versionId) {
+    try {
+      fs.writeFileSync(this.gameStatePath(), JSON.stringify({ pid: pid, versionId: versionId || null, startedAt: Date.now() }));
+    } catch (e) {
+      this.onLog('could not record the running game: ' + (e && e.message ? e.message : e));
+    }
+  }
+
+  forgetGame() {
+    try { fs.rmSync(this.gameStatePath(), { force: true }); } catch (e) {}
+  }
+
+  // A recorded pid is only a game if that process is still there and still java.
+  // A recycled pid is the one way this could lie, so on linux the command line
+  // is read back; elsewhere the pid check is all the OS will give us cheaply.
+  runningGame() {
+    let rec = null;
+    try { rec = JSON.parse(fs.readFileSync(this.gameStatePath(), 'utf8')); } catch (e) { return null; }
+    if (!rec || !rec.pid) return null;
+    let alive = false;
+    try { process.kill(rec.pid, 0); alive = true; } catch (e) { alive = !!(e && e.code === 'EPERM'); }
+    if (alive && process.platform === 'linux') {
+      try {
+        const cmd = fs.readFileSync('/proc/' + rec.pid + '/cmdline', 'utf8');
+        if (!/java/i.test(cmd)) alive = false;
+      } catch (e) { alive = false; }
+    }
+    if (!alive) { this.forgetGame(); return null; }
+    return { pid: rec.pid, versionId: rec.versionId || null, startedAt: rec.startedAt || null };
+  }
+
   stop() {
     // A launch he ended is not a crash. Without this flag the exit handler ran
     // the window check, found no window, and told him the game had failed right
     // after starting - every time he pressed STOP on a slow launch.
     this._stopped = true;
     if (this.child) { this.child.kill(); this.child = null; return true; }
+    const adopted = this.runningGame();
+    if (adopted) {
+      try { process.kill(adopted.pid); } catch (e) {
+        this.onLog('could not stop pid ' + adopted.pid + ': ' + (e && e.message ? e.message : e));
+        return false;
+      }
+      this.forgetGame();
+      this.onProgress({ phase: 'exited', label: 'Minecraft closed', stopped: true, percent: 100 });
+      return true;
+    }
     return false;
   }
 }

@@ -105,7 +105,7 @@
       "v.settings.version": "Version",
       "v.settings.updates.note": "On start, and every 10 minutes.",
       "v.settings.restart": "Restart Apex Client", "v.settings.restart.note": "Closes this window and opens it again.", "v.settings.restart.button": "Restart now",
-      "v.settings.restarting": "Restarting...", "v.settings.restart_failed": "The launcher could not restart itself: {why}", "v.settings.restart_unsupported": "Restarting needs the desktop app.", 
+      "v.settings.restarting": "Restarting...", "v.settings.restart_failed": "The launcher could not restart itself: {why}", "v.settings.restart_unsupported": "Restarting needs the desktop app.",
       "v.settings.updates": "Check for updates",
       "v.settings.sub": "Language, memory, Java and updates.",
       "v.settings.never": "Never",
@@ -265,7 +265,7 @@
       "v.settings.version": "الإصدار",
       "v.settings.updates.note": "مع بداية التشغيل وكل 10 دقائق.",
       "v.settings.restart": "إعادة تشغيل Apex Client", "v.settings.restart.note": "بيقفل النافذة ويفتحها تاني.", "v.settings.restart.button": "إعادة التشغيل",
-      "v.settings.restarting": "بيعيد التشغيل...", "v.settings.restart_failed": "اللانشر ما قدرش يعيد تشغيل نفسه: {why}", "v.settings.restart_unsupported": "إعادة التشغيل محتاجة تطبيق الديسكتوب.", 
+      "v.settings.restarting": "بيعيد التشغيل...", "v.settings.restart_failed": "اللانشر ما قدرش يعيد تشغيل نفسه: {why}", "v.settings.restart_unsupported": "إعادة التشغيل محتاجة تطبيق الديسكتوب.",
       "v.settings.updates": "التحقق من التحديثات",
       "v.settings.sub": "اللغة والذاكرة وجافا والتحديثات.",
       "v.settings.never": "أبدًا",
@@ -610,6 +610,13 @@
         if (codeEl) { codeEl.hidden = false; codeEl.textContent = res.userCode; }
         if (statusEl) statusEl.textContent = "Waiting for you to finish in the browser…";
         auth.open(res.verificationUri);
+      }).catch(function (err) {
+        // no catch here meant a rejected auth:begin left the panel on
+        // "Contacting Microsoft…" for ever, which is the dead state this panel
+        // was rebuilt to stop showing
+        var why = window.ApexErrorText(err, "Could not start the sign-in.");
+        if (statusEl) statusEl.textContent = why;
+        if (errEl) { errEl.textContent = why; errEl.hidden = false; }
       });
     });
     document.addEventListener("keydown", function (e) {
@@ -1252,7 +1259,10 @@ window.ApexErrorText = function (e, fallback) {
     } else if (p.phase === "error") {
       running = false;
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      var why = p.label || "Launch failed";
+      // main.js sets label to err.message, so this is the one sentence he sees
+      // when the game will not start: it goes through the same filter as every
+      // other error, not straight onto the bar
+      var why = window.ApexErrorText(p && p.label, "Launch failed");
       setStatus("Launch failed: " + why, "error");
       if (setPlay) setPlay("failed", "Launch failed");
       // the reason belongs on the screen, not only in the log: the button keeps
@@ -1807,13 +1817,20 @@ window.ApexErrorText = function (e, fallback) {
       };
       window.apexDesktop.mods.create(payload).then(function (res) {
         if (!res || !res.ok) {
-          errEl.textContent = res && res.error ? (window.prettyError ? window.prettyError(res.error) : String(res.error.message || res.error)) : "Could not create the project.";
+          // window.prettyError is never defined - the export is ApexPrettyError -
+          // so this guard was always false and this line never used a formatter
+          errEl.textContent = res && res.error ? window.ApexErrorText(res.error, "Could not create the project.") : "Could not create the project.";
           errEl.hidden = false;
           return;
         }
         createDialog.hidden = true;
         if (window.ApexEngine) window.ApexEngine.toast("Project created: " + res.project.name + " (" + res.project.id + ")");
         if (document.body.getAttribute("data-route") === "installed-mods") renderInstalled();
+      }).catch(function (err) {
+        // mods:create was the one handler in that block with no try/catch, so a
+        // throw arrived here as a rejection and the dialog said nothing at all
+        errEl.textContent = window.ApexErrorText(err, "Could not create the project.");
+        errEl.hidden = false;
       });
     });
   }
@@ -2531,7 +2548,7 @@ window.ApexErrorText = function (e, fallback) {
             toast(n ? "Added " + n + " mod file" + (n === 1 ? "" : "s") + " to " + currentVersion() + "." : "No .jar files were added.");
             document.dispatchEvent(new CustomEvent("apex:mods-changed"));
           } else {
-            toast("Could not add the file: " + (res.error || "unknown reason"));
+            toast("Could not add the file: " + window.ApexErrorText(res.error, "unknown reason"));
           }
         }).catch(function (err) { btn.removeAttribute("data-busy"); toast("Could not add the file: " + window.ApexErrorText(err)); });
       });
@@ -2584,7 +2601,10 @@ window.ApexErrorText = function (e, fallback) {
         byId[p.id] = p;
       });
       var merged = order.map(function (id) { return byId[id]; });
-      state.profiles = merged;
+      // state.profiles is set by the caller, and only after this resolves: a
+      // write the file refused must not leave a profile in memory that PLAY can
+      // start. It did, and the rejected profile became the active one, so PLAY
+      // made game/profiles/<id> - a folder nothing had ever recorded.
       var active = activeId;
       if (active === undefined) active = state.activeId;
       return desktop.prefs.set({ profiles: merged, activeProfile: active }).then(function (res) {
@@ -2624,9 +2644,12 @@ window.ApexErrorText = function (e, fallback) {
       var next = exists
         ? state.profiles.map(function (x) { return x.id === prof.id ? prof : x; })
         : state.profiles.concat([prof]);
-      state.profiles = next;
-      state.activeId = prof.id;
-      return persist(next, prof.id);
+      return persist(next, prof.id).then(function (saved) {
+        // only a write that took it puts the import in the list and makes it active
+        state.profiles = saved;
+        state.activeId = prof.id;
+        return saved;
+      });
     });
   }
 
@@ -2667,16 +2690,22 @@ window.ApexErrorText = function (e, fallback) {
       if (fabricForVersion) {
         state.activeId = fabricForVersion.id;
         var reuse = fabricForVersion;
-        return persist(state.profiles, reuse.id).then(function () { applyActive(); return reuse; })
+        return persist(state.profiles, reuse.id).then(function (saved) { state.profiles = saved; applyActive(); return reuse; })
           .catch(function (e) { saySaveFailed(e); return reuse; });
       }
       // The id is derived from the version, not from the clock: when the profile
       // list cannot be written, every PLAY would otherwise make a new folder with
       // the mod copied into it and none of them recorded anywhere.
       var made = { id: "fabric-" + String(want).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: "Fabric " + want, version: want, loader: "fabric", createdAt: Date.now() };
-      state.profiles = state.profiles.concat([made]);
+      // deliberate: the launch goes ahead on this profile's deterministic folder
+      // even when the list cannot be written, and saySaveFailed tells the screen.
+      // The id is derived from the version, so a failed save cannot make a second
+      // folder on the next PLAY.
+      var nextList = state.profiles.concat([made]);
+      state.profiles = nextList;
       state.activeId = made.id;
-      return persist(state.profiles, made.id).then(function () {
+      return persist(nextList, made.id).then(function (saved) {
+        state.profiles = saved;
         return desktop.versionsList().catch(function () { return {}; });
       }).then(function (data) {
         paintSelect((data && data.versions) || []);
@@ -2844,9 +2873,13 @@ window.ApexErrorText = function (e, fallback) {
     // first load answered used to be written over a list that was not there yet
     load().then(function () {
       var id = uniqueId(name);
-      state.profiles.push({ id: id, name: name, version: version, loader: loader, createdAt: Date.now() });
-      state.activeId = id;
-      return persist(state.profiles, id).then(function () {
+      // built beside the list, not pushed into it: a profile the file refuses
+      // must not be the active one, or PLAY starts in a folder nobody recorded
+      var nextList = (state.profiles || []).slice();
+      nextList.push({ id: id, name: name, version: version, loader: loader, createdAt: Date.now() });
+      return persist(nextList, id).then(function (saved) {
+        state.profiles = saved;
+        state.activeId = id;
         if (dlg) dlg.hidden = true;
         return desktop.versionsList().catch(function () { return {}; });
       }).then(function (data) {

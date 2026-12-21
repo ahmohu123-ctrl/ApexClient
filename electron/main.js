@@ -377,6 +377,7 @@ app.whenReady().then(async () => {
     // the app running and must not look like success
     return { ok: failed.length === 0 && closed.length > 0, closed, failed, pids: list.length, reason: reasons.join('; ') };
   });
+  handle('apex:running', () => (launcher ? launcher.runningGame() : null));
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {
     const next = Object.assign(readPrefs(), patch || {});
@@ -589,7 +590,18 @@ app.whenReady().then(async () => {
       return { ok: false, error: err.message };
     }
   });
-  handle('mods:create', async (_e, opts) => { const out = await mods.create(opts || {}); logLine('INFO ', 'project created: ' + out.dir); return { ok: true, project: out.project }; });
+  handle('mods:create', async (_e, opts) => {
+    // the only handler in this block with no try/catch: a throw from mods.create
+    // became a rejection the renderer had nothing to show
+    try {
+      const out = await mods.create(opts || {});
+      logLine('INFO ', 'project created: ' + out.dir);
+      return { ok: true, project: out.project };
+    } catch (err) {
+      logLine('ERROR', 'project create failed: ' + (err && err.message ? err.message : err));
+      return { ok: false, error: { message: err && err.message ? err.message : String(err) } };
+    }
+  });
   handle('mods:projects', async () => ({ ok: true, projects: await mods.projects() }));
   // a manual escape hatch: copy APEX Menu into the profile right now
   handle('mods:install-bundled', async (_e, opts) => {
@@ -741,6 +753,17 @@ app.whenReady().then(async () => {
     if (updateTimer.unref) updateTimer.unref();
   }
 
+
+  // The running bar is a fact about a process, and that process outlives this
+  // window. The pid is written down when the game spawns, so the window that
+  // comes back asks the same question the old one answered instead of showing
+  // PLAY over a live session.
+  win.webContents.once('did-finish-load', () => {
+    const still = launcher ? launcher.runningGame() : null;
+    if (!still) return;
+    logLine('INFO ', 'a game from an earlier launcher is still running (pid ' + still.pid + ')');
+    setTimeout(() => sendProgress({ phase: 'running', label: 'Minecraft is running', pid: still.pid, versionId: still.versionId, recovered: true }), 900);
+  });
 
   // dev hook: APEX_SHOT=/path.png renders the window once and exits (used to verify builds)
   if (process.env.APEX_SHOT) {
