@@ -201,7 +201,8 @@
       "k.t_update_none": "Nothing was updated.",
       "k.t_update_failed_tail": ", {n} failed",
       "k.st_downloading": "Downloading {n} files ({speed} MB/s) • {pct}%",
-      "k.st_java": "Java 21: {what}{mb}",
+      "k.st_java": "Java {ver}: {what}{mb}",
+      "k.st_java_downloading": "downloading",
       "k.st_java_preparing": "preparing",
       "k.st_launch_failed": "Launch failed: {why}",
       "k.st_no_version": "Launch failed: no Minecraft version is selected.",
@@ -219,6 +220,9 @@
       "k.t_could_not_optimize": "Could not optimize: {why}",
       "k.t_could_not_read_profiles": "Could not read the profile list: {why}",
       "k.t_could_not_save_profile": "Could not save this profile: {why}",
+      "k.t_profile_created": "Profile {name} created - it starts with an empty mods folder.",
+      "k.f_name_short": "Give the profile a name (at least 2 characters).",
+      "k.f_pick_version": "Pick a Minecraft version.",
       "k.t_could_not_stop": "Could not stop: {why}",
       "k.t_export_failed": "Export failed: {why}",
       "k.t_exported": "Exported {n} files ({mb} MB) to {path}",
@@ -439,7 +443,8 @@
       "k.t_update_none": "مفيش حاجة اتحدّثت.",
       "k.t_update_failed_tail": "، {n} فشل",
       "k.st_downloading": "بننزّل {n} ملف ({speed} م.ب/ث) • {pct}%",
-      "k.st_java": "جافا 21: {what}{mb}",
+      "k.st_java": "جافا {ver}: {what}{mb}",
+      "k.st_java_downloading": "بننزّل",
       "k.st_java_preparing": "بيتجهّز",
       "k.st_launch_failed": "اللعبة ما اشتغلتش: {why}",
       "k.st_no_version": "اللعبة ما اشتغلتش: مفيش إصدار ماينكرافت مختار.",
@@ -457,6 +462,9 @@
       "k.t_could_not_optimize": "ما قدرتش أحسّن الأداء: {why}",
       "k.t_could_not_read_profiles": "ما قدرتش أقرا لستة البروفايلات: {why}",
       "k.t_could_not_save_profile": "ما قدرتش أحفظ البروفايل ده: {why}",
+      "k.t_profile_created": "اتعمل بروفايل {name} - بيبدأ بمجلد مودات فاضي.",
+      "k.f_name_short": "اكتب اسم للبروفايل (حرفين على الأقل).",
+      "k.f_pick_version": "اختار إصدار ماينكرافت.",
       "k.t_could_not_stop": "ما قدرتش أوقف: {why}",
       "k.t_export_failed": "التصدير ما كملش: {why}",
       "k.t_exported": "صدّرت {n} ملف ({mb} ميجا) في {path}",
@@ -1381,8 +1389,13 @@ window.ApexErrorText = function (e, fallback) {
     } else if (p.phase === "java") {
       var mb = p.done ? " (" + Math.round(p.done / 1048576) + " MB" + (p.total ? " / " + Math.round(p.total / 1048576) + " MB" : "") + ")" : "";
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
-      setStatus(fill(T("k.st_java", "Java 21: {what}{mb}"), { what: p.label || T("k.st_java_preparing", "preparing"), mb: mb }), "downloading");
-      if (setPlay) setPlay("working", fill(T("k.p_java", "Downloading Java {ver}{pct}"), { ver: p.required ? " " + p.required : "", pct: p.percent ? " " + Math.round(p.percent) + "%" : "" }), p.percent);
+      // the Java version comes from the launcher's own label, not from the table:
+      // 26.x needs a different Java than 1.21.1, and a number written into the
+      // string said 21 on a screen that was downloading 25.
+      var need = p.required || (String(p.label || "").match(/(\d+)/) || [])[1] || "";
+      var javaWhat = p.label ? T("k.st_java_downloading", "downloading") : T("k.st_java_preparing", "preparing");
+      setStatus(fill(T("k.st_java", "Java {ver}: {what}{mb}"), { ver: need, what: javaWhat, mb: mb }), "downloading");
+      if (setPlay) setPlay("working", fill(T("k.p_java", "Downloading Java {ver}{pct}"), { ver: need ? " " + need : "", pct: p.percent ? " " + Math.round(p.percent) + "%" : "" }), p.percent);
     } else if (p.phase === "launching") {
       if (window.ApexArmWatchdog) window.ApexArmWatchdog();
       // the picker holds "profile:<id>" when a profile is active: printing that
@@ -3036,11 +3049,11 @@ window.ApexErrorText = function (e, fallback) {
     var version = (verIn && verIn.value || "").trim();
     var loader = (loaderIn && loaderIn.value || "").trim();
     if (name.length < 2) {
-      if (errEl) { errEl.textContent = "Give the profile a name (at least 2 characters)."; errEl.hidden = false; }
+      if (errEl) { errEl.textContent = T("k.f_name_short", "Give the profile a name (at least 2 characters)."); errEl.hidden = false; }
       return;
     }
     if (!version) {
-      if (errEl) { errEl.textContent = "Pick a Minecraft version."; errEl.hidden = false; }
+      if (errEl) { errEl.textContent = T("k.f_pick_version", "Pick a Minecraft version."); errEl.hidden = false; }
       return;
     }
     if (saveBtn) saveBtn.disabled = true;
@@ -3064,7 +3077,7 @@ window.ApexErrorText = function (e, fallback) {
         document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: id } }));
       }).catch(function (e) {
         // the profile is in memory but not in the file: say that, do not close
-        if (errEl) { errEl.textContent = "Could not save this profile: " + window.ApexErrorText(e); errEl.hidden = false; }
+        if (errEl) { errEl.textContent = fill(T("k.t_could_not_save_profile", "Could not save this profile: {why}"), { why: window.ApexErrorText(e) }); errEl.hidden = false; }
         toast(fill(T("k.t_could_not_save_profile", "Could not save this profile: {why}"), { why: window.ApexErrorText(e) }));
       });
     }).catch(function () {}).then(function () { if (saveBtn) saveBtn.disabled = false; });

@@ -46,6 +46,11 @@ window.apexDesktop = {
   await p.screenshot({ path: '/downloads/ar-download.png' });
 
   // a real launch failure, through the same handler
+  await p.evaluate(() => (window.__cbs||[]).forEach(cb => cb({ phase:'java', label:'Downloading Java 25', done:42000000, total:48000000, percent:87 })));
+  await new Promise(r => setTimeout(r, 500));
+  console.log('status-java', await p.evaluate(() => document.getElementById('status-text').textContent));
+  await p.screenshot({ path: '/downloads/ar-java.png' });
+
   await p.evaluate(() => (window.__cbs||[]).forEach(cb => cb({ phase:'running' })));
   await new Promise(r => setTimeout(r, 400));
   await p.evaluate(() => (window.__cbs||[]).forEach(cb => cb({ phase:'mods', count:3 })));
