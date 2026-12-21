@@ -805,6 +805,9 @@ html[dir="rtl"] .dc-title { text-align: right; }
 .dc-cta.is-update { background: rgba(232, 134, 42, .14); border: 1px solid rgba(232, 134, 42, .55); color: #e8862a; }
 .dc-cta.is-installed { background: transparent; border: 1px solid #3f7a45; color: #7fc98a; }
 .dc-desc { position: absolute; left: 14px; right: 12px; top: 127px; margin: 0; font: 400 11.5px/15px var(--ui-font); color: #9a9aa5; }
+/* a failure that is not the player's fault stays on the card, naming the
+   versions that do exist, instead of a toast that disappears */
+.dc-note { position: absolute; left: 14px; right: 12px; bottom: 8px; margin: 0; font: 600 11px/14px var(--ui-font); color: #e8862a; }
 
 /* downloads screen */
 .dl-big { position: relative; margin-top: 19px; height: 92px; background: #22222c; border: 1px solid #2f2f3a; border-radius: 10px; }

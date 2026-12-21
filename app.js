@@ -288,6 +288,16 @@
       "k.st_no_version": "Launch failed: no Minecraft version is selected.",
       "k.store_off": "اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.",
       "k.store_off_en": "This session cannot keep your settings: another program is using the port Apex Client saves your name and language on. Close it and reopen the launcher.",
+      "k.loader_note": "This profile is vanilla, so nothing in it can load mods. Converting it to Fabric lets the mod work, and the Minecraft version stays {ver}.",
+      "k.loader_convert": "Convert to Fabric and install",
+      "k.loader_cannot_check": "The launcher cannot check Fabric for this version right now.",
+      "k.loader_none": "Minecraft {ver} has no Fabric build, so this profile cannot take mods. Pick a version that has one in the version bar.",
+      "k.loader_nearest": "Minecraft {ver} has no Fabric build. The nearest versions that do: {list}",
+      "k.loader_switch_to": "Switch to {ver}",
+      "k.loader_could_not_save": "The profile could not be saved: {why}",
+      "k.lib_needs_loader": "The selected profile is vanilla, so it cannot run mods. Press INSTALL on any mod and the launcher offers to convert the profile to Fabric first.",
+      "k.mod_versions": "This mod is available for: {list}",
+      "k.mod_no_version": "No file of this mod matches this Minecraft version and loader.",
       "k.pf_need_title": "A profile is needed before adding mods",
       "k.pf_need_note": "A profile is the folder your mods go into, so the launcher needs one before the first mod.",
       "k.pf_need_create": "Create it and install",
@@ -616,6 +626,16 @@
       "k.st_no_version": "اللعبة ما اشتغلتش: مفيش إصدار ماينكرافت مختار.",
       "k.store_off": "اللانشر مش قادر يحفظ إعداداتك في الجلسة دي: برنامج تاني على الجهاز واخد المنفذ اللي بيحفظ فيه اسمك ولغتك. اقفل البرنامج التاني وأعد فتح اللانشر.",
       "k.pf_need_title": "محتاج بروفايل قبل ما تنزّل مود",
+      "k.loader_note": "البروفايل ده فانيلا، يعني مفيش حاجة فيه تشغّل المودات. لما نحوّله فابريك المود هيشتغل، وإصدار ماينكرافت هيفضل {ver} زي ما هو.",
+      "k.loader_convert": "حوّله لفابريك ونزّل",
+      "k.loader_cannot_check": "اللانشر مش قادر يتأكد من فابريك للإصدار ده دلوقتي.",
+      "k.loader_none": "إصدار {ver} مالوش فابريك، فالبروفايل ده مش هينفع فيه مودات. اختار إصدار ليه فابريك من شريط الإصدار.",
+      "k.loader_nearest": "إصدار {ver} مالوش فابريك. أقرب إصدارات ليها فابريك: {list}",
+      "k.loader_switch_to": "حوّله لـ {ver}",
+      "k.loader_could_not_save": "البروفايل ما اتحفظش: {why}",
+      "k.lib_needs_loader": "البروفايل اللي مختاره فانيلا، يعني مش هيقدر يشغّل مودات. اضغط تثبيت على أي مود واللانشر هيعرض عليك تحويل البروفايل لفابريك الأول.",
+      "k.mod_versions": "المود ده متاح لإصدارات: {list}",
+      "k.mod_no_version": "مفيش ملف للمود ده يناسب إصدار ماينكرافت واللودر دول.",
       "k.pf_need_note": "البروفايل هو الفولدر اللي المودات بتتحط فيه، فمحتاجين واحد قبل أول مود.",
       "k.pf_need_create": "اعمله ونزّل",
       "k.st_installed": "تم تثبيت {ver} - جاهز للعب",
@@ -1896,7 +1916,10 @@ window.ApexErrorText = function (e, fallback) {
   }
   function currentLoader() {
     var p = window.ApexProfile && window.ApexProfile.active();
-    if (p && p.loader) return p.loader;
+    // a profile with no loader is not a Fabric profile: falling through to the
+    // library's dropdown made INSTALL write a Fabric jar into a vanilla profile,
+    // where nothing can load it - the card said INSTALLED and the game had no mod
+    if (p) return p.loader || "";
     return state.loader || "fabric";
   }
 
@@ -2116,6 +2139,14 @@ window.ApexErrorText = function (e, fallback) {
     // newest one may paint.
     if (state.loading && !reset) return;
     if (document.body.getAttribute("data-route") !== "download-mods") return;
+    if (!currentLoader()) {
+      // listing Fabric results under a vanilla profile is how a mod gets
+      // installed where nothing can load it
+      grid.innerHTML = '<p style="grid-column:1/-1;color:#9a9aa5;font:400 13px/20px var(--ui-font);padding:18px 4px">' +
+        T("k.lib_needs_loader", "The selected profile is vanilla, so it cannot run mods. Press INSTALL on any mod and the launcher offers to convert the profile to Fabric first.") + '</p>';
+      setMore("hidden");
+      return;
+    }
     if (reset) { state.offset = 0; state.ended = false; grid.innerHTML = ""; }
     var seq = ++state.reqSeq;
     state.loading = true;
@@ -2344,6 +2375,19 @@ window.ApexErrorText = function (e, fallback) {
             btn.className = "dc-cta is-update";
             btn.textContent = T("k.failed_upper", "FAILED");
             var why = (res && res.error) ? window.ApexErrorText(res.error, "unknown reason") : ((res && res.message) || "unknown reason");
+            // "no file for your version" is not a mystery: name the versions that
+            // do exist, on the card, where it stays until the next press
+            if (res && res.code === "no-version") {
+              var card = btn.parentNode;
+              var line = card && card.querySelector ? card.querySelector(".dc-note") : null;
+              if (!line && card && card.appendChild) { line = document.createElement("p"); line.className = "dc-note"; card.appendChild(line); }
+              if (line) {
+                line.textContent = (res.available && res.available.length)
+                  ? fill(T("k.mod_versions", "This mod is available for: {list}"), { list: res.available.join(", ") })
+                  : T("k.mod_no_version", "No file of this mod matches this Minecraft version and loader.");
+                line.hidden = false;
+              }
+            }
             if (window.ApexEngine) window.ApexEngine.toast(fill(T("k.t_install_failed", "Install failed: {why}"), { why: why }));
             if (window.apexDesktop.log && window.apexDesktop.log.note) window.apexDesktop.log.note("mod install failed: " + id + " :: " + why);
           }
@@ -2364,6 +2408,15 @@ window.ApexErrorText = function (e, fallback) {
       if (btn.classList.contains("is-installed") || btn.classList.contains("is-busy")) return;
       var id = btn.getAttribute("data-install");
       var pid = profileId();
+      var profNow = window.ApexProfile && window.ApexProfile.active ? window.ApexProfile.active() : null;
+      if (pid && profNow && !profNow.loader && window.ApexProfile.askForLoader) {
+        // a vanilla profile cannot load a mod: say what converting does, then do it
+        window.ApexProfile.askForLoader(currentVersion()).then(function (converted) {
+          if (!converted) return;
+          beginModInstall(btn, id, pid);
+        });
+        return;
+      }
       if (!pid && window.ApexProfile && window.ApexProfile.needForInstall) {
         window.ApexProfile.needForInstall(currentVersion()).then(function (prof) {
           if (!prof) return;               // cancelled: the mod stays on screen
@@ -3136,6 +3189,89 @@ window.ApexErrorText = function (e, fallback) {
     });
   }
 
+  // ---- a profile with no loader, asked for by an INSTALL press -------------
+  // Converting is a change to his profile, so it is said in one line first and it
+  // never converts into a version that has no Fabric build.
+  var loaderAsk = null;
+
+  function askForLoader(version) {
+    return new Promise(function (resolve) {
+      var d = document.getElementById("loader-dialog");
+      if (!d) { resolve(false); return; }
+      loaderAsk = resolve;
+      var note = document.getElementById("loader-note");
+      var err = document.getElementById("loader-error");
+      var ok = document.getElementById("loader-confirm");
+      var cancel = document.getElementById("loader-cancel");
+      var p = active();
+      var v = (p && p.version) || version || "";
+      if (note) note.textContent = fill(T("k.loader_note", "This profile is vanilla, so nothing in it can load mods. Converting it to Fabric lets the mod work, and the Minecraft version stays {ver}."), { ver: v });
+      if (err) { err.hidden = true; err.textContent = ""; }
+      if (ok) { ok.hidden = false; ok.textContent = T("k.loader_convert", "Convert to Fabric and install"); }
+      if (cancel) cancel.hidden = false;
+      d.hidden = false;
+
+      function done(v2) { d.hidden = true; loaderAsk = null; resolve(v2); }
+
+      if (cancel) cancel.onclick = function () { done(false); };
+      if (ok) ok.onclick = function () {
+        var bridge = window.apexDesktop && window.apexDesktop.mods;
+        if (!bridge || !bridge.fabricFor) { if (err) { err.textContent = T("k.loader_cannot_check", "The launcher cannot check Fabric for this version right now."); err.hidden = false; } return; }
+        if (ok) ok.disabled = true;
+        bridge.fabricFor(v).then(function (res) {
+          if (ok) ok.disabled = false;
+          if (res && res.ok) {
+            var prof = active();
+            if (!prof) { done(false); return; }
+            prof.loader = "fabric";
+            var next = (state.profiles || []).map(function (x) { return x.id === prof.id ? prof : x; });
+            persist(next, prof.id).then(function (saved) {
+              state.profiles = saved;
+              done(true);
+              document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: prof.id } }));
+            }).catch(function (e) {
+              if (err) { err.textContent = fill(T("k.loader_could_not_save", "The profile could not be saved: {why}"), { why: window.ApexErrorText(e) }); err.hidden = false; }
+            });
+            return;
+          }
+          // no Fabric for this version: offer the nearest ones that have it
+          var near = (res && res.nearest) || [];
+          if (!near.length) {
+            if (err) { err.textContent = fill(T("k.loader_none", "Minecraft {ver} has no Fabric build, so this profile cannot take mods. Pick a version that has one in the version bar."), { ver: v }); err.hidden = false; }
+            return;
+          }
+          if (err) { err.textContent = fill(T("k.loader_nearest", "Minecraft {ver} has no Fabric build. The nearest versions that do: {list}"), { ver: v, list: near.join(" / ") }); err.hidden = false; }
+          if (ok) ok.hidden = true;
+          near.forEach(function (nv, i) {
+            var b = document.createElement("button");
+            b.className = "btn";
+            b.type = "button";
+            b.textContent = fill(T("k.loader_switch_to", "Switch to {ver}"), { ver: nv });
+            b.onclick = function () {
+              var prof = active();
+              if (!prof) { done(false); return; }
+              prof.loader = "fabric";
+              prof.version = nv;
+              var next = (state.profiles || []).map(function (x) { return x.id === prof.id ? prof : x; });
+              persist(next, prof.id).then(function (saved) {
+                state.profiles = saved;
+                done(true);
+                document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: prof.id } }));
+              }).catch(function (e) {
+                if (err) { err.textContent = fill(T("k.loader_could_not_save", "The profile could not be saved: {why}"), { why: window.ApexErrorText(e) }); err.hidden = false; }
+              });
+            };
+            var actions = d.querySelector(".dialog-actions");
+            if (actions) actions.insertBefore(b, actions.firstChild);
+          });
+        }).catch(function () {
+          if (ok) ok.disabled = false;
+          if (err) { err.textContent = T("k.loader_cannot_check", "The launcher cannot check Fabric for this version right now."); err.hidden = false; }
+        });
+      };
+    });
+  }
+
   function answerInstall(prof) {
     if (!installAsk) return;
     var resolve = installAsk;
@@ -3293,7 +3429,7 @@ window.ApexErrorText = function (e, fallback) {
     });
   }
 
-  window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); }, ensureForLaunch: ensureForLaunch, needForInstall: needForInstall };
+  window.ApexProfile = { active: active, list: function () { return state.profiles.slice(); }, ensureForLaunch: ensureForLaunch, needForInstall: needForInstall, askForLoader: askForLoader };
   window.ApexProfileImport = importProfile;
 
   function save(patch) {

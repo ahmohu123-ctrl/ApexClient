@@ -77,6 +77,9 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     search: (opts) => ipcRenderer.invoke('mods:search', opts),
     tags: () => ipcRenderer.invoke('mods:tags'),
     install: (opts) => ipcRenderer.invoke('mods:install', opts),
+    // does Fabric exist for this Minecraft version? asked before a profile is
+    // converted, so it is never converted into a version that cannot load mods
+    fabricFor: (v) => ipcRenderer.invoke('apex:fabric-for', v),
     list: (opts) => ipcRenderer.invoke('mods:list', opts),
     create: (opts) => ipcRenderer.invoke('mods:create', opts),
     projects: () => ipcRenderer.invoke('mods:projects'),

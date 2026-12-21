@@ -410,7 +410,24 @@ class Mods {
     let versions = await this.versions(projectId, { loader: wantLoader, gameVersion });
     if (!versions || !versions.length) versions = await this.versions(projectId, { loader: wantLoader, gameVersion: '' });
     if (!versions || !versions.length) versions = await this.versions(projectId, { loader: '', gameVersion });
-    if (!versions || !versions.length) throw new Error('No file matches ' + wantLoader + ' / ' + gameVersion);
+    if (!versions || !versions.length) {
+      // "no file matches" alone leaves him with nowhere to go: the versions that
+      // DO exist for this mod are the answer, so they travel with the failure
+      let available = [];
+      try {
+        const all = await this.versions(projectId, { loader: wantLoader, gameVersion: '' });
+        const seen = {};
+        for (const v of (all || [])) {
+          for (const gv of (v.game_versions || [])) if (!seen[gv]) { seen[gv] = 1; available.push(gv); }
+        }
+        available = available.slice(0, 8);
+      } catch (e) { /* the message still stands without the list */ }
+      const err = new Error('No file matches ' + wantLoader + ' / ' + gameVersion);
+      err.code = 'no-version';
+      err.available = available;
+      err.loader = wantLoader;
+      throw err;
+    }
     const v = versions[0];
     const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
     if (!file) throw new Error('No file in that version');

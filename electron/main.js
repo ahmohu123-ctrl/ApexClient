@@ -687,7 +687,32 @@ app.whenReady().then(async () => {
       return { ok: true, ...out };
     } catch (err) {
       logLine('ERROR', 'mod install failed: ' + opts.projectId + ' (' + (opts.gameVersion || '?') + ' / ' + (opts.loader || '?') + '): ' + err.message);
-      return { ok: false, error: err.message };
+      return { ok: false, error: err.message, code: err.code || null, available: err.available || [], loader: err.loader || null };
+    }
+  });
+  // Does Fabric exist for this Minecraft version? Converting a profile to Fabric
+  // on a version that has no Fabric build would leave it broken, so the page asks
+  // before it converts instead of finding out at launch.
+  handle('apex:fabric-for', async (_e, mcVersion) => {
+    const v = String(mcVersion || '').trim();
+    if (!v) return { ok: false, error: 'no version' };
+    try {
+      const res = await fetch('https://meta.fabricmc.net/v2/versions/loader/' + encodeURIComponent(v));
+      if (!res.ok) return { ok: false, error: 'HTTP ' + res.status };
+      const list = await res.json();
+      const ok = Array.isArray(list) && list.length > 0;
+      if (ok) return { ok: true, version: v };
+      // this version has no Fabric build: name the nearest ones that do, so the
+      // page can offer a real choice instead of converting into a broken profile
+      let nearest = [];
+      try {
+        const all = await fetch('https://meta.fabricmc.net/v2/versions/game');
+        const games = (await all.json()).filter((g) => g && g.stable).map((g) => g.version);
+        nearest = games.filter((g) => g !== v).slice(0, 3);
+      } catch (e) { /* the answer "no" still stands without a list */ }
+      return { ok: false, version: v, nearest };
+    } catch (err) {
+      return { ok: false, error: err.message, unknown: true };
     }
   });
   handle('mods:import', async (_e, opts) => {
