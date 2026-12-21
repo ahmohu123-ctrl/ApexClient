@@ -89,6 +89,10 @@ jobs:
             dist/ApexClient-Setup-*.exe
             dist/ApexClient-Portable-*.exe
             dist/latest.yml
+            # APEX Optimize is not installed by the launcher and not bundled into a
+            # profile: it is a jar a player downloads himself if he wants it
+            assets/optimize/apexoptimize-*.jar
+            assets/optimize/index.json
           fail_on_unmatched_files: false
           generate_release_notes: true
           # a tag must never become the answer to releases/latest on its own:
