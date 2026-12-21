@@ -570,6 +570,11 @@
   </div>
 
   <!-- ============================================================ game screens -->
+  <!-- The menu in here is the mod's own menu, shown as it is inside Minecraft.
+       It is reached only by the preview (?screen=pause, ?screen=apex-settings),
+       never by a click: the settings button in it has no handler. Its labels stay
+       English on purpose - they copy the in-game menu, and translating them would
+       make the preview disagree with the screen it depicts. Do not "fix" them. -->
   <div class="game-shell" id="game-shell" aria-hidden="true">
     <div class="game-bg" id="game-bg"></div>
 

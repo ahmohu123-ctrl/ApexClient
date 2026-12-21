@@ -475,7 +475,9 @@ app.whenReady().then(async () => {
     try {
       await launcher.prepare(id);
       logLine('INFO ', 'install finished: ' + id);
-      sendProgress({ phase: 'download', label: 'done', percent: 100, done: 1, total: 1, speed: 0, eta: 0, files: 1 });
+      // an Install ends on its own state, not on the download sentence: the
+      // version is on disk and PLAY is ready to use it
+      sendProgress({ phase: 'installed', versionId: id, percent: 100, done: 1, total: 1, speed: 0, eta: 0, files: 1 });
       return { ok: true, versionId: id };
     } catch (err) {
       logLine('ERROR', 'install failed for ' + id + ': ' + (err && err.message ? err.message : err));

@@ -286,6 +286,7 @@
       "k.st_java_preparing": "preparing",
       "k.st_launch_failed": "Launch failed: {why}",
       "k.st_no_version": "Launch failed: no Minecraft version is selected.",
+      "k.st_installed": "Installed {ver} - ready to play",
       "k.st_ready": "Ready to play",
       "k.st_running": "Minecraft is running",
       "k.st_starting": "Starting Minecraft {ver}",
@@ -608,6 +609,7 @@
       "k.st_java_preparing": "بيتجهّز",
       "k.st_launch_failed": "اللعبة ما اشتغلتش: {why}",
       "k.st_no_version": "اللعبة ما اشتغلتش: مفيش إصدار ماينكرافت مختار.",
+      "k.st_installed": "تم تثبيت {ver} - جاهز للعب",
       "k.st_ready": "جاهز للعب",
       "k.st_running": "ماينكرافت شغالة",
       "k.st_starting": "بشغّل ماينكرافت {ver}",
@@ -1660,6 +1662,18 @@ window.ApexErrorText = function (e, fallback) {
       if (window.ApexEngine && window.ApexEngine.toast) {
         window.ApexEngine.toast(T("k.t_running", "Minecraft is running."));
       }
+    } else if (p.phase === "installed") {
+      // an Install is not a launch. It used to end on the download sentence and
+      // the launcher's stall watch kept saying "still working" afterwards, so a
+      // version could be installed with the button still reading "Downloading
+      // files" and no way out but a restart.
+      running = false;
+      files.forEach(function (f) { f.state = "done"; f.finishedAt = Date.now(); f.percent = 100; f.speed = 0; });
+      renderList();
+      var dlPanel = document.getElementById("dl-big");
+      if (dlPanel) dlPanel.hidden = true;
+      setStatus(fill(T("k.st_installed", "Installed {ver} - ready to play"), { ver: p.versionId || (versionSelect ? String(versionSelect.value || "") : "") }), "ready");
+      if (setPlay) setPlay("idle");
     } else if (p.phase === "exited") {
       running = false;
       setStatus(T("k.st_ready", "Ready to play"), "ready");

@@ -220,8 +220,23 @@ class Launcher {
     this._stall = null;
   }
 
+  // prepare() arms the stall watch on its first line, and the only
+  // stopStallWatch() in this file used to sit inside the launch path's finally.
+  // An Install runs prepare() and never launches, so the watch outlived it: 15s
+  // later it announced a stall at "downloading done" and the screen stayed on
+  // "Downloading files" until the app was restarted. The watch belongs to
+  // prepare, so prepare stops it on both paths, success and failure, and
+  // _launch re-arms it for the steps that come after.
   async prepare(id, opts = {}) {
     this.startStallWatch();
+    try {
+      return await this._prepare(id, opts);
+    } finally {
+      this.stopStallWatch();
+    }
+  }
+
+  async _prepare(id, opts = {}) {
     this.step('Checking files');
     const v = await this.versionJson(id);
     // the version JSON says exactly which Java it was built for (25 for 26.4.1);
@@ -828,6 +843,7 @@ class Launcher {
   }
 
   async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
+    this.startStallWatch();
     const id = versionId;
     const prep = await this.prepare(id);
     const v = prep.version;
