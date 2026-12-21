@@ -1050,7 +1050,10 @@ class Launcher {
       // JDK 24 and later refuse to load an agent into a running JVM unless this is
       // asked for, and the bridge's class query needs exactly that. On 21 it is a
       // no-op, so it is safe on every version the launcher supports.
-      '-XX:+EnableDynamicAgentLoading'];
+      '-XX:+EnableDynamicAgentLoading',
+      // and the attach API refuses to attach a JVM to itself unless it is told that
+      // is allowed, which is what the bridge asks it to do
+      '-Djdk.attach.allowAttachSelf=true'];
 
     if (v.logging && v.logging.client && v.logging.client.file) {
       const logFile = path.join(p.assets, 'log_configs', v.logging.client.file.id);
