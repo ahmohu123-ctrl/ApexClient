@@ -179,6 +179,53 @@
       "k.no_results_here_try_another_tab_or_version": "No results here. Try another tab or version.",
       "k.create": "Create",
       "k.import_mod_file_jar": "Import Mod File (.jar)",
+      "v.versions.reading": "Reading the version list from Mojang…",
+      "k.add_mod_jar": "Add Mod (.jar)",
+      "account.ms.step": "Open the link below and enter this code:",
+      "k.java_auto_row_unchecked": "Auto · could not check",
+      "k.err_no_reason_short": "the launcher did not say why",
+      "k.e_dl_files": "Could not download {n} required files, so the game was not started. Check the connection and press PLAY again.",
+      "k.e_dl_fabric": "Could not download a Fabric library, so the game was not started. Check the connection and press PLAY again.",
+      "k.e_fabric_dl": "Fabric could not be downloaded for this version. Check the connection and press PLAY again.",
+      "k.e_fabric_none": "Fabric has no build for this Minecraft version.",
+      "k.e_java_dl": "Java {ver} could not be downloaded. Press PLAY to try again.",
+      "k.e_java_unpack": "Java {ver} could not be unpacked. Press PLAY to try again.",
+      "k.e_java_nobin": "Java {ver} was unpacked but has no bin folder. Press PLAY to try again.",
+      "k.e_java_noexe": "Java {ver} was installed but its executable is missing. Press PLAY to try again.",
+      "k.e_java_missing": "The Java this version needs was not found. Let the launcher download one, or pick one in Settings.",
+      "k.e_java_old": "This Minecraft version needs Java {need}, and the launcher found an older one. Press PLAY and the launcher will get it.",
+      "k.e_version_unknown": "That Minecraft version is not one Mojang publishes.",
+      "k.e_game_running": "A game is already running. Close it, or use Forget the running game in Settings.",
+      "k.e_no_profile": "There is no profile to start. Pick one and press PLAY again.",
+      "k.e_no_profile_mods": "There is no profile yet, so there is no mods folder. Create a profile first.",
+      "k.e_checksum": "The downloaded file did not match its checksum, so it was deleted. Try again.",
+      "k.e_uninstall_os": "Uninstall only works on Windows.",
+      "k.e_uninstall_none": "Windows has no uninstall entry for Apex Client.",
+      "k.e_project_name": "Give the project a name (at least 2 characters).",
+      "k.e_no_file": "There is no file for that loader and version.",
+      "k.e_azure": "That does not look like an Azure application id.",
+      "k.ms_contacting": "Contacting Microsoft…",
+      "k.ms_signin_failed": "Could not start the sign-in.",
+      "k.ms_id_rejected": "That client id was not accepted.",
+      "k.update_all_mods": "Update all mods",
+      "k.install_missing": "Install missing",
+      "k.modrinth_unreachable": "Could not reach Modrinth.",
+      "k.install_menu": "Install APEX Menu",
+      "k.err_create_project": "Could not create the project.",
+      "k.could_not_clear": "Could not clear it.",
+      "k.mem_tight": "Allocated to the game. This machine has about {total} GB of RAM, which is less than Minecraft needs. {max} GB is the most it can be given and the game may still struggle.",
+      "k.mem_plan": "Allocated to the game. This machine has {total} GB, so {max} GB is the most the game can be given.",
+      "k.ms_id_prompt": "Azure application (client) id for Microsoft sign-in (leave empty to clear):",
+      "k.ms_id_saved": "Saved. Microsoft sign-in is configured - try the account panel.",
+      "k.ms_id_cleared": "Cleared. Microsoft sign-in not configured. Offline play works now.",
+      "k.ms_id_save_failed": "Could not save the client id.",
+      "k.err_unknown": "Unknown error",
+      "k.installing_dots": "Installing...",
+      "k.downloading_upper": "DOWNLOADING {pct}%",
+      "k.already_there": "Already there",
+      "k.server_bad_address": "That does not look like a server address (for example mc.example.net or play.example.net:25565).",
+      "k.uninstall_confirm": "Uninstall Apex Client? Your Minecraft data and mods are not touched.",
+      "k.err_no_reason": "The launcher did not report a reason.",
       "k.java_auto_row": "Auto · Java {ver}",
       "k.java_auto_row_unknown": "Auto · not found",
       "k.st_mod_downloading": "Downloading {file} • {pct}%{speed}",
@@ -444,6 +491,53 @@
       "k.no_results_here_try_another_tab_or_version": "لا توجد نتائج هنا. جرّب تبويبًا أو إصدارًا آخر.",
       "k.create": "إنشاء",
       "k.import_mod_file_jar": "استيراد ملف مود (.jar)",
+      "v.versions.reading": "بقرا لستة الإصدارات من موجانج…",
+      "k.add_mod_jar": "ضيف مود (.jar)",
+      "account.ms.step": "افتح اللينك اللي تحت واكتب الكود ده:",
+      "k.java_auto_row_unchecked": "تلقائي · ما قدرتش أتأكد",
+      "k.err_no_reason_short": "اللانشر ما قالش السبب",
+      "k.e_dl_files": "ما قدرتش أنزّل {n} ملف مطلوب، فاللعبة ما اشتغلتش. اتأكد من النت واضغط PLAY تاني.",
+      "k.e_dl_fabric": "ما قدرتش أنزّل مكتبة فابريك، فاللعبة ما اشتغلتش. اتأكد من النت واضغط PLAY تاني.",
+      "k.e_fabric_dl": "فابريك ما اتنزّلتش للإصدار ده. اتأكد من النت واضغط PLAY تاني.",
+      "k.e_fabric_none": "فابريك ملهاش نسخة للإصدار ده من ماينكرافت.",
+      "k.e_java_dl": "جافا {ver} ما اتنزّلتش. اضغط PLAY عشان تجرب تاني.",
+      "k.e_java_unpack": "ما قدرتش أفك ضغط جافا {ver}. اضغط PLAY عشان تجرب تاني.",
+      "k.e_java_nobin": "جافا {ver} اتفكت بس مفيش فيها مجلد bin. اضغط PLAY عشان تجرب تاني.",
+      "k.e_java_noexe": "جافا {ver} اتثبتت بس ملف التشغيل مش موجود. اضغط PLAY عشان تجرب تاني.",
+      "k.e_java_missing": "الجافا اللي الإصدار ده محتاجها مش موجودة. سيب اللانشر ينزّلها، أو اختار واحدة من الإعدادات.",
+      "k.e_java_old": "الإصدار ده محتاج جافا {need}، واللانشر لقى واحدة أقدم. اضغط PLAY وهو هينزّلها.",
+      "k.e_version_unknown": "الإصدار ده مش من الإصدارات اللي موجانج بتنزلها.",
+      "k.e_game_running": "فيه لعبة شغالة خلاص. اقفلها، أو استخدم \"انسَ اللعبة الشغالة\" في الإعدادات.",
+      "k.e_no_profile": "مفيش بروفايل يتشغّل. اختار واحد واضغط PLAY تاني.",
+      "k.e_no_profile_mods": "مفيش بروفايل لسه، فمفيش مجلد مودات. اعمل بروفايل الأول.",
+      "k.e_checksum": "الملف اللي اتنزّل ما طابقش الـ checksum، فاتمسح. جرّب تاني.",
+      "k.e_uninstall_os": "الإزالة بتشتغل على ويندوز بس.",
+      "k.e_uninstall_none": "ويندوز مفيهوش إدخال إزالة لـ Apex Client.",
+      "k.e_project_name": "اكتب اسم للمشروع (حرفين على الأقل).",
+      "k.e_no_file": "مفيش ملف للودر والإصدار دول.",
+      "k.e_azure": "ده مش شكل معرّف تطبيق Azure.",
+      "k.ms_contacting": "بنتواصل مع مايكروسوفت…",
+      "k.ms_signin_failed": "ما قدرتش أبدأ تسجيل الدخول.",
+      "k.ms_id_rejected": "المعرّف ده مش مقبول.",
+      "k.update_all_mods": "حدّث كل المودات",
+      "k.install_missing": "ثبّت الناقص",
+      "k.modrinth_unreachable": "ما قدرتش أوصل لـ Modrinth.",
+      "k.install_menu": "ثبّت APEX Menu",
+      "k.err_create_project": "ما قدرتش أعمل المشروع.",
+      "k.could_not_clear": "ما قدرتش أمسحه.",
+      "k.mem_tight": "المخصص للعبة. الجهاز ده فيه حوالي {total} جيجا رام، وده أقل من اللي ماينكرافت محتاجاه. أقصى حاجة ممكن تاخدها {max} جيجا واللعبة ممكن تعلّ.",
+      "k.mem_plan": "المخصص للعبة. الجهاز فيه {total} جيجا، فأقصى حاجة تتديها للعبة {max} جيجا.",
+      "k.ms_id_prompt": "معرّف تطبيق Azure لتسجيل الدخول بمايكروسوفت (سيبه فاضي عشان تمسحه):",
+      "k.ms_id_saved": "اتحفظ. تسجيل الدخول بمايكروسوفت اتظبط - جرّبه من لوحة الحساب.",
+      "k.ms_id_cleared": "اتمسح. تسجيل الدخول بمايكروسوفت مش متظبط. اللعب أوفلاين شغال.",
+      "k.ms_id_save_failed": "ما قدرتش أحفظ المعرّف.",
+      "k.err_unknown": "خطأ مش معروف",
+      "k.installing_dots": "بثبّت...",
+      "k.downloading_upper": "بننزّل {pct}%",
+      "k.already_there": "موجود خلاص",
+      "k.server_bad_address": "ده مش شكل عنوان سيرفر (مثال: mc.example.net أو play.example.net:25565).",
+      "k.uninstall_confirm": "تشيل Apex Client؟ بيانات ماينكرافت والمودات مش هتتأثر.",
+      "k.err_no_reason": "اللانشر ما قالش السبب.",
       "k.java_auto_row": "تلقائي · جافا {ver}",
       "k.java_auto_row_unknown": "تلقائي · مش موجود",
       "k.st_mod_downloading": "بننزّل {file} • {pct}%{speed}",
@@ -813,25 +907,25 @@
         return;
       }
       if (panel) panel.hidden = false;
-      if (statusEl) statusEl.textContent = "Contacting Microsoft…";
+      if (statusEl) statusEl.textContent = T("k.ms_contacting", "Contacting Microsoft…");
       auth.begin().then(function (res) {
         if (!res || !res.ok) {
           if (codeEl) codeEl.hidden = true;
           // errors come back as {message, channel, ...}: showing the object
           // itself is how the panel used to print "[object Object]"
-          var why = res && res.error ? window.ApexErrorText(res.error, "Could not start the sign-in.") : "Could not start the sign-in.";
+          var why = res && res.error ? window.ApexErrorText(res.error, T("k.ms_signin_failed", "Could not start the sign-in.")) : T("k.ms_signin_failed", "Could not start the sign-in.");
           if (statusEl) statusEl.textContent = why;
           if (errEl) { errEl.textContent = why; errEl.hidden = false; }
           return;
         }
         if (codeEl) { codeEl.hidden = false; codeEl.textContent = res.userCode; }
-        if (statusEl) statusEl.textContent = "Waiting for you to finish in the browser…";
+        if (statusEl) statusEl.textContent = T("k.ms_waiting", "Waiting for you to finish in the browser…");
         auth.open(res.verificationUri);
       }).catch(function (err) {
         // no catch here meant a rejected auth:begin left the panel on
-        // "Contacting Microsoft…" for ever, which is the dead state this panel
+        // T("k.ms_contacting", "Contacting Microsoft…") for ever, which is the dead state this panel
         // was rebuilt to stop showing
-        var why = window.ApexErrorText(err, "Could not start the sign-in.");
+        var why = window.ApexErrorText(err, T("k.ms_signin_failed", "Could not start the sign-in."));
         if (statusEl) statusEl.textContent = why;
         if (errEl) { errEl.textContent = why; errEl.hidden = false; }
       });
@@ -1102,11 +1196,45 @@ window.ApexShortReason = function (s) {
   }
   return t;
 };
+// The main process reports failures in English and they arrive here verbatim, so
+// this one function is where they become Arabic: a pattern per sentence, with the
+// version, the file name and the reason left exactly as they came.
+window.APEX_ERROR_PATTERNS = [
+  [/^Could not download (\d+) required file/, "k.e_dl_files", "Could not download {n} required files, so the game was not started. Check the connection and press PLAY again."],
+  [/^Could not download Fabric library /, "k.e_dl_fabric", "Could not download a Fabric library, so the game was not started. Check the connection and press PLAY again."],
+  [/^Fabric could not be downloaded for Minecraft /, "k.e_fabric_dl", "Fabric could not be downloaded for this version. Check the connection and press PLAY again."],
+  [/^Fabric has no loader for Minecraft /, "k.e_fabric_none", "Fabric has no build for this Minecraft version."],
+  [/^Java (\S+) download failed/, "k.e_java_dl", "Java {ver} could not be downloaded. Press PLAY to try again."],
+  [/^Java (\S+) could not be unpacked/, "k.e_java_unpack", "Java {ver} could not be unpacked. Press PLAY to try again."],
+  [/^Java (\S+) unpacked but has no bin folder/, "k.e_java_nobin", "Java {ver} was unpacked but has no bin folder. Press PLAY to try again."],
+  [/^Java (\S+) was installed but its java executable is missing/, "k.e_java_noexe", "Java {ver} was installed but its executable is missing. Press PLAY to try again."],
+  [/^Java was not found at /, "k.e_java_missing", "The Java this version needs was not found. Let the launcher download one, or pick one in Settings."],
+  [/^Minecraft (\S+) needs Java (\d+)/, "k.e_java_old", "This Minecraft version needs Java {need}, and the launcher found an older one. Press PLAY and the launcher will get it."],
+  [/^Unknown version: /, "k.e_version_unknown", "That Minecraft version is not one Mojang publishes."],
+  [/^A game is already running/, "k.e_game_running", "A game is already running. Close it, or use Forget the running game in Settings."],
+  [/^This launch has no profile/, "k.e_no_profile", "There is no profile to start. Pick one and press PLAY again."],
+  [/^There is no profile yet/, "k.e_no_profile_mods", "There is no profile yet, so there is no mods folder. Create a profile first."],
+  [/^The downloaded file did not match its checksum/, "k.e_checksum", "The downloaded file did not match its checksum, so it was deleted. Try again."],
+  [/^Uninstall is only available on Windows/, "k.e_uninstall_os", "Uninstall only works on Windows."],
+  [/^Windows has no uninstall entry/, "k.e_uninstall_none", "Windows has no uninstall entry for Apex Client."],
+  [/^Give the project a name/, "k.e_project_name", "Give the project a name (at least 2 characters)."],
+  [/^No file matches /, "k.e_no_file", "There is no file for that loader and version."],
+  [/^That does not look like an Azure application/, "k.e_azure", "That does not look like an Azure application id."]
+];
 window.ApexErrorText = function (e, fallback) {
   var m = e && e.message ? String(e.message) : String(e == null ? "" : e);
   m = m.replace(/^Error invoking remote method '[^']*':\s*/i, "").replace(/^Error:\s*/i, "");
   m = m.split("\n")[0].trim();
-  return m || fallback || "the launcher did not say why";
+  if (document.documentElement.lang === "ar") {
+    for (var i = 0; i < window.APEX_ERROR_PATTERNS.length; i += 1) {
+      var hit = m.match(window.APEX_ERROR_PATTERNS[i][0]);
+      if (hit) {
+        var args = { ver: hit[1] || "", n: hit[1] || "", need: hit[2] || "" };
+        return window.fill(T(window.APEX_ERROR_PATTERNS[i][1], window.APEX_ERROR_PATTERNS[i][2]), args);
+      }
+    }
+  }
+  return m || fallback || T("k.err_no_reason_short", "the launcher did not say why");
 };
 /* ============================================================ desktop bridge
    In the Electron app window.apexDesktop exists; in a plain browser it does not,
@@ -1141,7 +1269,7 @@ window.ApexErrorText = function (e, fallback) {
   // Electron wraps handler failures in "Error invoking remote method 'x': Error: ..."
   // Show the part that actually explains what went wrong.
   function prettyError(err) {
-    if (!err) return "Unknown error";
+    if (!err) return T("k.err_unknown", "Unknown error");
     if (typeof err === "string") return err;
     if (err.message) {
       return String(err.message)
@@ -1158,7 +1286,7 @@ window.ApexErrorText = function (e, fallback) {
     if (!window.apexDesktop || !window.apexDesktop.uninstall) unBtn.hidden = true;
     unBtn.addEventListener("click", function (e) {
       e.preventDefault();
-      if (!window.confirm("Uninstall Apex Client? Your Minecraft data and mods are not touched.")) return;
+      if (!window.confirm(T("k.uninstall_confirm", "Uninstall Apex Client? Your Minecraft data and mods are not touched."))) return;
       window.apexDesktop.uninstall().then(function (res) {
         if (!res || !res.ok) alert(prettyError(res && res.error));
       }).catch(function (err) { alert(prettyError(err)); });
@@ -1490,7 +1618,10 @@ window.ApexErrorText = function (e, fallback) {
       // the command is out, the game is not up yet: the bar stops just short of
       // the end and waits for the window, instead of filling to 100% and then
       // snapping away a second later (that snap was the flash)
-      if (setPlay) setPlay("working", fill(T("k.p_starting", "Starting Minecraft {ver}"), { ver: startVer }), 92);
+      // the picker can be empty (a profile with no version yet); the launcher's
+      // own label always carried the id, so fall back to the id in it
+      var startName = startVer || (String(p.label || "").match(/([0-9][\w.+-]*)$/) || [])[1] || "";
+      if (setPlay) setPlay("working", fill(T("k.p_starting", "Starting Minecraft {ver}"), { ver: startName }), 92);
     } else if (p.phase === "mods") {
       window.ApexModsLoaded = p.count;
       var chipEl = document.getElementById("profile-chip");
@@ -1637,7 +1768,7 @@ window.ApexErrorText = function (e, fallback) {
           if (res && res.ok && res.state === "starting") { armWatchdog(); }
           if (!res || res.ok === false) {
             running = false;
-            var msg = res && res.error ? prettyError(res.error) : "The launcher did not report a reason.";
+            var msg = res && res.error ? prettyError(res.error) : T("k.err_no_reason", "The launcher did not report a reason.");
             setStatus(fill(T("k.st_launch_failed", "Launch failed: {why}"), { why: msg }), "error");
             if (window.ApexSetPlay) window.ApexSetPlay("failed", "Launch failed - see LOG");
             if (window.ApexEngine) {
@@ -1895,7 +2026,7 @@ window.ApexErrorText = function (e, fallback) {
     else if (kind === "end") { moreEl.className = "dm-more is-end"; moreText.textContent = T("k.end_of_results", "End of results"); }
     else if (kind === "error") {
       moreEl.className = "dm-more is-error";
-      moreText.innerHTML = T("k.modrinth_down", "Could not reach Modrinth.") + ' <button class="btn btn-quiet" id="dm-retry" type="button">' + T("k.try_again", "Try again") + '</button>';
+      moreText.innerHTML = T("k.modrinth_down", T("k.modrinth_unreachable", "Could not reach Modrinth.")) + ' <button class="btn btn-quiet" id="dm-retry" type="button">' + T("k.try_again", "Try again") + '</button>';
     }
   }
 
@@ -2080,7 +2211,7 @@ window.ApexErrorText = function (e, fallback) {
         if (!res || !res.ok) {
           // window.prettyError is never defined - the export is ApexPrettyError -
           // so this guard was always false and this line never used a formatter
-          errEl.textContent = res && res.error ? window.ApexErrorText(res.error, "Could not create the project.") : "Could not create the project.";
+          errEl.textContent = res && res.error ? window.ApexErrorText(res.error, T("k.err_create_project", "Could not create the project.")) : T("k.err_create_project", "Could not create the project.");
           errEl.hidden = false;
           return;
         }
@@ -2090,7 +2221,7 @@ window.ApexErrorText = function (e, fallback) {
       }).catch(function (err) {
         // mods:create was the one handler in that block with no try/catch, so a
         // throw arrived here as a rejection and the dialog said nothing at all
-        errEl.textContent = window.ApexErrorText(err, "Could not create the project.");
+        errEl.textContent = window.ApexErrorText(err, T("k.err_create_project", "Could not create the project."));
         errEl.hidden = false;
       });
     });
@@ -2105,7 +2236,7 @@ window.ApexErrorText = function (e, fallback) {
       var fill = pendingInstall.btn.querySelector(".cta-fill");
       var label = pendingInstall.btn.querySelector(".cta-label");
       if (fill) fill.style.width = pct + "%";
-      if (label) label.textContent = "DOWNLOADING " + Math.round(pct) + "%";
+      if (label) label.textContent = fill(T("k.downloading_upper", "DOWNLOADING {pct}%"), { pct: Math.round(pct) });
     }
     var st = document.getElementById("status-text");
     if (st && pendingInstall && document.body.getAttribute("data-route") !== "downloads") {
@@ -2347,7 +2478,7 @@ window.ApexErrorText = function (e, fallback) {
     if (!desktop || !desktop.install) { toast(T("k.t_needs_desktop_downloads", "Downloads need the desktop app.")); return; }
     var label = inst.textContent;
     inst.setAttribute("data-busy", "1");
-    inst.textContent = "Installing...";
+    inst.textContent = T("k.installing_dots", "Installing...");
     desktop.install({ versionId: id }).then(function (res) {
       inst.removeAttribute("data-busy");
       // "is on disk now" was said whether or not every file arrived. The launcher
@@ -2449,6 +2580,10 @@ window.ApexErrorText = function (e, fallback) {
     }
     desktop.java.detect().then(function (res) { paint(res); }).catch(function () {
       note.textContent = T("k.java_check_failed", "Could not check for Java.");
+      // the row must not keep saying "Auto" as if a Java were set when the
+      // question could not be answered at all
+      var row = document.getElementById("java-path");
+      if (row) row.textContent = T("k.java_auto_row_unchecked", "Auto · could not check");
     });
     // Two places show the same Java setting. Both get the same two controls, and
     // both are bound here: before, Settings > Java offered Browse only.
@@ -2475,7 +2610,6 @@ window.ApexErrorText = function (e, fallback) {
     });
   }
   refreshJavaNote();
-  document.addEventListener("apex:language", function () { refreshJavaNote(); });
   document.addEventListener("apex:language", refreshJavaNote);
 
   // -------------------------------------- Microsoft sign-in configuration
@@ -2491,26 +2625,26 @@ window.ApexErrorText = function (e, fallback) {
     var setBtn = document.getElementById("ms-set-client-id");
     if (setBtn) {
       setBtn.addEventListener("click", function () {
-        var id = window.prompt("Azure application (client) id for Microsoft sign-in (leave empty to clear):", "");
+        var id = window.prompt(T("k.ms_id_prompt", "Azure application (client) id for Microsoft sign-in (leave empty to clear):"), "");
         if (id === null) return;                 // cancelled
         desktop.auth.setClientId(String(id).trim()).then(function (res) {
           if (res && res.ok) {
             var cfg = (res && res.config) || {};
             if (cfg.configured) {
               note.removeAttribute("data-warn");
-              note.textContent = "Saved. Microsoft sign-in is configured - try the account panel.";
+              note.textContent = T("k.ms_id_saved", "Saved. Microsoft sign-in is configured - try the account panel.");
               if (window.ApexEngine) window.ApexEngine.toast(T("k.t_ms_saved", "Microsoft client id saved."));
             } else {
               note.setAttribute("data-warn", "1");
-              note.textContent = "Cleared. Microsoft sign-in not configured. Offline play works now.";
+              note.textContent = T("k.ms_id_cleared", "Cleared. Microsoft sign-in not configured. Offline play works now.");
               if (window.ApexEngine) window.ApexEngine.toast(T("k.t_ms_cleared", "Microsoft client id cleared."));
             }
           } else {
-            note.textContent = res && res.error ? window.ApexErrorText(res.error, "That client id was not accepted.") : "That client id was not accepted.";
+            note.textContent = res && res.error ? window.ApexErrorText(res.error, T("k.ms_id_rejected", "That client id was not accepted.")) : T("k.ms_id_rejected", "That client id was not accepted.");
             note.setAttribute("data-warn", "1");
           }
         }).catch(function (err) {
-          note.textContent = window.ApexErrorText(err, "Could not save the client id.");
+          note.textContent = window.ApexErrorText(err, T("k.ms_id_save_failed", "Could not save the client id."));
         });
       });
     }
@@ -2550,19 +2684,19 @@ window.ApexErrorText = function (e, fallback) {
           // a skip is not always "up to date": a copy that failed was skipped too
           var badSkip = (res.skipped || []).filter(function (x) { return !/\(up to date\)|\(disabled by the user\)/.test(String(x)); });
           if (!n && !r && badSkip.length) {
-            btn.textContent = "Install APEX Menu";
+            btn.textContent = T("k.install_menu", "Install APEX Menu");
             toast(fill(T("k.t_menu_not_copied", "APEX Menu was not copied: {why}"), { why: badSkip[0] }));
           } else {
-            btn.textContent = n ? "Installed" : (r ? "Updated" : "Already there");
+            btn.textContent = n ? "Installed" : (r ? "Updated" : T("k.already_there", "Already there"));
             toast(n ? fill(T("k.t_menu_copied", "APEX Menu copied into {name}."), { name: p.name }) : (r ? fill(T("k.t_menu_updated", "APEX Menu updated in {name}."), { name: p.name }) : fill(T("k.t_menu_current", "APEX Menu is already up to date in {name}."), { name: p.name })));
           }
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
         } else {
-          btn.textContent = "Install APEX Menu";
+          btn.textContent = T("k.install_menu", "Install APEX Menu");
           toast(fill(T("k.t_menu_copy_failed", "Could not copy APEX Menu: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) }));
         }
       }).catch(function (err) {
-        btn.disabled = false; btn.textContent = "Install APEX Menu";
+        btn.disabled = false; btn.textContent = T("k.install_menu", "Install APEX Menu");
         toast(fill(T("k.t_menu_copy_failed", "Could not copy APEX Menu: {why}"), { why: window.ApexErrorText(err) }));
       });
     });
@@ -2660,7 +2794,7 @@ window.ApexErrorText = function (e, fallback) {
         var address = (addrIn && addrIn.value || "").trim();
         var name = (nameIn && nameIn.value || "").trim() || address;
         if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(address)) {
-          if (dlgErr) { dlgErr.textContent = "That does not look like a server address (for example mc.example.net or play.example.net:25565)."; dlgErr.hidden = false; }
+          if (dlgErr) { dlgErr.textContent = T("k.server_bad_address", "That does not look like a server address (for example mc.example.net or play.example.net:25565)."); dlgErr.hidden = false; }
           return;
         }
         var list = readServers();
@@ -2765,9 +2899,9 @@ window.ApexErrorText = function (e, fallback) {
       if (overridden) {
         note.textContent = "Set to " + wanted + " GB: this machine has " + plan.totalShown + " GB of RAM, and " + plan.maxGb + " GB is the most the game can be given. The saved " + asked + " GB would have been reduced at launch anyway.";
       } else if (plan.tight) {
-        note.textContent = "Allocated to the game. This machine has about " + plan.totalShown + " GB of RAM, which is less than Minecraft needs. " + plan.maxGb + " GB is the most it can be given and the game may still struggle.";
+        note.textContent = fill(T("k.mem_tight", "Allocated to the game. This machine has about {total} GB of RAM, which is less than Minecraft needs. {max} GB is the most it can be given and the game may still struggle."), { total: plan.totalShown, max: plan.maxGb });
       } else {
-        note.textContent = "Allocated to the game. This machine has " + plan.totalGb + " GB, so " + plan.maxGb + " GB is the most the game can be given.";
+        note.textContent = fill(T("k.mem_plan", "Allocated to the game. This machine has {total} GB, so {max} GB is the most the game can be given."), { total: plan.totalGb, max: plan.maxGb });
       }
     }
   }
@@ -3266,7 +3400,7 @@ window.ApexErrorText = function (e, fallback) {
       m.perfInstall({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id, includeOptional: false })
         .then(function (res) {
           installBtn.disabled = false;
-          installBtn.textContent = "Install missing";
+          installBtn.textContent = T("k.install_missing", "Install missing");
           if (!res || !res.ok) { toast(fill(T("k.t_could_not_install", "Could not install: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) })); return; }
           paint(res.status);
           var got = (res.installed || []).length;
@@ -3278,7 +3412,7 @@ window.ApexErrorText = function (e, fallback) {
         })
         .catch(function (err) {
           installBtn.disabled = false;
-          installBtn.textContent = "Install missing";
+          installBtn.textContent = T("k.install_missing", "Install missing");
           toast(fill(T("k.t_could_not_install", "Could not install: {why}"), { why: window.ApexErrorText(err) }));
         });
     });
@@ -3311,7 +3445,7 @@ window.ApexErrorText = function (e, fallback) {
       updBtn.textContent = "Checking…";
       m.checkUpdates({ gameVersion: p.version, loader: p.loader || "fabric", profileId: p.id }).then(function (res) {
         updBtn.disabled = false;
-        updBtn.textContent = "Update all mods";
+        updBtn.textContent = T("k.update_all_mods", "Update all mods");
         if (!res || !res.ok) { toast(fill(T("k.t_could_not_check", "Could not check: {why}"), { why: (res && res.error ? window.ApexErrorText(res.error, "unknown reason") : T("k.t_unknown_reason", "unknown reason")) })); return; }
         var list = res.updates || [];
         if (!list.length) {
@@ -3324,13 +3458,13 @@ window.ApexErrorText = function (e, fallback) {
         updBtn.textContent = "Updating…";
         m.applyUpdates({ profileId: p.id, updates: list }).then(function (out) {
           updBtn.disabled = false;
-          updBtn.textContent = "Update all mods";
+          updBtn.textContent = T("k.update_all_mods", "Update all mods");
           var done = (out && out.done || []).length;
           var failed = (out && out.failed || []).length;
           toast(done ? fill(T("k.t_updated_mods", "Updated {n} mods{failed}."), { n: done, failed: failed ? T("k.t_update_failed_tail", ", {n} failed").split("{n}").join(String(failed)) : "" }) : T("k.t_update_none", "Nothing was updated."));
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
-        }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast(fill(T("k.t_update_failed", "Update failed: {why}"), { why: window.ApexErrorText(err) })); });
-      }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast(fill(T("k.t_could_not_check", "Could not check: {why}"), { why: window.ApexErrorText(err) })); });
+        }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = T("k.update_all_mods", "Update all mods"); toast(fill(T("k.t_update_failed", "Update failed: {why}"), { why: window.ApexErrorText(err) })); });
+      }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = T("k.update_all_mods", "Update all mods"); toast(fill(T("k.t_could_not_check", "Could not check: {why}"), { why: window.ApexErrorText(err) })); });
     });
   }
 
@@ -3365,7 +3499,7 @@ window.ApexErrorText = function (e, fallback) {
         if (!res || !res.ok) {
           var why = (res && res.code === "game-running")
             ? T("k.forget_game_running", "A game is running. Close it first.")
-            : window.ApexErrorText(res && res.error, "Could not clear it.");
+            : window.ApexErrorText(res && res.error, T("k.could_not_clear", "Could not clear it."));
           if (note) note.textContent = why;
           toast(why);
           return;
@@ -3374,7 +3508,7 @@ window.ApexErrorText = function (e, fallback) {
         toast(T("v.settings.forget_game.done", "Cleared. PLAY will start a game again."));
       }).catch(function (err) {
         forgetBtn.disabled = false;
-        if (note) note.textContent = window.ApexErrorText(err, "Could not clear it.");
+        if (note) note.textContent = window.ApexErrorText(err, T("k.could_not_clear", "Could not clear it."));
       });
     });
   }

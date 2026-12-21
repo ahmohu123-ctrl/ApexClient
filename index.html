@@ -55,7 +55,7 @@
           <img class="account-avatar" src="assets/avatar.jpg" alt="">
           <span class="account-copy">
             <span class="account-name" id="account-name">Steve</span>
-            <span class="account-state" id="account-state">Online</span>
+            <span class="account-state" id="account-state" data-i18n="account.online">Online</span>
           </span>
           <span class="account-chevron" aria-hidden="true"></span>
         </button>
@@ -100,7 +100,7 @@
                    placeholder="Search versions" aria-label="Search versions" data-i18n-placeholder="k.search_versions">
           </div>
           <ul class="rows" id="version-list"></ul>
-          <p class="panel-note" id="version-note">Reading the version list from Mojang…</p>
+          <p class="panel-note" id="version-note" data-i18n="v.versions.reading">Reading the version list from Mojang…</p>
         </section>
 
         <!-- ================================================= installed mods -->
@@ -112,7 +112,7 @@
             <button class="v3-btn" type="button" id="install-apex-menu" data-i18n="mods.installApex">Install APEX Menu</button>
             <button class="v3-btn" type="button" data-action="add-mod-file" data-i18n="mods.addJar">
               <svg width="11" height="11" viewBox="0 0 11 11"><path d="M5.5 0v11M0 5.5h11" stroke="currentColor" stroke-width="1.6"/></svg>
-              Add Mod (.jar)
+              <span data-i18n="k.add_mod_jar">Add Mod (.jar)</span>
             </button>
           </header>
           <div class="v3-body">
@@ -136,7 +136,7 @@
             </div>
             <div class="v3-pills" id="mods-filter">
               <button class="seg v3-pill is-active" type="button" data-filter="all" data-i18n="mods.all">All</button>
-              <button class="seg v3-pill" type="button" data-filter="on">Enabled</button>
+              <button class="seg v3-pill" type="button" data-filter="on" data-i18n="k.enabled">Enabled</button>
               <button class="seg v3-pill" type="button" data-filter="off" data-i18n="mods.disabled">Disabled</button>
             </div>
             <div class="mc-grid" id="installed-grid">
@@ -211,7 +211,7 @@
             </div>
             <div class="dm-more" id="dm-more" hidden>
               <span class="dm-spinner" aria-hidden="true"></span>
-              <span id="dm-more-text">Loading more…</span>
+              <span id="dm-more-text" data-i18n="k.loading_more">Loading more…</span>
             </div>
           </div>
         </section>
@@ -479,7 +479,7 @@
       <input class="search" id="offline-name" maxlength="16" placeholder="Player" autocomplete="off">
       <p class="dialog-error" id="offline-error" hidden></p>
       <div class="ms-panel" id="ms-panel" hidden>
-        <p class="ms-step">Open the link below and enter this code:</p>
+        <p class="ms-step" data-i18n="account.ms.step">Open the link below and enter this code:</p>
         <p class="ms-code" id="ms-code">········</p>
         <button class="btn" id="ms-open" type="button" data-i18n="k.open_browser">Open the browser</button>
         <p class="ms-status" id="ms-status" data-i18n="k.ms_waiting">Waiting for you to finish in the browser…</p>
@@ -524,7 +524,7 @@
       <input class="search" id="server-address" maxlength="120" placeholder="mc.example.net" autocomplete="off">
       <p class="dialog-error" id="server-error" hidden></p>
       <div class="dialog-actions">
-        <button class="btn btn-quiet" id="server-cancel" type="button">Cancel</button>
+        <button class="btn btn-quiet" id="server-cancel" type="button" data-i18n="dialog.cancel">Cancel</button>
         <button class="btn" id="server-save" type="button" data-i18n="dialog.server.save">Save server</button>
       </div>
     </div>
@@ -554,7 +554,7 @@
       </div>
       <p class="dialog-error" id="create-error" hidden></p>
       <div class="dialog-actions">
-        <button class="btn btn-quiet" id="create-cancel" type="button">Cancel</button>
+        <button class="btn btn-quiet" id="create-cancel" type="button" data-i18n="dialog.cancel">Cancel</button>
         <button class="btn" id="create-confirm" type="button" data-i18n="dialog.mod.create">Create project</button>
       </div>
     </div>
@@ -612,7 +612,7 @@
           <input class="ax-search" id="ax-mod-search" type="search" placeholder="Search mods...">
           <div class="ax-filters" id="ax-mod-filters">
             <button class="ax-filter is-active" type="button" data-filter="all">All</button>
-            <button class="ax-filter" type="button" data-filter="on">Enabled</button>
+            <button class="ax-filter" type="button" data-filter="on" data-i18n="k.enabled">Enabled</button>
             <button class="ax-filter" type="button" data-filter="off">Disabled</button>
           </div>
           <span class="ax-count" id="ax-mod-count">24 mods</span>
