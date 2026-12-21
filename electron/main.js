@@ -274,6 +274,7 @@ app.whenReady().then(async () => {
     baseDir,
     logger: log,
     onProgress: sendProgress,
+    onNotice: (n) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:notice', n || {}); },
     onLog: (line) => {
       logLine('GAME ', String(line).trim());
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:log', line);
@@ -377,7 +378,7 @@ app.whenReady().then(async () => {
     // the app running and must not look like success
     return { ok: failed.length === 0 && closed.length > 0, closed, failed, pids: list.length, reason: reasons.join('; ') };
   });
-  handle('apex:running', () => (launcher ? launcher.runningGame() : null));
+  handle('apex:running', async () => (launcher ? await launcher.runningGame() : null));
   handle('prefs:get', () => ({ ok: true, prefs: readPrefs() }));
   handle('prefs:set', (_e, patch) => {
     const next = Object.assign(readPrefs(), patch || {});
@@ -430,7 +431,7 @@ app.whenReady().then(async () => {
       installJob = null;
     }
   });
-  handle('apex:stop', () => ({ stopped: launcher.stop() }));
+  handle('apex:stop', async () => ({ stopped: await launcher.stop() }));
   handle('app:uninstall', async () => {
     if (process.platform !== 'win32') throw new Error('Uninstall is only available on Windows.');
     const { execFileSync, spawn } = require('child_process');
@@ -759,10 +760,12 @@ app.whenReady().then(async () => {
   // comes back asks the same question the old one answered instead of showing
   // PLAY over a live session.
   win.webContents.once('did-finish-load', () => {
-    const still = launcher ? launcher.runningGame() : null;
-    if (!still) return;
-    logLine('INFO ', 'a game from an earlier launcher is still running (pid ' + still.pid + ')');
-    setTimeout(() => sendProgress({ phase: 'running', label: 'Minecraft is running', pid: still.pid, versionId: still.versionId, recovered: true }), 900);
+    if (!launcher) return;
+    launcher.runningGame().then((still) => {
+      if (!still) return;
+      logLine('INFO ', 'a game from an earlier launcher is still running (pid ' + still.pid + ', ' + (still.gameDir || 'no folder') + ')');
+      sendProgress({ phase: 'running', label: 'Minecraft is running', pid: still.pid, versionId: still.versionId, recovered: true });
+    }).catch(() => {});
   });
 
   // dev hook: APEX_SHOT=/path.png renders the window once and exits (used to verify builds)

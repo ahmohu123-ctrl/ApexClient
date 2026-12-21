@@ -11,6 +11,13 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const extract = require('extract-zip');
 
+// one short OS question, answered with stdout or an empty string
+function ask(cmd, args) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { windowsHide: true, timeout: 15000 }, (err, stdout) => resolve(err ? '' : String(stdout || '')));
+  });
+}
+
 const VERSION_MANIFEST = 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json';
 const RESOURCES = 'https://resources.download.minecraft.net/';
 const ADOPTIUM = (major) => 'https://api.adoptium.net/v3/assets/latest/' + (major || 21) + '/hotspot?architecture=x64&image_type=jre&os=' + (process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux') + '&vendor=eclipse';
@@ -135,6 +142,7 @@ class Launcher {
     this.baseDir = opts.baseDir;             // .../ApexClient
     this.onProgress = opts.onProgress || (() => {});
     this.onLog = opts.onLog || (() => {});
+    this.onNotice = opts.onNotice || (() => {});
     this.child = null;
   }
 
@@ -803,6 +811,8 @@ class Launcher {
   // ----------------------------------------------------------------- launch
   async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
     if (this.child) throw new Error('A game is already running');
+    const adopted = await this.runningGame();
+    if (adopted) throw new Error('A game is already running (pid ' + adopted.pid + '). Close it before starting another.');
     try {
       return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile });
     } finally {
@@ -1056,7 +1066,7 @@ class Launcher {
     // the pid outlives this window. A restart came back showing PLAY over a
     // game that was still running, one click from a second instance, so the
     // fact is written down where the next process can find it.
-    this.rememberGame(child.pid, versionId);
+    this.rememberGame(child.pid, versionId, profile && profile.id ? profile.id : null, gameDir);
     const logStream = fs.createWriteStream(path.join(p.logs, 'game-' + Date.now() + '.log'), { flags: 'a' });
     const tail = [];
     const pipe = (buf) => {
@@ -1244,14 +1254,36 @@ class Launcher {
 
   /* ---------------------------------------------------- the game that outlives us
      One file, one pid, deleted when the process ends. It is not a lock: it is
-     the answer to "is a game running" for a launcher that did not start it. */
+     the answer to "is a game running" for a launcher that did not start it.
+
+     A recorded pid is only believed when the OS agrees about who holds it: the
+     process exists, its start time is the moment we spawned it, and its command
+     line names the folder we launched into. "It is java" is not enough - a
+     Gradle daemon, an IDE, a server or another launcher's game all pass that -
+     and after a reboot a recycled pid would be adopted and STOP would signal
+     something that is not our game. Nothing here sends a signal to a pid that
+     has not passed every check. */
   gameStatePath() { return path.join(this.baseDir, 'game-running.json'); }
 
-  rememberGame(pid, versionId) {
+  rememberGame(pid, versionId, profileId, gameDir) {
     try {
-      fs.writeFileSync(this.gameStatePath(), JSON.stringify({ pid: pid, versionId: versionId || null, startedAt: Date.now() }));
+      // written whole and then renamed: a reader must never see half a record,
+      // because half a record is a stale record and stale means "delete it"
+      const tmp = this.gameStatePath() + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify({
+        pid: pid,
+        versionId: versionId || null,
+        profileId: profileId || null,
+        gameDir: gameDir || null,
+        startedAt: Date.now()
+      }));
+      fs.renameSync(tmp, this.gameStatePath());
     } catch (e) {
-      this.onLog('could not record the running game: ' + (e && e.message ? e.message : e));
+      // a record that cannot be written is the bug this was written for: the next
+      // window would show PLAY over a running game. Say it, do not fail quietly.
+      const why = e && e.message ? e.message : String(e);
+      this.onLog('ERROR could not record the running game: ' + why);
+      this.onNotice({ kind: 'game-unrecorded', why: why });
     }
   }
 
@@ -1259,42 +1291,99 @@ class Launcher {
     try { fs.rmSync(this.gameStatePath(), { force: true }); } catch (e) {}
   }
 
-  // A recorded pid is only a game if that process is still there and still java.
-  // A recycled pid is the one way this could lie, so on linux the command line
-  // is read back; elsewhere the pid check is all the OS will give us cheaply.
-  runningGame() {
-    let rec = null;
-    try { rec = JSON.parse(fs.readFileSync(this.gameStatePath(), 'utf8')); } catch (e) { return null; }
-    if (!rec || !rec.pid) return null;
-    let alive = false;
-    try { process.kill(rec.pid, 0); alive = true; } catch (e) { alive = !!(e && e.code === 'EPERM'); }
-    if (alive && process.platform === 'linux') {
+  // When the OS says the process started, in epoch ms, or null when it will not say.
+  processStartMs(pid) {
+    if (process.platform === 'linux') {
       try {
-        const cmd = fs.readFileSync('/proc/' + rec.pid + '/cmdline', 'utf8');
-        if (!/java/i.test(cmd)) alive = false;
-      } catch (e) { alive = false; }
+        const stat = fs.readFileSync('/proc/' + pid + '/stat', 'utf8');
+        // the command name can hold spaces and brackets: split after the last ')'
+        const rest = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\s+/);
+        const startTicks = Number(rest[19]);                  // field 22 of /proc/<pid>/stat
+        const boot = Number((fs.readFileSync('/proc/stat', 'utf8').match(/^btime (\d+)$/m) || [])[1]);
+        if (!isFinite(startTicks) || !isFinite(boot)) return Promise.resolve(null);
+        return Promise.resolve(boot * 1000 + (startTicks / 100) * 1000);   // USER_HZ is 100
+      } catch (e) { return Promise.resolve(null); }
     }
-    if (!alive) { this.forgetGame(); return null; }
-    return { pid: rec.pid, versionId: rec.versionId || null, startedAt: rec.startedAt || null };
+    if (process.platform === 'win32') {
+      const js = "try { [int64]((Get-Process -Id " + Number(pid) + ").StartTime.ToUniversalTime() - [datetime]'1970-01-01').TotalMilliseconds } catch { '' }";
+      return ask('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', js]).then((out) => {
+        const n = Number(String(out).trim());
+        return isFinite(n) && n > 0 ? n : null;
+      });
+    }
+    return ask('ps', ['-o', 'lstart=', '-p', String(pid)]).then((out) => {
+      const t = Date.parse(String(out).trim());
+      return isFinite(t) ? t : null;
+    });
   }
 
-  stop() {
+  processCmdline(pid) {
+    if (process.platform === 'linux') {
+      try { return Promise.resolve(fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').replace(/\0/g, ' ').trim()); }
+      catch (e) { return Promise.resolve(null); }
+    }
+    if (process.platform === 'win32') {
+      const js = "try { (Get-CimInstance Win32_Process -Filter \"ProcessId = " + Number(pid) + "\").CommandLine } catch { '' }";
+      return ask('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', js]).then((out) => String(out || '').trim() || null);
+    }
+    return ask('ps', ['-o', 'command=', '-p', String(pid)]).then((out) => String(out || '').trim() || null);
+  }
+
+  async runningGame() {
+    let rec = null;
+    let raw = null;
+    try { raw = fs.readFileSync(this.gameStatePath(), 'utf8'); } catch (e) { return null; }
+    try { rec = JSON.parse(raw); } catch (e) {
+      // a record that will not parse cannot be corroborated either: it goes
+      this.onLog('ignoring the recorded game: the file is not readable as JSON');
+      this.forgetGame();
+      return null;
+    }
+    const pid = rec && rec.pid;
+    // a negative pid is a process group: signal 0 would probe every member
+    if (!Number.isInteger(pid) || pid <= 0) { this.forgetGame(); return null; }
+    const drop = (why) => {
+      this.onLog('ignoring the recorded game pid ' + pid + ': ' + why);
+      this.forgetGame();
+      return null;
+    };
+    try { process.kill(pid, 0); } catch (e) { if (!(e && e.code === 'EPERM')) return drop('no such process'); }
+    const started = await this.processStartMs(pid);
+    if (!started) return drop('the OS would not say when it started');
+    const recAt = Number(rec.startedAt);
+    // the record is written within a second of the spawn, so 15s covers a slow
+    // first write and the OS's clock granularity. A pid the OS handed out that
+    // close to our own spawn cannot be a process that has been up for hours.
+    if (!isFinite(recAt) || Math.abs(started - recAt) > 15000) {
+      return drop('it started at ' + new Date(started).toISOString() + ', the record says ' + (isFinite(recAt) ? new Date(recAt).toISOString() : 'nothing'));
+    }
+    const cmd = await this.processCmdline(pid);
+    if (!cmd) return drop('its command line could not be read');
+    const dir = rec.gameDir ? String(rec.gameDir) : '';
+    if (!dir || cmd.indexOf(dir) === -1) return drop('it is not running in ' + (dir || 'a folder we recorded'));
+    return { pid: pid, versionId: rec.versionId || null, profileId: rec.profileId || null, gameDir: dir, startedAt: recAt };
+  }
+
+  async stop() {
     // A launch he ended is not a crash. Without this flag the exit handler ran
     // the window check, found no window, and told him the game had failed right
     // after starting - every time he pressed STOP on a slow launch.
     this._stopped = true;
     if (this.child) { this.child.kill(); this.child = null; return true; }
-    const adopted = this.runningGame();
-    if (adopted) {
-      try { process.kill(adopted.pid); } catch (e) {
-        this.onLog('could not stop pid ' + adopted.pid + ': ' + (e && e.message ? e.message : e));
-        return false;
-      }
-      this.forgetGame();
-      this.onProgress({ phase: 'exited', label: 'Minecraft closed', stopped: true, percent: 100 });
-      return true;
+    const adopted = await this.runningGame();
+    if (!adopted) {
+      // fail closed: a pid that did not pass the checks never gets a signal, and
+      // the log says so rather than stopping something that is not our game
+      this.onLog('STOP: no game could be corroborated, so nothing was signalled');
+      return false;
     }
-    return false;
+    try { process.kill(adopted.pid); } catch (e) {
+      this.onLog('could not stop pid ' + adopted.pid + ': ' + (e && e.message ? e.message : e));
+      return false;
+    }
+    this.forgetGame();
+    this.onProgress({ phase: 'exited', label: 'Minecraft closed', stopped: true, percent: 100 });
+    return true;
   }
 }
 

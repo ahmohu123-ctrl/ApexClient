@@ -105,6 +105,7 @@
       "v.settings.version": "Version",
       "v.settings.updates.note": "On start, and every 10 minutes.",
       "v.settings.restart": "Restart Apex Client", "v.settings.restart.note": "Closes this window and opens it again.", "v.settings.restart.button": "Restart now",
+      "k.game_unrecorded": "Minecraft is running, but the launcher could not write down that it is. If you restart the launcher now it will not know about this game.",
       "v.settings.restarting": "Restarting...", "v.settings.restart_failed": "The launcher could not restart itself: {why}", "v.settings.restart_unsupported": "Restarting needs the desktop app.",
       "v.settings.updates": "Check for updates",
       "v.settings.sub": "Language, memory, Java and updates.",
@@ -265,6 +266,7 @@
       "v.settings.version": "الإصدار",
       "v.settings.updates.note": "مع بداية التشغيل وكل 10 دقائق.",
       "v.settings.restart": "إعادة تشغيل Apex Client", "v.settings.restart.note": "بيقفل النافذة ويفتحها تاني.", "v.settings.restart.button": "إعادة التشغيل",
+      "k.game_unrecorded": "ماينكرافت شغالة، بس اللانشر ما قدرش يسجّل إنها شغالة. لو عملت رستارت دلوقتي مش هيعرف إن فيه لعبة شغالة.",
       "v.settings.restarting": "بيعيد التشغيل...", "v.settings.restart_failed": "اللانشر ما قدرش يعيد تشغيل نفسه: {why}", "v.settings.restart_unsupported": "إعادة التشغيل محتاجة تطبيق الديسكتوب.",
       "v.settings.updates": "التحقق من التحديثات",
       "v.settings.sub": "اللغة والذاكرة وجافا والتحديثات.",
@@ -2023,6 +2025,14 @@ window.ApexErrorText = function (e, fallback) {
       var box = document.getElementById("mod-note");
       var txt = document.getElementById("mod-note-text");
       if (!box || !txt) return;
+      if (n && n.kind === "game-unrecorded") {
+        // the pid file could not be written, so a restart will not know the game
+        // is running: that is the exact bug this record exists to prevent, and it
+        // is said now rather than discovered later
+        box.hidden = true;
+        toast(T("k.game_unrecorded", "Minecraft is running, but the launcher could not write down that it is. If you restart the launcher now it will not know about this game."));
+        return;
+      }
       if (!n || n.kind !== "mod-missing") { box.hidden = true; return; }
       var have = (n.available && n.available.length) ? n.available.join(", ") : "";
       var msg = T("k.mod_missing", "APEX Menu has no build for Minecraft {v} ({loader}). The game starts without it.")
