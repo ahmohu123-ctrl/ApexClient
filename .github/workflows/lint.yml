@@ -1,0 +1,34 @@
+name: lint
+# Two ReferenceErrors reached a build tonight and the window showed each of them as
+# "the button did nothing": a call to something that is not in scope, thrown after
+# the UI had already painted its optimistic state. no-undef is the property check
+# for that whole class, so it runs on every push and it fails the build.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  no-undef:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: no-undef over every shipped script
+        run: |
+          npx --yes eslint@8 --no-eslintrc \
+            --env browser,node,es2022 \
+            --parser-options ecmaVersion:2022 \
+            --rule '{"no-undef":"error"}' \
+            --global T --global ApexEngine --global ApexProfile --global ApexSetPlay \
+            --global ApexJoinServer --global ApexStatusText --global ApexSetVersion \
+            --global ApexPerfStatus --global ApexRefreshPerf --global ApexArmWatchdog \
+            --global ApexFocus --global ApexRepaintStatus --global apexDesktop \
+            app.js engine.js focus-ui.js update-ui.js electron/*.js
+      - name: syntax check every script
+        run: |
+          for f in app.js engine.js focus-ui.js update-ui.js electron/*.js; do
+            node --check "$f" || exit 1
+          done
