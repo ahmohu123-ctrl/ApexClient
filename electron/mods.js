@@ -253,6 +253,23 @@ class Mods {
     }
     const dir = this.modsDir(gameVersion, profileId);
     try { await fsp.mkdir(dir, { recursive: true }); } catch (e) { /* reported below */ }
+    // Sweep stale APEX Menu jars FIRST, before any early return. A profile that
+    // already had the new jar (or a disabled copy) returned early and kept the old
+    // one beside it, so the mod list showed two APEX Menu rows - the 1.1.0 one and
+    // the current one - and the settings screen's version line could read either.
+    try {
+      for (const f of await fsp.readdir(dir)) {
+        if (!/^apexmenu.*\.jar$/i.test(f)) continue;
+        if (f === entry.file) continue;
+        try {
+          const to = await this.stashFile(dir, f);
+          out.moved.push({ file: f, to });
+          this.onLog('MOVED stale ' + f + ' -> ' + to);
+        } catch (e) {
+          this.onLog('MOVED stale ' + f + ' result=error:' + (e && e.message ? e.message : e) + ' (left in place)');
+        }
+      }
+    } catch (e) { /* listing is best effort */ }
     const target = path.join(dir, entry.file);
     const disabled = target + '.disabled';
     try {
