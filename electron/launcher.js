@@ -1427,7 +1427,11 @@ class Launcher {
       this.onLog('could not stop pid ' + adopted.pid + ': ' + (e && e.message ? e.message : e));
       return false;
     }
-    this.forgetGame();
+    // The record is NOT deleted here. The JVM saves and exits over several
+    // seconds, and deleting now would show PLAY while Minecraft is still shutting
+    // down - a click in that window starts a second JVM in the same profile
+    // folder. The next runningGame() finds no such process and clears the record
+    // itself, which is how the child branch already behaves.
     this.onProgress({ phase: 'exited', label: 'Minecraft closed', stopped: true, percent: 100 });
     return true;
   }
