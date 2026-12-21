@@ -104,6 +104,8 @@
       "v.skins.kicker": "SKINS",
       "v.settings.version": "Version",
       "v.settings.updates.note": "On start, and every 10 minutes.",
+      "v.settings.restart": "Restart Apex Client", "v.settings.restart.note": "Closes this window and opens it again.", "v.settings.restart.button": "Restart now",
+      "v.settings.restarting": "Restarting...", "v.settings.restart_failed": "The launcher could not restart itself: {why}", "v.settings.restart_unsupported": "Restarting needs the desktop app.", 
       "v.settings.updates": "Check for updates",
       "v.settings.sub": "Language, memory, Java and updates.",
       "v.settings.never": "Never",
@@ -262,6 +264,8 @@
       "v.skins.kicker": "الجلود",
       "v.settings.version": "الإصدار",
       "v.settings.updates.note": "مع بداية التشغيل وكل 10 دقائق.",
+      "v.settings.restart": "إعادة تشغيل Apex Client", "v.settings.restart.note": "بيقفل النافذة ويفتحها تاني.", "v.settings.restart.button": "إعادة التشغيل",
+      "v.settings.restarting": "بيعيد التشغيل...", "v.settings.restart_failed": "اللانشر ما قدرش يعيد تشغيل نفسه: {why}", "v.settings.restart_unsupported": "إعادة التشغيل محتاجة تطبيق الديسكتوب.", 
       "v.settings.updates": "التحقق من التحديثات",
       "v.settings.sub": "اللغة والذاكرة وجافا والتحديثات.",
       "v.settings.never": "أبدًا",
@@ -858,6 +862,15 @@
   if (window.ApexEngine) window.ApexEngine.boot();
 })();
 
+/* An ipcRenderer.invoke rejection arrives as "Error invoking remote method
+   'prefs:get': <the real message>", and some of them carry a stack. A toast is
+   read by a person, so it gets the sentence and nothing else. */
+window.ApexErrorText = function (e, fallback) {
+  var m = e && e.message ? String(e.message) : String(e == null ? "" : e);
+  m = m.replace(/^Error invoking remote method '[^']*':\s*/i, "").replace(/^Error:\s*/i, "");
+  m = m.split("\n")[0].trim();
+  return m || fallback || "the launcher did not say why";
+};
 /* ============================================================ desktop bridge
    In the Electron app window.apexDesktop exists; in a plain browser it does not,
    and everything below is skipped so the web build keeps its static screens. */
@@ -1855,7 +1868,7 @@
           btn.className = "dc-cta is-get";
           btn.textContent = "↓ " + T("k.install", "INSTALL");
           if (window.ApexEngine && window.ApexEngine.toast) {
-            window.ApexEngine.toast((err && err.message) ? err.message : T("k.install_failed", "The install did not finish. Try again."));
+            window.ApexEngine.toast(window.ApexErrorText(err, T("k.install_failed", "The install did not finish. Try again.")));
           }
         });
       return;
@@ -1877,7 +1890,7 @@
         }).catch(function (err) {
           // a toggle on a stale card used to move nothing and say nothing
           if (window.ApexEngine && window.ApexEngine.toast) {
-            window.ApexEngine.toast((err && err.message) ? err.message : T("k.toggle_failed", "That mod could not be switched."));
+            window.ApexEngine.toast(window.ApexErrorText(err, T("k.toggle_failed", "That mod could not be switched.")));
           }
         });
       return;
@@ -2059,7 +2072,7 @@
     }).catch(function (err) {
       inst.removeAttribute("data-busy");
       inst.textContent = label;
-      toast("Install failed: " + (err && err.message ? err.message : String(err)));
+      toast("Install failed: " + window.ApexErrorText(err));
     });
   });
 
@@ -2082,7 +2095,7 @@
       if (!desktop || !desktop.stop) return;
       desktop.stop().then(function (res) {
         toast(res && res.stopped ? "Stopped the running job." : "Nothing was running.");
-      }).catch(function (err) { toast("Could not stop: " + (err && err.message ? err.message : err)); });
+      }).catch(function (err) { toast("Could not stop: " + window.ApexErrorText(err)); });
       return;
     }
 
@@ -2150,7 +2163,7 @@
           note.setAttribute("data-warn", "1");
           note.textContent = (res.error && (res.error.message || res.error)) || "That file is not a usable Java.";
         }
-      }).catch(function (err) { note.textContent = err && err.message ? err.message : T("k.java_unusable", "That file is not a usable Java."); });
+      }).catch(function (err) { note.textContent = window.ApexErrorText(err, T("k.java_unusable", "That file is not a usable Java.")); });
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-java-auto], #java-auto"), function (auto) {
@@ -2196,7 +2209,7 @@
             note.setAttribute("data-warn", "1");
           }
         }).catch(function (err) {
-          note.textContent = err && err.message ? err.message : "Could not save the client id.";
+          note.textContent = window.ApexErrorText(err, "Could not save the client id.");
         });
       });
     }
@@ -2249,7 +2262,7 @@
         }
       }).catch(function (err) {
         btn.disabled = false; btn.textContent = "Install APEX Menu";
-        toast("Could not copy APEX Menu: " + (err && err.message ? err.message : err));
+        toast("Could not copy APEX Menu: " + window.ApexErrorText(err));
       });
     });
   })();
@@ -2520,7 +2533,7 @@
           } else {
             toast("Could not add the file: " + (res.error || "unknown reason"));
           }
-        }).catch(function (err) { btn.removeAttribute("data-busy"); toast("Could not add the file: " + (err && err.message ? err.message : err)); });
+        }).catch(function (err) { btn.removeAttribute("data-busy"); toast("Could not add the file: " + window.ApexErrorText(err)); });
       });
     }
   );
@@ -2553,13 +2566,10 @@
      failed one, would have written an empty array over every profile he has
      made, taking its mods, config and saves with it. This re-reads the file and
      merges by id, so a write only ever adds or updates the profiles it names. */
-  // An IPC failure reads like "Error invoking remote method 'prefs:get': ..."
-  // in a toast. The sentence ends at the human part; the rest belongs in the log.
-  function humanError(e) {
-    var m = e && e.message ? e.message : String(e || "");
-    m = m.replace(/^Error invoking remote method '[^']*':\s*/i, "").replace(/^Error:\s*/i, "");
-    m = String(m).split("\n")[0].trim();
-    return m || "the launcher did not say why";
+  function humanError(e) { return window.ApexErrorText(e); }
+  function saySaveFailed(e) {
+    var msg = window.ApexErrorText(e, "the profile list could not be saved");
+    if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("This profile will not be remembered: " + msg);
   }
 
   function persist(nextProfiles, activeId) {
@@ -2577,11 +2587,17 @@
       state.profiles = merged;
       var active = activeId;
       if (active === undefined) active = state.activeId;
-      return desktop.prefs.set({ profiles: merged, activeProfile: active }).then(function () { return merged; });
+      return desktop.prefs.set({ profiles: merged, activeProfile: active }).then(function (res) {
+        // prefs:set answers {ok:false} when the file could not be written; that
+        // is a failed save, not a quiet success
+        if (res && res.ok === false) throw new Error(window.ApexErrorText(res.error, "the profile file could not be written"));
+        return merged;
+      });
     }).catch(function (e) {
-      // a failed write is not a licence to forget: keep what we have in memory
-      if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast("Could not save the profile list: " + humanError(e));
-      return state.profiles;
+      // A failed write is not a success. This used to resolve with whatever was
+      // in memory, so the dialog said "Profile created" over a file that never
+      // took it. It rejects now, and each caller says what actually happened.
+      throw new Error(window.ApexErrorText(e, "the profile list could not be saved"));
     });
   }
 
@@ -2651,7 +2667,8 @@
       if (fabricForVersion) {
         state.activeId = fabricForVersion.id;
         var reuse = fabricForVersion;
-        return persist(state.profiles, reuse.id).then(function () { applyActive(); return reuse; });
+        return persist(state.profiles, reuse.id).then(function () { applyActive(); return reuse; })
+          .catch(function (e) { saySaveFailed(e); return reuse; });
       }
       // The id is derived from the version, not from the clock: when the profile
       // list cannot be written, every PLAY would otherwise make a new folder with
@@ -2664,6 +2681,11 @@
       }).then(function (data) {
         paintSelect((data && data.versions) || []);
         applyActive();
+        return made;
+      }).catch(function (e) {
+        // the launch still goes ahead on the profile's own deterministic folder,
+        // but the screen is told the list was not saved
+        saySaveFailed(e);
         return made;
       });
     });
@@ -2832,6 +2854,10 @@
         applyActive();
         toast("Profile " + name + " created - it starts with an empty mods folder.");
         document.dispatchEvent(new CustomEvent("apex:profile-changed", { detail: { id: id } }));
+      }).catch(function (e) {
+        // the profile is in memory but not in the file: say that, do not close
+        if (errEl) { errEl.textContent = "Could not save this profile: " + window.ApexErrorText(e); errEl.hidden = false; }
+        toast("Could not save this profile: " + window.ApexErrorText(e));
       });
     }).catch(function () {}).then(function () { if (saveBtn) saveBtn.disabled = false; });
   });
@@ -2906,7 +2932,7 @@
       names.textContent = (res && (res.error && res.error.message || res.error)) || "could not read the mods folder";
       return null;
     }).catch(function (err) {
-      names.textContent = err && err.message ? err.message : T("k.mods_folder_unreadable", "could not read the mods folder");
+      names.textContent = window.ApexErrorText(err, T("k.mods_folder_unreadable", "could not read the mods folder"));
       return null;
     });
   }
@@ -2936,7 +2962,7 @@
         .catch(function (err) {
           installBtn.disabled = false;
           installBtn.textContent = "Install missing";
-          toast("Could not install: " + (err && err.message ? err.message : err));
+          toast("Could not install: " + window.ApexErrorText(err));
         });
     });
   }
@@ -2953,7 +2979,7 @@
         optBtn.disabled = false;
         if (!res || !res.ok) { toast("Could not optimize: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
         toast(res.backup ? "Graphics set for FPS. Old options.txt saved as " + String(res.backup).split(/[\\/]/).pop() : "Graphics set for FPS in a new options.txt.");
-      }).catch(function (err) { optBtn.disabled = false; toast("Could not optimize: " + (err && err.message ? err.message : err)); });
+      }).catch(function (err) { optBtn.disabled = false; toast("Could not optimize: " + window.ApexErrorText(err)); });
     });
   }
 
@@ -2986,8 +3012,8 @@
           var failed = (out && out.failed || []).length;
           toast(done ? "Updated " + done + " mod" + (done === 1 ? "" : "s") + (failed ? ", " + failed + " failed" : "") + "." : "Nothing was updated.");
           document.dispatchEvent(new CustomEvent("apex:mods-changed"));
-        }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Update failed: " + (err && err.message ? err.message : err)); });
-      }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Could not check: " + (err && err.message ? err.message : err)); });
+        }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Update failed: " + window.ApexErrorText(err)); });
+      }).catch(function (err) { updBtn.disabled = false; updBtn.textContent = "Update all mods"; toast("Could not check: " + window.ApexErrorText(err)); });
     });
   }
 
@@ -3004,7 +3030,27 @@
         if (!res || res.canceled) return;
         if (!res.ok) { toast("Export failed: " + (res && (res.error && res.error.message || res.error) || "unknown reason")); return; }
         toast("Exported " + res.files + " files (" + Math.round(res.bytes / 1048576) + " MB) to " + res.path);
-      }).catch(function (err) { expBtn.disabled = false; toast("Export failed: " + (err && err.message ? err.message : err)); });
+      }).catch(function (err) { expBtn.disabled = false; toast("Export failed: " + window.ApexErrorText(err)); });
+    });
+  }
+
+  var restartBtn = document.getElementById("restart-app");
+  if (restartBtn) {
+    restartBtn.addEventListener("click", function () {
+      var note = document.getElementById("restart-note");
+      var bridge = window.apexDesktop && window.apexDesktop.restart;
+      if (!bridge) { toast(T("v.settings.restart_unsupported", "Restarting needs the desktop app.")); return; }
+      restartBtn.disabled = true;
+      if (note) note.textContent = T("v.settings.restarting", "Restarting...");
+      bridge().then(function (res) {
+        // the window is about to close: only then is a restart a restart
+        if (res && res.ok && res.restarting) return;
+        restartBtn.disabled = false;
+        if (note) note.textContent = T("v.settings.restart_failed", "The launcher could not restart itself: {why}").replace("{why}", window.ApexErrorText(res && res.error, "no answer from the launcher"));
+      }).catch(function (err) {
+        restartBtn.disabled = false;
+        if (note) note.textContent = T("v.settings.restart_failed", "The launcher could not restart itself: {why}").replace("{why}", window.ApexErrorText(err));
+      });
     });
   }
 
@@ -3025,7 +3071,7 @@
           toast("Imported " + p.name + " - reloading the profile list.");
           setTimeout(function () { window.location.reload(); }, 900);
         });
-      }).catch(function (err) { impBtn.disabled = false; toast("Import failed: " + (err && err.message ? err.message : err)); });
+      }).catch(function (err) { impBtn.disabled = false; toast("Import failed: " + window.ApexErrorText(err)); });
     });
   }
 

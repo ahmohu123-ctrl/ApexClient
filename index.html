@@ -367,6 +367,10 @@
                   <option data-i18n="v.settings.never">Never</option>
                 </select>
               </div>
+              <div class="setting" data-group="updates">
+                <div class="setting-copy"><h3 data-i18n="v.settings.restart">Restart Apex Client</h3><p id="restart-note" data-i18n="v.settings.restart.note">Closes this window and opens it again.</p></div>
+                <button class="btn btn-quiet" type="button" id="restart-app" data-i18n="v.settings.restart.button">Restart now</button>
+              </div>
               <div class="setting" data-group="about">
                 <div class="setting-copy"><h3 data-i18n="v.settings.version">Version</h3><p id="about-version-row"></p></div>
                 <button class="btn btn-quiet" type="button" data-action="open-folder" data-i18n="v.settings.folder">Open folder</button>
@@ -381,8 +385,7 @@
     <footer class="bottombar" id="bottombar">
       <!-- the line that explains a long step (a Java download, a quiet queue)
            in words with room for a sentence; the button keeps a short label -->
-      <div class="status-pill" id="status-pill" data-state="idle" hidden><span class="status-text" id="status-text"></span></div>
-
+      <div class="bar-left">
       <button class="new-profile" id="new-profile" type="button" title="New profile">+</button>
       <div class="version-picker" id="version-picker">
         <label class="version-label" for="version-select" data-i18n="k.version_one">PROFILE</label>
@@ -394,6 +397,8 @@
             <option value="latest-snapshot">Snapshot 24w44a</option>
           </select>
         </div>
+      </div>
+      <div class="status-pill" id="status-pill" data-state="idle" hidden><span class="status-text" id="status-text"></span></div>
       </div>
 
       <button class="play" id="play-button" type="button" data-action="play" aria-label="Play"><span class="play-fill" id="play-fill"></span><span class="play-label" id="play-label"></span></button><button class="log-btn" id="open-log" type="button" title="Open the launcher log" data-i18n="k.log">LOG</button>

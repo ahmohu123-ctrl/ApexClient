@@ -680,28 +680,49 @@ html[dir="rtl"] .toggle.is-on span { transform: translateX(-14px); }
 #stage[data-screen="installed-mods"], #stage[data-screen="download-mods"], #stage[data-screen="downloads"] { top: 0; }
 
 /* ---------------------------------------------------------------- bottom bar */
+/* The bar lays its own children out. Every element here used to be pinned with
+   a pixel coordinate (and the status line was finally forced to the top of the
+   window), which is why it stopped following the row and the language. One
+   flex row, no coordinates: picker, status line, PLAY, LOG. */
 .bottombar {
   position: absolute; left: 205px; right: 0; bottom: 0; width: auto; height: 72px;
   background: #1b1b23; border-top: 1px solid #2a2a34; z-index: 4;
-  display: block; padding: 0;
+  /* three columns, the middle one centred: PLAY stays in the middle of the bar
+     whatever the picker and LOG are doing, and the status line spans the top */
+  display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto;
+  align-items: center; column-gap: 12px;
+  padding: 0 14px; box-sizing: border-box;
 }
-.bottombar .version-picker { position: absolute; left: 17px; top: 8px; }
+.bottombar .bar-left { display: flex; align-items: center; gap: 10px; grid-column: 1; grid-row: 1; justify-self: stretch; min-width: 0; overflow: hidden; }
+/* the sidebar changes sides in Arabic: the bar has to leave the room for it,
+   which is a container rule, not a coordinate on any chip */
+html[dir="rtl"] .bottombar { left: 0; right: 205px; }
+.bottombar .log-btn { grid-column: 3; grid-row: 1; justify-self: end; position: static; right: auto; top: auto; }
+.bottombar .version-picker { position: static; flex: 0 1 auto; min-width: 0; }
 .bottombar .version-label { display: block; font: 600 9.5px/1 var(--ui-font); letter-spacing: 1px; color: #8a8a96; margin: 0 0 6px 1px; }
 .bottombar .select-wrap { position: relative; }
-.bottombar .select { width: 168px; height: 30px; }
+.bottombar .select { width: 168px; max-width: 100%; height: 30px; }
 .bottombar .play {
-  position: absolute; left: 369px; bottom: 26px; width: 265px; height: 63px;
+  position: static; grid-column: 2; grid-row: 1; justify-self: center; width: 265px; height: 63px; margin: 0;
   border: 0; border-radius: 0; background: url("assets/play.jpg") center/100% 100% no-repeat;
   color: transparent; font-size: 0; letter-spacing: 0; box-shadow: none;
   cursor: pointer;
 }
+/* the status line sits at the end of the left group, right beside PLAY: it is
+   part of the row it describes, so it follows it in both languages */
 .bottombar .status-pill {
-  position: absolute; left: 763px; top: 11px; width: 230px; height: 43px;
-  border: 1px solid #2f2f3a; border-radius: 8px; background: #1f1f29;
-  display: flex; align-items: center; gap: 7px; padding: 0 9px 6px;
+  position: static; min-width: 0; max-width: 460px; height: 28px; flex: 1 1 auto;
+  border: 0; border-radius: 0; background: none;
+  display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0; margin: 0 0 0 auto;
 }
 .bottombar .status-icon { width: 11px; height: 11px; border: 0; border-radius: 0; background: none; }
-.bottombar .status-text { font: 400 10.5px/1 var(--ui-font); color: #cfcfd8; white-space: nowrap; }
+.bottombar .status-text {
+  font: 400 11px/1 var(--ui-font); color: #cfcfd8; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; min-width: 0; max-width: 620px;
+  /* an English sentence on an Arabic screen keeps its own direction */
+  direction: ltr; unicode-bidi: plaintext;
+  background: #1f1f29; border: 1px solid #2f2f3a; border-radius: 8px; padding: 7px 12px;
+}
 .bottombar .status-track { position: absolute; left: 9px; right: 9px; bottom: 7px; height: 5px; border-radius: 3px; background: #383843; }
 .bottombar .status-fill { display: block; height: 100%; width: 0; border-radius: 2px; background: #3fae4a; }
 
@@ -1045,12 +1066,11 @@ body[data-route="apex-settings"] .game-bg { filter: brightness(.45) saturate(.9)
 .v3-body { overflow: auto; }
 .mc-grid { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); }
 .dm-grid { grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
-.bottombar .play { left: 50%; transform: translateX(-50%); }
-.bottombar .play:active { transform: translateX(-50%) translateY(1px); }
-.bottombar .status-pill { left: auto; right: 12px; }
+/* removed: laid out by the bar's flex row */
+/* removed: laid out by the bar's flex row */
 .news-card { top: auto; bottom: 96px; }
 .news-arrow { top: auto; bottom: 166px; }
-html[dir="rtl"] .bottombar .status-pill { right: auto; left: 12px; }
+/* removed: laid out by the bar's flex row */
 
 /* ==================================================================
    Polish pass — motion that stays out of the way (150–250ms, one
@@ -1357,15 +1377,12 @@ html[dir="rtl"] .v3-head > .v3-btn:first-of-type { margin-left: 0; margin-right:
 html[dir="rtl"] .v3-row1 .v3-select:first-of-type { margin-left: 0; margin-right: auto; }
 
 /* RTL: the bottom bar is mirrored too, and its buttons keep their own order */
-html[dir="rtl"] .bottombar { left: 0; right: 205px; }
-html[dir="rtl"] .bottombar .version-picker { left: auto; right: 17px; }
-html[dir="rtl"] .bottombar .play { left: auto; right: 369px; }
-html[dir="rtl"] .bottombar .status-pill { left: auto; right: 763px; }
+/* removed: laid out by the bar's flex row */
 
 /* the toolbar keeps every button on one row: the mod-name list gives way first */
 @media (max-width: 1340px) { .perf-names { display: none; } }
 .v3-tools::-webkit-scrollbar { height: 0; }
-html[dir="rtl"] .bottombar .play { left: 0; right: 0; margin: 0 auto; }
+/* removed: laid out by the bar's flex row */
 
 /* the bottom bar floats over the stage: every scrolling view keeps its last row
    clear of it so the final button is always clickable */
@@ -1772,11 +1789,8 @@ html[dir="rtl"] .focus-ram { text-align: left; }
 /* two buttons on one settings row are the same width */
 #java-browse, #java-auto { width: 100px; }
 /* the status line above PLAY: a sentence needs room, a button does not */
-.bottombar .status-pill {
-  position: fixed; left: 50%; transform: translateX(-50%); top: 12px; bottom: auto;
-  width: auto; max-width: 620px; height: 30px; padding: 0 14px; z-index: 40;
-}
-.bottombar .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 590px; }
+/* removed: laid out by the bar's flex row */
+.bottombar .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; min-width: 0; }
 /* a close that Windows refused says so on the row, in the danger colour */
 .focus-row.is-failed .focus-sub { color: #ff7b72; }
 .focus-row.is-failed { border-color: rgba(196, 60, 54, .55); }

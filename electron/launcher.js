@@ -801,16 +801,16 @@ class Launcher {
   }
 
   // ----------------------------------------------------------------- launch
-  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null }) {
+  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
     if (this.child) throw new Error('A game is already running');
     try {
-      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen });
+      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile });
     } finally {
       this.stopStallWatch();
     }
   }
 
-  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null }) {
+  async _launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
     const id = versionId;
     const prep = await this.prepare(id);
     const v = prep.version;
@@ -824,6 +824,14 @@ class Launcher {
     }
     const p = this.paths;
 
+    // A launch without a profile used to fall back to <base>/game, which is how a
+    // second game folder appeared that nothing in the launcher knew about - its
+    // own mods, its own options.txt, and no row in the profile list. The only
+    // caller that legitimately has no profile is the build's own self-test, and
+    // it says so; everyone else is told, in a sentence, what is missing.
+    if (!(profile && profile.id) && !allowNoProfile) {
+      throw new Error('This launch has no profile, so there is no folder or mod loader to start it in. Pick a profile and press PLAY again.');
+    }
     // every profile runs in its own folder: its mods, its config, its saves
     const gameDir = profile && profile.id ? path.join(p.base, 'game', 'profiles', String(profile.id)) : path.join(p.base, 'game');
     try { fs.mkdirSync(gameDir, { recursive: true }); } catch (e) {}

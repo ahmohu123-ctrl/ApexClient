@@ -224,7 +224,9 @@ app.whenReady().then(async () => {
     });
     let code = 0;
     try {
-      const res = await stLauncher.launch({ versionId: SELFTEST, username: 'SelfTest', memoryMb: 2048 });
+      // the self-test is the one launch with no profile: it proves the manifest,
+      // libraries, assets and Java path, and says so out loud
+      const res = await stLauncher.launch({ versionId: SELFTEST, username: 'SelfTest', memoryMb: 2048, allowNoProfile: true });
       log.info('SELFTEST OK pid=' + res.pid + ' java=' + res.java);
       stLauncher.stop();
     } catch (err) {
@@ -484,6 +486,20 @@ app.whenReady().then(async () => {
     return { ok: true, dataUrl: bgDataUrl(), path: dest };
   });
   handle('app:version', () => ({ ok: true, version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome }));
+  // Restart is the launcher restarting itself, not the player closing it. It is
+  // only reported as done once relaunch() has actually been asked for; if that
+  // throws, the window stays open and says so instead of closing on a lie.
+  handle('app:restart', () => {
+    try {
+      app.relaunch();
+      logLine('INFO ', 'restart requested - relaunching');
+      setTimeout(() => { app.exit(0); }, 120);
+      return { ok: true, restarting: true };
+    } catch (err) {
+      logLine('ERROR', 'restart failed: ' + (err && err.message ? err.message : err));
+      return { ok: false, error: { message: err && err.message ? err.message : String(err) } };
+    }
+  });
   handle('log:note', (_e, text) => { logLine('NOTE ', String(text || '').slice(0, 500)); return { ok: true }; });
   handle('log:path', () => ({ ok: true, path: log ? log.path : LOG_FALLBACK }));
   handle('log:open', async () => {

@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   onNotice: (cb) => ipcRenderer.on('apex:notice', (_e, n) => cb(n)),
   uninstall: () => ipcRenderer.invoke('app:uninstall'),
   appVersion: () => ipcRenderer.invoke('app:version'),
+  restart: () => ipcRenderer.invoke('app:restart'),
   update: {
     check: () => ipcRenderer.invoke('update:check'),
     download: () => ipcRenderer.invoke('update:download'),
