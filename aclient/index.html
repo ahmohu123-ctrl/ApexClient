@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>AClient</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/desktop.css">
+</head>
+<body>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-versions" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-mods" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-controls" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r="1.1"/><circle cx="18.4" cy="13.4" r="1.1"/></symbol>
+  <symbol id="i-downloads" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-1.5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M4.5 12H2M22 12h-2.5M6.7 6.7 4.9 4.9M19.1 19.1l-1.8-1.8M17.3 6.7l1.8-1.8M4.9 19.1l1.8-1.8"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r="1.1"/><circle cx="18.4" cy="13.4" r="1.1"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 20c0-3.2 2.8-5.4 6.2-5.4s6.2 2.2 6.2 5.4"/><path d="M16.5 5.4a3.2 3.2 0 0 1 0 6.2"/><path d="M17.5 14.9c2.2.5 3.7 2.2 3.7 5.1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h5.5L9.5 21.5 18.5 10H13z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M14.5 5.5 18.5 9.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 2.5v3M14 2.5v3M10 18.5v3M14 18.5v3M2.5 10h3M2.5 14h3M18.5 10h3M18.5 14h3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.8 21 7.4v9.2L12 21.2 3 16.6V7.4z"/><path d="M3 7.4 12 12l9-4.6M12 12v9.2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2.5h7A1.5 1.5 0 0 1 19 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+</svg>
+
+<div class="bg-scene"></div>
+
+<div id="app">
+  <header class="topbar">
+    <img class="brand-mark" src="img/logo.png" alt="">
+    <span class="brand-word" id="brandWord">AClient</span>
+    <span class="top-gap"></span>
+    <button class="ic" id="btnGear" data-a="settings" aria-label="Settings"><svg><use href="#i-gear" xlink:href="#i-gear"/></svg></button>
+    <button class="account" data-a="account">
+      <span class="avatar">A</span>
+      <span class="acc-text"><b>1theahmed</b><span class="online"><i></i>Online</span></span>
+      <span class="chev">▾</span>
+    </button>
+  </header>
+
+  <main class="view" id="view"></main>
+
+  <div class="pagebar" id="pagebar" hidden></div>
+
+  <div class="dock" id="dock">
+    <div class="dock-row">
+      <button class="instance" id="instanceBtn" data-a="go" data-v="versions">
+        <span class="inst-ic"><svg><use href="#i-cube" xlink:href="#i-cube"/></svg></span>
+        <b id="instName">—</b>
+        <span class="chev">▾</span>
+      </button>
+      <button class="icon-btn" data-a="go" data-v="versions" aria-label="Edit"><svg><use href="#i-pencil" xlink:href="#i-pencil"/></svg></button>
+      <button class="icon-btn" data-a="installVersion" aria-label="New"><svg><use href="#i-plus" xlink:href="#i-plus"/></svg></button>
+    </div>
+    <div class="dock-row">
+      <span class="chip" id="loaderChip">—</span>
+      <button class="play" id="playBtn" data-a="play">
+        <span class="play-txt">PLAY</span>
+        <small id="playSub">Launch Minecraft</small>
+      </button>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-page="home"><svg><use href="#i-home" xlink:href="#i-home"/></svg><span id="navHome">Home</span></button>
+    <button class="tab" data-page="versions"><svg><use href="#i-versions" xlink:href="#i-versions"/></svg><span id="navVersions">Versions</span></button>
+    <button class="tab" data-page="mods"><svg><use href="#i-mods" xlink:href="#i-mods"/></svg><span id="navMods">Mods</span></button>
+    <button class="tab" data-page="controls"><svg><use href="#i-controls" xlink:href="#i-controls"/></svg><span id="navControls">Controls</span></button>
+    <button class="tab" data-page="downloads"><svg><use href="#i-downloads" xlink:href="#i-downloads"/></svg><span id="navDownloads">Downloads</span></button>
+  </nav>
+</div>
+
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="sheet-backdrop" data-a="closeSheet"></div>
+  <div class="sheet" id="sheet">
+    <div class="sheet-head"><b id="sheetTitle">—</b>
+      <button class="ic" data-a="closeSheet"><svg><use href="#i-close" xlink:href="#i-close"/></svg></button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/platform.js"></script>
+<script src="js/platform-pc.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

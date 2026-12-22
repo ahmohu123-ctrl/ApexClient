@@ -892,6 +892,25 @@ app.whenReady().then(async () => {
       return { ok: false, error: { message: err && err.message ? err.message : String(err) } };
     }
   });
+  // Open a folder or a file the launcher already knows the path of. The new window has
+  // an "open mods folder" button, and a button that only prints a path is a dead button.
+  handle('apex:open-path', async (_e, opts) => {
+    try {
+      var kind = (opts && opts.kind) || 'game';
+      var target = launcher.paths.base;
+      if (kind === 'mods') {
+        target = (opts && opts.gameVersion)
+          ? path.join(launcher.paths.base, 'game', 'profiles', String(opts.profileId || opts.gameVersion), 'mods')
+          : path.join(launcher.paths.base, 'mods');
+        if (!fs.existsSync(target)) target = launcher.paths.base;
+      }
+      const res = await shell.openPath(target);
+      logLine('NOTE ', 'open path (' + kind + '): ' + target + (res ? ' failed: ' + res : ''));
+      return { ok: !res, path: target, error: res || null };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
   handle('log:note', (_e, text) => { logLine('NOTE ', String(text || '').slice(0, 500)); return { ok: true }; });
   handle('log:path', () => ({ ok: true, path: log ? log.path : LOG_FALLBACK }));
   handle('log:open', async () => {
@@ -1325,7 +1344,16 @@ app.whenReady().then(async () => {
     try { win.webContents.send('apex:log', 'opening in your browser: ' + target); } catch (e) {}
     if (/^https?:/i.test(target)) shell.openExternal(target);
   });
-  win.loadURL('http://127.0.0.1:' + port + '/index.html' + query);
+  // the AClient window is the launcher now; index.html stays on disk and is one
+  // query away, so the working UI is never thrown away before the new one is proven
+  // Three UIs on disk, one of them live:
+  //   aclient/index.html  the AClient screen set (the design he drew) - default
+  //   aclient.html        my own first port of the same design - prefs.ui = 'port'
+  //   index.html          the original launcher UI - prefs.ui = 'legacy'
+  // The old ones stay until the new one has been run, not until it compiles.
+  const uiPref = readPrefs().ui;
+  const page = uiPref === 'legacy' ? 'index.html' : uiPref === 'port' ? 'aclient.html' : 'aclient/index.html';
+  win.loadURL('http://127.0.0.1:' + port + '/' + page + query);
 
   // Self-update: asked for once, a few seconds after the window is usable, and
   // only ever announced when there is genuinely something newer.

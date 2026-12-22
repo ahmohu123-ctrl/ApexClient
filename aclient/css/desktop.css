@@ -1,0 +1,187 @@
+/* desktop.css — the same screens, laid out for a 1344x756 window instead of a phone.
+ *
+ * Nothing here changes the design: the same cards, the same colours, the same
+ * order of information. It moves the tab bar from the bottom edge to a rail down
+ * the side, gives the content column the width of a desktop window, and turns the
+ * phone dock into the launch bar under it. Everything is logical (start/end), so
+ * the Arabic mirror comes from dir="rtl" alone.
+ */
+
+@media (min-width: 900px) {
+  #app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 212px;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "top top"
+      "main nav"
+      "bar bar"
+      "dock dock";
+    gap: 0 18px;
+    padding: 0 18px 16px;
+  }
+
+  .topbar {
+    grid-area: top;
+    margin: 0 -18px;
+    padding: 12px 22px;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+  .top-gap { display: block; }
+  .topbar .account { justify-self: end; }
+  .brand-mark { height: 34px; }
+  .brand-word { font-size: 20px; }
+
+  .view {
+    grid-area: main;
+    padding: 18px 4px 8px;
+    overflow-y: auto;
+    max-width: 1120px;
+  }
+
+  /* the tab bar becomes a rail: same buttons, read top to bottom */
+  .tabs {
+    grid-area: nav;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 6px;
+    padding: 18px 0 0;
+    background: none;
+    border: 0;
+    backdrop-filter: none;
+  }
+  .tabs .tab {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: rgba(22, 18, 45, 0.55);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .tabs .tab svg { width: 20px; height: 20px; }
+  .tabs .tab.active {
+    color: #fff;
+    border-color: var(--stroke-2);
+    background: linear-gradient(150deg, rgba(94, 68, 190, 0.9), rgba(52, 36, 116, 0.9));
+    box-shadow: 0 6px 20px rgba(80, 50, 180, 0.35);
+  }
+
+  /* the phone dock becomes the launch bar */
+  .dock {
+    grid-area: dock;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 12px 16px;
+    margin: 0 -2px;
+    border-radius: var(--r);
+    border: 1px solid var(--stroke);
+    background: rgba(14, 12, 30, 0.82);
+    backdrop-filter: blur(14px);
+  }
+  .dock-row { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+  .dock-row:first-child { flex: 1 1 auto; min-width: 0; }
+  .dock-row:last-child { flex: 0 0 auto; }
+  .instance { height: 44px; padding: 0 14px; min-width: 0; }
+  .instance b { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .play { height: 46px; min-width: 190px; flex-direction: row; gap: 10px; padding: 0 22px; }
+  .play small { display: block; }
+  .chip { height: 30px; }
+
+  .pagebar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 10px 4px 0;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--stroke);
+    background: rgba(14, 12, 30, 0.8);
+  }
+  .pagebar[hidden] { display: none !important; }
+
+  /* content that was stacked for a phone gets the width it now has */
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tile { height: 132px; }
+  .stats.row4, .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .qa { height: 66px; flex-direction: row; gap: 10px; justify-content: center; }
+  .welcome h1 { font-size: 30px; }
+  .phead h1 { font-size: 26px; }
+  .mcard { padding: 12px 14px; }
+  .mcard .mc-main { min-width: 0; }
+  .mc-desc { -webkit-line-clamp: 2; }
+
+  /* the sheet is a dialog in the middle of a desktop window, not a phone drawer */
+  .sheet-wrap { place-items: center; }
+  .sheet {
+    width: min(620px, 84vw);
+    max-height: 78vh;
+    border-radius: 18px;
+    border: 1px solid var(--stroke-2);
+    margin: 0;
+  }
+  .toast { bottom: 96px; }
+
+  /* keys listed on the Controls screen */
+  .keycap {
+    display: inline-block;
+    min-width: 58px;
+    padding: 7px 12px;
+    margin-inline-end: 12px;
+    border-radius: 9px;
+    border: 1px solid var(--stroke-2);
+    background: rgba(10, 8, 24, 0.7);
+    font-size: 13px;
+    direction: ltr;
+    text-align: center;
+  }
+}
+
+/* below 900px the phone layout is the design, unchanged */
+@media (max-width: 899px) {
+  .top-gap { display: none; }
+  .keycap {
+    display: inline-block;
+    min-width: 52px;
+    padding: 6px 10px;
+    margin-inline-end: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--stroke-2);
+    background: rgba(10, 8, 24, 0.7);
+    font-size: 12px;
+    direction: ltr;
+    text-align: center;
+  }
+}
+
+/* A number, a version or a path keeps its own direction inside an Arabic line:
+   without this, "0.5 GB / 1.9 GB" renders as "GB / 1.9 GB 0.5". */
+/* Values keep their own direction inside an Arabic line: without this,
+   "0.5 GB / 1.9 GB" renders as "GB / 1.9 GB 0.5" and "1.4 GB" as "GB 1.4". */
+.stat b, .gauge b, .gauge-top b, .gauge-foot .delta, .mb-text b, .mc-meta,
+.sechead .tag, .chip, .play small, .opt-row span, .row-card .muted {
+  direction: ltr; unicode-bidi: isolate;
+}
+[dir="rtl"] .row-card .muted, [dir="rtl"] .opt-row span { text-align: right; }
+
+/* a mod row on a desktop is icon / text / switch, in that order in both languages */
+.mcard { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.mcard .mc-ic { order: 1; }
+.mcard .mc-main { order: 2; min-width: 0; }
+.mcard .switch, .mcard .btn-install, .mcard .mc-actions { order: 3; justify-self: end; }
+.mc-top { flex-wrap: wrap; gap: 7px; }
+.mc-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-meta { text-align: start; }
+[dir="rtl"] .mc-meta { text-align: right; }
