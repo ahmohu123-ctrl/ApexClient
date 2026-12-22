@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     set: (patch) => ipcRenderer.invoke('prefs:set', patch)
   },
   backup: {
+    profiles: () => ipcRenderer.invoke('apex:backup-profiles'),
     list: (opts) => ipcRenderer.invoke('apex:backup-list', opts),
     now: (opts) => ipcRenderer.invoke('apex:backup-now', opts),
     restore: (opts) => ipcRenderer.invoke('apex:backup-restore', opts)

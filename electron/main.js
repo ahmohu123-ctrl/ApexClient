@@ -714,6 +714,12 @@ app.whenReady().then(async () => {
   // hand. A restore re-hashes every file it wrote and refuses to report success
   // unless the profile on disk is the profile in the snapshot.
   const profileById = (id) => (readPrefs().profiles || []).find((p) => p.id === id) || null;
+  // the profiles a backup can be taken of are the game profiles on disk, not the
+  // presets in the window: only these have a folder to copy
+  handle('apex:backup-profiles', async () => {
+    const prefs = readPrefs();
+    return { ok: true, activeProfile: prefs.activeProfile || null, profiles: prefs.profiles || [] };
+  });
   handle('apex:backup-list', async (_e, opts) => {
     try { return { ok: true, backups: backups.list((opts && opts.profileId) || '') }; } catch (err) { return { ok: false, error: err.message }; }
   });

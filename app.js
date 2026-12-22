@@ -27,6 +27,23 @@
       "v.profiles.share": "Share Modpack / Profile Code",
       "v.profiles.share_title": "Share your setup with friends!",
       "v.profiles.copy": "Copy code",
+      "v.profiles.backups": "Backups",
+      "v.profiles.backups_for": "For the game profile {name} ({version} {loader}).",
+      "v.profiles.reason_manual": "Taken by hand",
+      "v.profiles.reason_install": "Before installing {mod}",
+      "v.profiles.reason_rollback": "Before a rollback",
+      "v.profiles.files_one": "{n} file",
+      "v.profiles.files_many": "{n} files",
+      "v.profiles.backup_now": "Back up this profile now",
+      "v.profiles.no_backups": "No backups yet. One is taken automatically before a mod install.",
+      "v.profiles.restore": "Restore",
+      "v.profiles.restoring": "Putting the profile back...",
+      "v.profiles.restored": "Restored: {n} files, {m} removed, every file checked against the backup.",
+      "v.profiles.restore_failed": "The rollback did not complete, so nothing was reported as restored.",
+      "v.profiles.backing_up": "Taking a backup...",
+      "v.profiles.backup_taken": "Backup taken: {n} files.",
+      "v.profiles.backup_failed": "The backup did not complete.",
+
       "v.profiles.share_btn": "Share",
       "v.profiles.share_note": "Anyone with this code can set up the same mods, keys and HUD layout.",
       "v.profiles.import": "Import code",
@@ -446,6 +463,23 @@
       "v.profiles.share": "شارك الحزمة / كود البروفايل",
       "v.profiles.share_title": "شارك إعدادك مع أصحابك!",
       "v.profiles.copy": "انسخ الكود",
+      "v.profiles.backups": "النسخ الاحتياطية",
+      "v.profiles.backups_for": "للبروفايل {name} ({version} {loader}).",
+      "v.profiles.reason_manual": "اتاخدت بإيدك",
+      "v.profiles.reason_install": "قبل تركيب {mod}",
+      "v.profiles.reason_rollback": "قبل الرجوع لنسخة",
+      "v.profiles.files_one": "{n} ملف",
+      "v.profiles.files_many": "{n} ملف",
+      "v.profiles.backup_now": "اعمل نسخة احتياطية للبروفايل ده",
+      "v.profiles.no_backups": "مفيش نسخ احتياطية لسه. بتتعمل لوحدها قبل تركيب أي مود.",
+      "v.profiles.restore": "رجّع",
+      "v.profiles.restoring": "بنرجّع البروفايل...",
+      "v.profiles.restored": "رجعنا {n} ملف، واتشال {m}، وكل ملف اتطابق مع النسخة.",
+      "v.profiles.restore_failed": "الرجوع ما كملش، فمفيش حاجة اتقالت إنها رجعت.",
+      "v.profiles.backing_up": "بنعمل نسخة احتياطية...",
+      "v.profiles.backup_taken": "النسخة اتاخدت: {n} ملف.",
+      "v.profiles.backup_failed": "النسخة ما اتاخدتش.",
+
       "v.profiles.share_btn": "شارك",
       "v.profiles.share_note": "أي حد معاه الكود ده يقدر يظبط نفس المودات والكيبورد وشكل الشاشة.",
       "v.profiles.import": "استورد كود",
@@ -2716,6 +2750,8 @@ window.ApexErrorText = function (e, fallback) {
       li.appendChild(btn); list.appendChild(li);
     });
 
+    renderBackups();
+
     var sel = document.getElementById("profile-select");
     if (sel) {
       sel.innerHTML = "";
@@ -2729,6 +2765,110 @@ window.ApexErrorText = function (e, fallback) {
     }
   }
 
+
+  // Backups for the active profile: what was taken, why, and a button that puts the
+  // profile back. The row only says "restored" when the main process verified every
+  // file it wrote against the snapshot's hash.
+  var backupsBusy = false;
+  var backupProfile = null;   // the game profile on disk, which is what a backup copies
+  function backupProfileId() {
+    return backupProfile && backupProfile.id ? backupProfile.id : null;
+  }
+  function renderBackups() {
+    var list = document.getElementById("backup-list");
+    if (!list) return;
+    list.innerHTML = "";
+    if (!window.apexDesktop || !window.apexDesktop.backup) return;
+    window.apexDesktop.backup.profiles().then(function (who) {
+      var profiles = (who && who.profiles) || [];
+      backupProfile = profiles.find(function (x) { return x.id === who.activeProfile; }) || profiles[0] || null;
+      if (!backupProfile) {
+        var none = document.createElement("li");
+        none.className = "pf-row pf-row-empty";
+        none.textContent = T("v.profiles.no_game_profile", "No game profile yet, so there is nothing to back up.");
+        list.appendChild(none);
+        return;
+      }
+      // say which profile these are backups of: the presets at the top of this screen
+      // are not the game profile a backup copies, and a label that let them be
+      // confused would be worse than no label
+      var label = document.getElementById("backup-profile");
+      if (label) {
+        label.textContent = fill(T("v.profiles.backups_for", "For the game profile {name} ({version} {loader})."), {
+          name: backupProfile.name || backupProfile.id,
+          version: backupProfile.version || "",
+          loader: backupProfile.loader || ""
+        });
+      }
+      return window.apexDesktop.backup.list({ profileId: backupProfile.id });
+    }).then(function (res) {
+      if (!res) return;
+      if (!res || !res.ok) return;
+      if (!res.backups.length) {
+        var empty = document.createElement("li");
+        empty.className = "pf-row pf-row-empty";
+        empty.textContent = T("v.profiles.no_backups", "No backups yet. One is taken automatically before a mod install.");
+        list.appendChild(empty);
+        return;
+      }
+      res.backups.forEach(function (b) {
+        var li = document.createElement("li");
+        var row = document.createElement("div");
+        row.className = "pf-row";
+        var main = document.createElement("div");
+        main.className = "pf-row-main";
+        var name = document.createElement("div");
+        name.className = "pf-row-name";
+        name.textContent = when(b.at);
+        var sub = document.createElement("div");
+        sub.className = "pf-row-sub";
+        sub.textContent = reasonText(b.reason) + " - " + fill(T(b.files === 1 ? "v.profiles.files_one" : "v.profiles.files_many", b.files === 1 ? "{n} file" : "{n} files"), { n: b.files });
+        main.appendChild(name); main.appendChild(sub);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn";
+        btn.textContent = T("v.profiles.restore", "Restore");
+        btn.addEventListener("click", function () {
+          if (backupsBusy) return;
+          backupsBusy = true;
+          var status = document.getElementById("backup-status");
+          if (status) { status.hidden = false; status.textContent = T("v.profiles.restoring", "Putting the profile back..."); }
+          window.apexDesktop.backup.restore({ profileId: backupProfileId(), id: b.id }).then(function (out) {
+            backupsBusy = false;
+            if (status) {
+              status.hidden = false;
+              status.textContent = out && out.ok
+                ? fill(T("v.profiles.restored", "Restored: {n} files, {m} removed, every file checked against the backup."), { n: out.files, m: out.removed.length })
+                : T("v.profiles.restore_failed", "The rollback did not complete, so nothing was reported as restored.");
+            }
+            renderBackups();
+          });
+        });
+        row.appendChild(main); row.appendChild(btn);
+        li.appendChild(row); list.appendChild(li);
+      });
+    }).catch(function () {});
+  }
+
+  // the time and the reason both follow the selected language: an Arabic screen with
+  // "manual - 15 files" in the middle of it is the same fault as a mislabelled button
+  function when(iso) {
+    try {
+      var d = new Date(iso);
+      var ar = document.documentElement.lang === "ar";
+      return d.toLocaleString(ar ? "ar-EG" : "en-GB");
+    } catch (e) { return iso; }
+  }
+
+  function reasonText(reason) {
+    var r = String(reason || "");
+    if (r === "manual") return T("v.profiles.reason_manual", "Taken by hand");
+    var m = /^before installing (.+)$/.exec(r);
+    if (m) return fill(T("v.profiles.reason_install", "Before installing {mod}"), { mod: m[1] });
+    if (/^before rollback/.test(r)) return T("v.profiles.reason_rollback", "Before a rollback");
+    return r;
+  }
+
   function ramVerdict(mb) {
     var g = mb / 1024;
     var total = window.__apexTotalMb || 0;
@@ -2739,6 +2879,28 @@ window.ApexErrorText = function (e, fallback) {
     if (g > 8) return { text: T("k.pf_ram_high", "More than this rarely helps and can slow the rest of the machine."), bad: true };
     return { text: fill(T("k.pf_ram_ok", "Optimal allocation - {gb} allocated."), { gb: gb(mb) }), bad: false };
   }
+
+  (function wireBackupNow() {
+    var btn = document.getElementById("backup-now");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var status = document.getElementById("backup-status");
+      if (!backupProfileId()) {
+        if (status) { status.hidden = false; status.textContent = T("v.profiles.no_game_profile", "No game profile yet, so there is nothing to back up."); }
+        return;
+      }
+      if (status) { status.hidden = false; status.textContent = T("v.profiles.backing_up", "Taking a backup..."); }
+      window.apexDesktop.backup.now({ profileId: backupProfileId(), reason: "manual" }).then(function (out) {
+        if (status) {
+          status.hidden = false;
+          status.textContent = out && out.ok
+            ? fill(T("v.profiles.backup_taken", "Backup taken: {n} files."), { n: out.backup.files.length })
+            : T("v.profiles.backup_failed", "The backup did not complete.");
+        }
+        renderBackups();
+      });
+    });
+  })();
 
   function syncProfileControls() {
     var p = activeProfile();
