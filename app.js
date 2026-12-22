@@ -3554,7 +3554,9 @@ window.ApexErrorText = function (e, fallback) {
         .then(function (res) {
           if (res && res.ok) {
             if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(T("k.older_disabled", "The older copy is off. The newest one is still on."));
-            if (typeof loadMods === "function") loadMods(true);
+            // redraw the row from the folder: the button used to leave the old
+            // warning on screen, so the player pressed it again thinking it did nothing
+            refreshInstalled().then(function (list) { updateCounts(list); renderInstalled(); });
           } else {
             fix.disabled = false;
             if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(window.ApexErrorText(res && res.error, T("k.toggle_failed", "That mod could not be switched.")));
