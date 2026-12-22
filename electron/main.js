@@ -177,6 +177,15 @@ function askHealth(port, timeoutMs) {
 // Which process is listening on the launcher's port. Windows answers with
 // netstat, everything else with ss; both are read, not guessed.
 function pidOnPort(port) {
+  const guarded = new Promise((resolve) => {
+    const timer = setTimeout(() => { logLine('WARN ', 'stale launcher: the port lookup did not answer in 3s'); resolve(null); }, 3000);
+    if (timer.unref) timer.unref();
+    _pidOnPort(port).then((v) => { clearTimeout(timer); resolve(v); }, () => { clearTimeout(timer); resolve(null); });
+  });
+  return guarded;
+}
+
+function _pidOnPort(port) {
   return new Promise((resolve) => {
     const cmd = process.platform === 'win32'
       ? ['netstat', ['-ano', '-p', 'TCP']]
@@ -224,7 +233,43 @@ function waitPortFree(port, ms) {
   });
 }
 
+// A zombie that never opened a window may also never have opened the port, so the
+// port is not enough to find it. Chromium writes the owning pid beside the lock:
+// a symlink named host-pid on POSIX, a small file on Windows.
+function pidFromSingletonLock() {
+  const dir = app.getPath('userData');
+  const names = ['SingletonLock', 'SingletonSocket', 'SingletonCookie'];
+  for (const name of names) {
+    const p = path.join(dir, name);
+    try {
+      const st = fs.lstatSync(p);
+      if (st.isSymbolicLink()) {
+        const target = fs.readlinkSync(p);
+        const m = target.match(/-(\d+)$/);
+        if (m) return Number(m[1]);
+      } else if (st.size < 4096) {
+        const raw = fs.readFileSync(p, 'utf8');
+        const m = raw.match(/(\d{2,})/);
+        if (m) return Number(m[1]);
+      }
+    } catch (e) { /* not this one */ }
+  }
+  return null;
+}
+
 async function handleLockedOut() {
+  try {
+    await handleLockedOutInner();
+  } catch (e) {
+    // this path exists to stop the launcher dying in silence, so a fault in it
+    // must not become the silence it was written to prevent
+    logLine('ERROR', 'stale-launcher recovery failed: ' + (e && e.stack ? e.stack : e));
+    try { dialog.showErrorBox('Apex Client', 'حصل خطأ وأنا بقفل النسخة القديمة. اقفل Apex Client من مدير المهام أو اعمل إعادة تشغيل للجهاز.'); } catch (e2) {}
+    quitApp('stale-launcher recovery threw: ' + (e && e.message));
+  }
+}
+
+async function handleLockedOutInner() {
   logLine('EXIT ', 'another copy holds the single-instance lock - asking it whether it has a window');
   // the running copy may be mid-show after the second-instance event, so give it
   // a moment before deciding it is a zombie
@@ -240,8 +285,15 @@ async function handleLockedOut() {
   const why = health.answered ? 'the running copy answered that it has no window' : 'the running copy did not answer at all';
   logLine('WARN ', 'stale launcher: ' + why);
   try { await app.whenReady(); } catch (e) {}
+  // A harness has no way to press a native dialog button, so the answer can be
+  // supplied up front for a test run. Unset - which is every real launch - the
+  // player sees the box and chooses.
   let choice = 1;
-  try {
+  const preset = process.env.APEX_STALE_CHOICE;
+  if (preset === 'open' || preset === 'cancel') {
+    choice = preset === 'open' ? 0 : 1;
+    logLine('INFO ', 'stale launcher: answer taken from APEX_STALE_CHOICE=' + preset);
+  } else try {
     choice = dialog.showMessageBoxSync({
       type: 'question',
       noLink: true,
@@ -258,7 +310,8 @@ async function handleLockedOut() {
     quitApp('the player chose إلغاء on the stale-instance box');
     return;
   }
-  const pid = health.pid || await pidOnPort(APP_PORT);
+  logLine('INFO ', 'stale launcher: looking for the process that holds the lock');
+  const pid = health.pid || await pidOnPort(APP_PORT) || pidFromSingletonLock();
   logLine('INFO ', 'stale launcher: killing pid ' + (pid || 'unknown'));
   const killed = await killPid(pid);
   const free = killed ? await waitPortFree(APP_PORT, 8000) : false;
