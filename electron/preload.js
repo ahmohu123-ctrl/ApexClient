@@ -68,6 +68,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     scan: () => ipcRenderer.invoke('focus:scan'),
     close: (opts) => ipcRenderer.invoke('focus:close', opts)
   },
+  openPath: (opts) => ipcRenderer.invoke('apex:open-path', opts),
   log: {
     path: () => ipcRenderer.invoke('log:path'),
     note: (text) => ipcRenderer.invoke('log:note', text),
