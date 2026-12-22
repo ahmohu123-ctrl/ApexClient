@@ -10,10 +10,10 @@
   "1.21.11": {
     "fabric": {
       "file": "apexmenu-1.21.11-1.7.4.jar",
-      "sha1": "48f43e15c722678dfaf96b33786c16a0dd2a5799",
+      "sha1": "f3b0b885199cab13dd65ef5a6b6fcaa5b46013e5",
       "name": "APEX Menu",
       "version": "1.7.4",
-      "size": 183486
+      "size": 184017
     }
   },
   "26.1.2": {
