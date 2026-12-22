@@ -1,29 +1,36 @@
-# Where I stopped - 22 Dec 2026
+# Where I stopped - 22 Dec 2026 (second stop of the day)
 
-Stopped on instruction (urgent, everything halted). Nothing is half-written: every
-change below is committed and pushed, and the last run finished before this note.
+Everything below is committed and pushed. Tip: see `git log -1`.
 
-## Done and verified today
-- Menu: batch three and four in, pause/update/servers screens Arabic, the miss log clean.
-- PLAY button: Arabic artwork (assets/play-ar.jpg), original kept as play-original.jpg.
-- Mods: one row per mod from jar metadata, toggle acts on every jar, older copy can be
-  switched off, list repaints from a fresh folder read.
-- Launcher: dead game record no longer blocks PLAY; crash says what happened in Arabic;
-  focus dialog skips itself when it has nothing to close, bar can no longer be full at
-  zero, amounts shown as labels; language follows the OS locale (lang.js + its test);
-  memory line is a fact plus one button; visible sign-out that also clears the stored
-  Microsoft tokens.
-- Released v1.7.26 (Setup + Portable) with Arabic-first notes; /releases/latest points at it.
+## Done since the stop at 13:39
+- Title screen captured for the first time, with a working instrument. The old job could
+  never succeed: the capture in the mod only fires when a marker file `apex-shot` exists in
+  the game directory, and no harness ever created it. `titleshot2.js` arms the marker,
+  waits for the mod's own line, and copies what came out.
+- The in-game grab is the broken one, not scrot. It wrote a 1440x900 PNG that is one colour
+  (pure black, 1 distinct colour) and logged it as a success. Removed from the mod
+  (b2026-12-22-1623 onward). Frames come off the display now.
+- Six English strings on the Arabic title screen translated; [APEX I18N] is empty on that
+  screen. Pairs sent to Main for review.
+- Two boxes sized in Latin metrics cut their Arabic (plate tail through the bottom border,
+  status line on the card's edge). Fixed and measured. Plate moved on-screen from -4 to +6.
+- Account chip: the empty green square now carries the account's initial.
+- "Modded Client Menu" renamed to "APEX CLIENT MENU" per Main; Arabic stays قائمة أبيكس.
+- VerifyHook no longer enters a world while a load overlay is up (it locked the same
+  session.lock twice in one JVM: OverlappingFileLockException, and neither load finished).
 
-## Stopped in the middle of
-Title-screen capture, new instrument: run the game with -Dapexmenu.verify=true and NO
-world, so the client stays on its own title screen, and let the mod's own grabFrame()
-(Screenshot.grab) write the PNG. The run completed with no [apex-shot] line and no file
-in <game>/screenshots, so the next step is to find out why the title screen never
-rendered: check the game log for which screen was current, and whether ApexTitleScreen
-is installed as the title screen at all on 1.21.11.
+## Broken by me and fixed
+The harnesses moved the profile's `saves` folder aside for a title-screen run and moved it
+back into a folder the game had just created, so the world ended up five levels deep
+(`saves/saves-aside/saves-aside/.../apex-verify`) and every later run launched into no
+world. Restored: `saves/apex-verify/level.dat` is in place again. From here, move it to
+`saves.aside` (same directory, same filesystem) and never into a path that may already
+exist.
 
-## Next, in order (as set)
-1. Title screen capture (above), reporting what the instrument returned if it fails.
-2. The 20-pass review, 14 passes left.
-3. Later: the account list and second slot (after the review passes).
+## Next, in order
+1. The Latin-metrics sweep, as a class, screen by screen: pause, servers, downloads, update,
+   settings, in Arabic at 1440x900, each frame tied to a build. Only the title screen had
+   the two-lines-in-a-fixed-box pattern by code (one lineHeight use across the other four
+   screens), so this sweep has to be frames.
+2. The remaining review passes in docs/REVIEW-20-PASSES.md (7-20).
+3. Later: the account list and the second slot.
