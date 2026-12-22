@@ -338,6 +338,14 @@
       "k.downloading_upper": "DOWNLOADING {pct}%",
       "k.veil_title": "Downloading mod",
       "k.theme": "Theme",
+      "k.bg_packs": "Background packs",
+      "k.bg_packs_note": "A moving one, or the still version of the same picture when you want the resources back.",
+      "k.bg_default": "Default",
+      "k.bg_green": "APEX green",
+      "k.bg_ember": "Ember",
+      "k.bg_sea": "Deep sea",
+      "k.bg_still": "Still (saves resources)",
+
       "k.theme_note": "The look of the launcher. It changes as soon as you pick one.",
       "k.theme_classic": "Classic dark",
       "k.theme_glass_gold": "Glass - royal purple & gold",
@@ -794,6 +802,14 @@
       "k.downloading_upper": "بننزّل {pct}%",
       "k.veil_title": "بننزّل المود",
       "k.theme": "الثيم",
+      "k.bg_packs": "باقات الخلفيات",
+      "k.bg_packs_note": "خلفية بتتحرك، أو نفس الصورة ثابتة لما تحب توفر موارد الجهاز.",
+      "k.bg_default": "الافتراضي",
+      "k.bg_green": "أخضر APEX",
+      "k.bg_ember": "جمر",
+      "k.bg_sea": "بحر غامق",
+      "k.bg_still": "ثابتة (بتوفر موارد)",
+
       "k.theme_note": "شكل اللانشر. بيتغير أول ما تختار.",
       "k.theme_classic": "الغامق الكلاسيكي",
       "k.theme_glass_gold": "زجاجي - بنفسجي ملكي وذهبي",
@@ -3012,6 +3028,59 @@ window.ApexErrorText = function (e, fallback) {
         var saved = res && res.prefs && res.prefs.theme;
         applyTheme(saved || "classic");
       }).catch(function () { applyTheme("classic"); });
+    }
+  })();
+
+
+  // Background packs sit in their own layer over the picture, and the choice is
+  // stored on its own - never inside the theme - so switching theme or restarting
+  // does not throw away the picture he picked. Choosing "Default" lifts the layer and
+  // his own picture (or the shipped one) is what shows again.
+  var PACKS = ["default", "green", "ember", "sea"];
+  function applyPack(name, still) {
+    var pack = PACKS.indexOf(name) >= 0 ? name : "default";
+    var hero = document.getElementById("hero");
+    if (hero) {
+      if (pack === "default") hero.removeAttribute("data-pack");
+      else hero.setAttribute("data-pack", pack);
+      hero.classList.toggle("is-still", !!still);
+    }
+    var cards = document.querySelectorAll("[data-pack-pick]");
+    for (var i = 0; i < cards.length; i += 1) {
+      cards[i].classList.toggle("is-on", cards[i].getAttribute("data-pack-pick") === pack);
+    }
+    var btn = document.getElementById("pack-still");
+    if (btn) btn.setAttribute("aria-pressed", still ? "true" : "false");
+    return pack;
+  }
+  function savePack(pack, still) {
+    try {
+      if (window.apexDesktop && window.apexDesktop.prefs) window.apexDesktop.prefs.set({ bgPack: pack, bgStill: !!still });
+    } catch (e) { /* applied either way */ }
+  }
+  (function wirePacks() {
+    var still = false;
+    var cards = document.querySelectorAll("[data-pack-pick]");
+    for (var i = 0; i < cards.length; i += 1) {
+      cards[i].addEventListener("click", function () {
+        var pack = applyPack(this.getAttribute("data-pack-pick"), still);
+        savePack(pack, still);
+      });
+    }
+    var btn = document.getElementById("pack-still");
+    if (btn) btn.addEventListener("click", function () {
+      still = !still;
+      var hero = document.getElementById("hero");
+      var current = (hero && hero.getAttribute("data-pack")) || "default";
+      applyPack(current, still);
+      savePack(current, still);
+    });
+    if (window.apexDesktop && window.apexDesktop.prefs) {
+      window.apexDesktop.prefs.get().then(function (res) {
+        var p = (res && res.prefs) || {};
+        still = !!p.bgStill;
+        applyPack(p.bgPack || "default", still);
+      }).catch(function () { applyPack("default", false); });
     }
   })();
 

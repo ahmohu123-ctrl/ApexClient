@@ -2041,3 +2041,59 @@ html[dir="rtl"] .focus-ram { text-align: left; }
 .theme-glass-gold { background: linear-gradient(135deg, #24163c 0%, #4a2c74 55%, #d4af5a 120%); }
 .theme-glass-neon { background: linear-gradient(135deg, #06121a 0%, #0a3a4a 55%, #00ebd2 120%); }
 .theme-name { font-size: 12px; line-height: 1.25; text-align: start; }
+
+/* ------------------------------------------------------------ background packs
+   A pack is a picture behind the window. The animated ones move a layer with a
+   transform, which the compositor does on its own; the still ones are the same
+   layer with no animation, for when he wants the resources back. */
+.hero { overflow: hidden; }   /* it is already position: absolute from the layout above;
+                                    setting position here would un-absolute it and the
+                                    picture would have no box at all */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  z-index: 0;
+  background: var(--hero-pack, none);
+  background-size: cover;
+  background-position: center;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+.hero.is-still::before { animation: none; }
+.hero[data-pack="green"]::before {
+  background: radial-gradient(60% 60% at 30% 30%, rgba(63, 174, 74, 0.55), transparent 70%),
+              radial-gradient(50% 50% at 75% 70%, rgba(20, 80, 40, 0.75), transparent 70%),
+              linear-gradient(135deg, #0d1a12 0%, #14261a 100%);
+  animation: pack-drift 38s ease-in-out infinite alternate;
+}
+.hero[data-pack="ember"]::before {
+  background: radial-gradient(55% 55% at 70% 25%, rgba(214, 106, 40, 0.55), transparent 70%),
+              radial-gradient(60% 60% at 25% 80%, rgba(120, 30, 20, 0.75), transparent 70%),
+              linear-gradient(135deg, #1a0f0c 0%, #2a1410 100%);
+  animation: pack-drift 44s ease-in-out infinite alternate;
+}
+.hero[data-pack="sea"]::before {
+  background: radial-gradient(60% 60% at 25% 30%, rgba(0, 180, 200, 0.40), transparent 70%),
+              radial-gradient(55% 55% at 80% 75%, rgba(0, 70, 110, 0.80), transparent 70%),
+              linear-gradient(135deg, #04141c 0%, #062430 100%);
+  animation: pack-drift 52s ease-in-out infinite alternate;
+}
+@keyframes pack-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1.04); }
+  to   { transform: translate3d(1.5%, 1%, 0) scale(1.06); }
+}
+.hero > * { position: relative; z-index: 1; }
+.pack-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pack-card {
+  width: 120px; padding: 8px; cursor: pointer; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.pack-card.is-on { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
+.pack-swatch { height: 46px; border-radius: 8px; border: 1px solid var(--line); }
+.pack-swatch.default { background: url("assets/home-default.jpg") center/cover no-repeat; }
+.pack-swatch.green { background: radial-gradient(60% 60% at 30% 30%, rgba(63,174,74,0.55), transparent 70%), linear-gradient(135deg,#0d1a12,#14261a); }
+.pack-swatch.ember { background: radial-gradient(55% 55% at 70% 25%, rgba(214,106,40,0.55), transparent 70%), linear-gradient(135deg,#1a0f0c,#2a1410); }
+.pack-swatch.sea { background: radial-gradient(60% 60% at 25% 30%, rgba(0,180,200,0.40), transparent 70%), linear-gradient(135deg,#04141c,#062430); }
+.pack-name { font-size: 12px; text-align: start; }
