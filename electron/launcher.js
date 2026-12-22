@@ -1369,6 +1369,11 @@ class Launcher {
     this.onLog('game log file: ' + gameLog + (crashFile ? ' crash report: ' + crashFile : ''));
     this.onProgress({
       phase: 'error',
+      // the window writes the sentence in the player's language; this side sends
+      // the facts. The label stays for launcher.log, which is read by us.
+      reason: 'closed-early',
+      exitCode: code === null || code === undefined ? null : code,
+      why: why ? String(why).slice(0, 160) : '',
       label: 'Minecraft closed right after starting (code ' + code + ')' + (why ? ': ' + why.slice(0, 160) : '') + where,
       logFile: gameLog,
       crashFile: crashFile || null

@@ -219,7 +219,7 @@
       "v.settings.updates.note": "On start, and every 10 minutes.",
       "v.settings.restart": "Restart Apex Client", "v.settings.restart.note": "Closes this window and opens it again.", "v.settings.restart.button": "Restart now",
       "k.game_unrecorded": "Minecraft is running, but the launcher could not write down that it is. If you restart the launcher now it will not know about this game.",
-      "k.game_unproven": "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.",
+      "k.closed_early": "Minecraft closed right after it started", "k.game_unproven": "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.",
       "v.settings.forget_game": "Forget the running game", "v.settings.forget_game.note": "If the launcher thinks a game is still running and it is not, this clears that.", "v.settings.forget_game.button": "Clear it",
       "v.settings.forget_game.done": "Cleared. PLAY will start a game again.",
       "k.forget_game_running": "A game is running. Close it first.",
@@ -2019,6 +2019,25 @@ window.ApexErrorText = function (e, fallback) {
       // when the game will not start: it goes through the same filter as every
       // other error, not straight onto the bar
       var why = window.ApexShortReason(window.ApexErrorText(p && p.label, "Launch failed"));
+      if (p && p.reason === "closed-early") {
+        // the game died seconds after starting. The sentence names what happened and
+        // only adds a detail when there is one - it used to end in a bare colon
+        var codeTxt = (p.exitCode === null || p.exitCode === undefined) ? "" : " (كود " + p.exitCode + ")";
+        // the detail is a line of the game's own log, which arrives as log4j XML.
+        // A player gets the sentence; the raw line stays in the log file named on it.
+        var detail = String(p.why || "")
+          .replace(/<[^>]*>/g, " ")
+          .replace(/\[CDATA\[/g, " ")
+          .replace(/\]\]/g, " ")
+          .replace(/\[STDOUT\]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        detail = detail.replace(/^[\/\s]+|[\/\s]+$/g, "");
+        // a detail with no words in it says nothing: the sentence ends without it
+        if (!/[A-Za-z\u0600-\u06FF]/.test(detail)) detail = "";
+        if (detail.length > 120) detail = detail.slice(0, 120) + "…";
+        why = T("k.closed_early", "ماينكرافت قفل بعد ما بدأ") + codeTxt + (detail ? ": " + detail : "");
+      }
       if (p && p.code === "game-unproven") {
         // the pid and the reason stay in launcher.log; this is what a player reads
         why = T("k.game_unproven", "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.");
