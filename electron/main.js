@@ -1111,7 +1111,17 @@ app.whenReady().then(async () => {
     } catch (err) { return { ok: false, error: err.message, mods: [] }; }
   });
   handle('mods:toggle', async (_e, opts) => {
-    try { return { ok: true, ...(await mods.toggle(opts.gameVersion, opts.file, opts.profileId)) }; } catch (err) { return { ok: false, error: err.message }; }
+    // Every toggle says what it did to the folder, because a switch that moves
+    // nothing is the one failure the player cannot describe beyond "it does not work".
+    logLine('INFO ', 'mods toggle: file=' + (opts && opts.file) + ' profile=' + (opts && opts.profileId));
+    try {
+      const out = await mods.toggle(opts.gameVersion, opts.file, opts.profileId);
+      logLine('INFO ', 'mods toggle: ' + opts.file + ' -> ' + out.file + ' in ' + out.dir + ' (enabled=' + out.enabled + ')');
+      return { ok: true, ...out };
+    } catch (err) {
+      logLine('ERROR', 'mods toggle failed: ' + opts.file + ': ' + err.message);
+      return { ok: false, error: err.message };
+    }
   });
 
   // ---- performance mods, optimize, update all, export / import ----------

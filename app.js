@@ -3518,10 +3518,14 @@ window.ApexErrorText = function (e, fallback) {
       window.apexDesktop.mods.toggle({ gameVersion: currentVersion(), profileId: profileId(), file: card.getAttribute("data-file") })
         .then(function (res) {
           if (res.ok) {
+            // the card shows what the folder says now: the launcher renames the jar
+            // and reads the result back, so a hand-dropped mod and one the launcher
+            // installed behave the same way
             card.setAttribute("data-state", res.enabled ? "on" : "off");
-            sw.classList.toggle("is-on", res.enabled);
+            sw.classList.toggle("is-on", !!res.enabled);
             card.querySelector(".mc-state").textContent = res.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED");
             card.setAttribute("data-file", res.file);
+            card.setAttribute("data-dir", res.dir || "");
           } else if (window.ApexEngine && window.ApexEngine.toast) {
             window.ApexEngine.toast(res && res.error ? window.ApexErrorText(res.error, T("k.toggle_failed", "That mod could not be switched.")) : T("k.toggle_failed", "That mod could not be switched."));
           }

@@ -599,13 +599,36 @@ class Mods {
     return out;
   }
 
+  // A toggle is an operation on the mods folder and nothing else: the jar is moved
+  // to its disabled name or back, and the answer is what the disk says afterwards.
+  // There is no index of "what the launcher installed" to fall out of step with a
+  // jar the player dropped in by hand - the folder is the only truth, which is why
+  // the in-game menu and this screen can never disagree.
   async toggle(gameVersion, file, profileId) {
     const dir = this.modsDir(gameVersion, profileId);
     const from = path.join(dir, file);
-    if (!fs.existsSync(from)) throw new Error('Not found: ' + file);
+    if (!fs.existsSync(from)) {
+      throw new Error('NotFound: ' + file + ' is not in ' + dir);
+    }
     const to = /\.disabled$/i.test(file) ? from.replace(/\.disabled$/i, '') : from + '.disabled';
-    await fsp.rename(from, to);
-    return { file: path.basename(to), enabled: !/\.disabled$/i.test(to) };
+    if (fs.existsSync(to)) {
+      throw new Error('AlreadyExists: ' + path.basename(to) + ' is already there');
+    }
+    try {
+      await fsp.rename(from, to);
+    } catch (e) {
+      // the game, a virus scanner or a permission can hold a jar; the switch must
+      // not move and the reason must reach the screen
+      const code = e && (e.code === 'EPERM' || e.code === 'EBUSY' || e.code === 'EACCES') ? 'Locked' : 'RenameFailed';
+      throw new Error(code + ': ' + ((e && e.message) || e));
+    }
+    // read the folder back instead of trusting the call we just made
+    const stillThere = fs.existsSync(from);
+    const nowThere = fs.existsSync(to);
+    if (stillThere || !nowThere) {
+      throw new Error('RenameFailed: after the move ' + path.basename(from) + (stillThere ? ' is still enabled' : ' is missing'));
+    }
+    return { file: path.basename(to), enabled: !/\.disabled$/i.test(to), dir, fromDisk: true };
   }
 
   async remove(gameVersion, file, profileId) {

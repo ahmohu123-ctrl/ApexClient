@@ -38,7 +38,7 @@ const T0 = Date.now();
   const proc = spawn('/tmp/ac-push/node_modules/.bin/electron', ['.', '--remote-debugging-port=9244', '--no-sandbox'],
     { cwd: '/tmp/ac-push', env: Object.assign({}, process.env, {
       DISPLAY: ':99', LIBGL_ALWAYS_SOFTWARE: '1',
-      JAVA_TOOL_OPTIONS: '-Dapexmenu.verify=true'
+      JAVA_TOOL_OPTIONS: '-Dapexmenu.verify=true' + (process.env.APEX_SCREEN ? ' -Dapexmenu.screen=' + process.env.APEX_SCREEN : '')
     }), stdio: ['ignore', 'pipe', 'pipe'] });
   // the child's pipes have to be drained: a launcher writing a full pipe buffer blocks
   // before it ever opens the debug port, and that looks exactly like a dead launcher
@@ -149,7 +149,7 @@ const T0 = Date.now();
     }
   }
   mark('BEFORE_SHOT');
-  try { execFileSync('scrot', ['-o', '/downloads/apex-menu.png'], { env: ENV99 }); } catch (e) { console.log('scrot failed: ' + e.message); }
+  try { execFileSync('scrot', ['-o', '/downloads/apex-' + (process.env.APEX_SCREEN || 'menu') + '.png'], { env: ENV99 }); } catch (e) { console.log('scrot failed: ' + e.message); }
   const g2 = log();
   console.log(JSON.stringify({
     inWorld, clicked,

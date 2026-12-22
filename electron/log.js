@@ -18,12 +18,15 @@ const path = require('path');
 // too, instead of the cap being checked only at startup.
 const CAP_BYTES = 8 * 1024 * 1024;
 const KEEP_BYTES = 16 * 1024 * 1024;
+// the game log is capped harder: it is one session's whole stdout
+const GAME_KEEP_BYTES = 16 * 1024 * 1024;
 
 class Log {
   constructor(baseDir) {
     this.dir = path.join(baseDir, 'logs');
     this.path = path.join(this.dir, 'launcher.log');
     try { fs.mkdirSync(this.dir, { recursive: true }); } catch (e) { /* reported below */ }
+    this.startupTrim();
     this.rotate();
     try { this.bytes = fs.statSync(this.path).size; } catch (e) { this.bytes = 0; }
     this.line('BOOT', 'Apex Client started - log at ' + this.path);
@@ -50,6 +53,78 @@ class Log {
         } catch (e2) { /* locked too: keep appending below */ }
       }
     } catch (e) { /* no file yet */ }
+  }
+
+  // The cap only protects from the moment it runs. A machine that already has an
+  // oversized launcher log, or an oversized game log from a session before the cap
+  // existed, gets trimmed on the first start after an update - so the update itself
+  // is the fix there, and the launcher prints both sizes it saw.
+  startupTrim() {
+    const mb = (n) => (Math.round((n / 1048576) * 10) / 10) + ' MB';
+    let launcherBefore = 0;
+    let gameBefore = 0;
+    let gamePath = null;
+    let trimmed = false;
+    try { launcherBefore = fs.statSync(this.path).size; } catch (e) { launcherBefore = 0; }
+    // an oversized rotated copy is deleted outright: it is older than the file we keep
+    try {
+      const old = this.path + '.1';
+      const size = fs.statSync(old).size;
+      if (size > KEEP_BYTES) { fs.unlinkSync(old); trimmed = true; }
+    } catch (e) { /* none */ }
+    if (launcherBefore > CAP_BYTES) {
+      try {
+        fs.renameSync(this.path, this.path + '.1');
+        trimmed = true;
+      } catch (e) {
+        try { fs.truncateSync(this.path, 0); trimmed = true; } catch (e2) { /* locked: said below */ }
+      }
+      // the copy we just moved aside is itself oversized: keep its tail, so the last
+      // session is still readable and the disk is not carrying the rest
+      try {
+        const kept = this.path + '.1';
+        const size = fs.statSync(kept).size;
+        if (size > KEEP_BYTES) {
+          const keep = KEEP_BYTES / 2;
+          const fd = fs.openSync(kept, 'r');
+          const buf = Buffer.alloc(keep);
+          fs.readSync(fd, buf, 0, keep, size - keep);
+          fs.closeSync(fd);
+          fs.writeFileSync(kept, '[log trimmed at startup: it was ' + mb(size) + ', the last ' + mb(keep) + ' is kept]\n');
+          fs.appendFileSync(kept, buf);
+        }
+      } catch (e) { /* nothing to trim */ }
+    }
+    // the newest game log is the one a crash report would point at, so it is the one
+    // measured; it is trimmed to its tail, because the reason a game died is at the end
+    try {
+      const files = fs.readdirSync(this.dir)
+        .filter((f) => /^game-.*\.log$/.test(f))
+        .map((f) => {
+          const full = path.join(this.dir, f);
+          try { return { full, size: fs.statSync(full).size, at: fs.statSync(full).mtimeMs }; } catch (e) { return null; }
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.at - a.at);
+      if (files.length) {
+        gamePath = files[0].full;
+        gameBefore = files[0].size;
+        if (gameBefore > GAME_KEEP_BYTES) {
+          const fd = fs.openSync(gamePath, 'r');
+          const keep = 4 * 1024 * 1024;
+          const buf = Buffer.alloc(keep);
+          fs.readSync(fd, buf, 0, keep, gameBefore - keep);
+          fs.closeSync(fd);
+          fs.writeFileSync(gamePath, '[log trimmed at startup: it was ' + mb(gameBefore) + ', the last ' + mb(keep) + ' is kept]\n');
+          fs.appendFileSync(gamePath, buf);
+          trimmed = true;
+        }
+      }
+    } catch (e) { /* no logs directory yet: nothing to trim */ }
+    if (trimmed) {
+      this.line('TRIM ', 'startup: launcher log was ' + mb(launcherBefore) + ' and the newest game log was ' + mb(gameBefore) +
+        (gamePath ? ' (' + path.basename(gamePath) + ')' : '') + ' - trimmed to the caps (' + mb(CAP_BYTES) + ' / ' + mb(GAME_KEEP_BYTES) + ')');
+    }
   }
 
   // Rotate in the middle of a session too, once the file passes the cap: the
