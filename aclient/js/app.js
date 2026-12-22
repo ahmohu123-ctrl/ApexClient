@@ -21,6 +21,13 @@
     state.defaultPkg = (state.info && state.info.defaultPkg) || state.defaultPkg || (state.launchers[0] && state.launchers[0].pkg) || '';
     if (!state.sel.v) state.sel.v = state.defaultPkg;
     if (state.allFiles) { var m = P.scanMods(); state.mods = (m && m.mods) || []; }
+    /* The search box is the only screen whose data arrives after the click, so its
+       hits have to be re-read on every load - otherwise the results landed in the
+       host's cache and the screen kept the empty list it rendered first. */
+    if (state.page === 'downloads') {
+      var r = P.modrinth(state.q.d || '', 0);
+      if (r && r.hits) { state.hits = r.hits; state.dlErr = r.ok === false ? (r.error || null) : null; }
+    }
     if (i && i.username) state.name = i.username;
     if (!state.name) state.name = (P.prefs && P.prefs().username) || 'Player';
   }
@@ -126,6 +133,14 @@
       '<div class="opt-row"><div><b>' + I.t('skins') + '</b><span>' + I.t('skinsSub') + '</span></div>' +
       '<button class="btn-ghost" data-a="skins">' + I.t('open') + '</button></div>' +
       '<div class="opt-row"><div><b>' + I.t('qaOpt') + '</b></div><button class="btn-ghost" data-a="go" data-v="optimizer">' + I.t('open') + '</button></div>' +
+      '<div class="opt-row"><div><b>' + I.t('backups') + '</b><span>' + I.t('backupsSub') + '</span></div>' +
+      '<button class="btn-ghost" data-a="backupNow">' + I.t('backupNow') + '</button></div>' +
+      '<div class="opt-row"><div><b>' + I.t('focus') + '</b><span>' + I.t('focusSub') + '</span></div>' +
+      '<button class="btn-ghost" data-a="focus">' + I.t('scan') + '</button></div>' +
+      '<div class="opt-row"><div><b>' + I.t('logs') + '</b><span>' + I.t('logsSub') + '</span></div>' +
+      '<button class="btn-ghost" data-a="logs">' + I.t('open') + '</button></div>' +
+      '<div class="opt-row"><div><b>' + I.t('updateCheck') + '</b></div>' +
+      '<button class="btn-ghost" data-a="updateCheck">' + I.t('check') + '</button></div>' +
       '<div class="opt-row"><div><b>' + I.t('about') + '</b><span>AClient v' + ((state.info && state.info.version) || '') + ' \u00b7 Electron</span></div></div>');
   }
 
@@ -209,6 +224,20 @@
       case 'account': accountsSheet(); break;
       case 'settings': settingsSheet(); break;
       case 'openFolder': P.openFolder(); break;
+      case 'backupNow':
+        toast(I.t('loading'));
+        P.backupNow().then(function (r) { toast(r && r.ok === false ? I.t('previewOnly') : I.t('backupDone')); });
+        break;
+      case 'focus':
+        P.focus().then(function (r) {
+          var n = (r && (r.count || (r.procs && r.procs.length))) || 0;
+          toast(I.t('focusFound') + ' ' + n);
+        });
+        break;
+      case 'logs': P.openLog(); break;
+      case 'updateCheck':
+        P.checkUpdate().then(function (r) { toast(r && r.available ? I.t('updateReady') : I.t('updateNone')); });
+        break;
       case 'java': P.chooseJava(); break;
       case 'perfInstall':
         toast(I.t('loading'));
@@ -243,10 +272,18 @@
   });
 
   window.addEventListener('platform:update', function () {
+    /* Repaint even while a search box has focus: refusing to render there meant a
+       search that had come back never showed its results - the box stayed empty
+       with the hits sitting in the cache. The caret is put back afterwards. */
     var ae = document.activeElement;
-    var typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+    var field = ae && ae.tagName === 'INPUT' ? ae.getAttribute('data-in') : null;
+    var caret = field ? ae.selectionStart : 0;
     load();
-    if (!typing) render();
+    render();
+    if (field) {
+      var again = document.getElementById('q-' + field);
+      if (again) { again.focus(); try { again.setSelectionRange(caret, caret); } catch (e) { } }
+    }
   });
 
   window.apexBack = function () {

@@ -78,7 +78,7 @@
         '<span class="boost">' + esc(T('boost')) + '</span></div>' +
         '<div class="stats row4">' + statCards(info) + '</div>' +
         '<div class="quick">' +
-        '<button class="qa" data-a="go" data-v="controls"><svg><use href="#i-controls" xlink:href="#i-controls"/></svg><span>' + esc(PC ? T('keys') : T('qaEsc')) + '</span></button>' +
+        '<button class="qa" data-a="go" data-v="versions"><svg><use href="#i-versions" xlink:href="#i-versions"/></svg><span>' + esc(T('versions')) + '</span></button>' +
         '<button class="qa" data-a="go" data-v="optimizer"><svg><use href="#i-bolt" xlink:href="#i-bolt"/></svg><span>' + esc(T('qaOpt')) + '</span></button>' +
         (PC ? '' : '<button class="qa" data-a="overlay"><svg><use href="#i-gamepad" xlink:href="#i-gamepad"/></svg><span>' + esc(T('qaFloat')) + '</span></button>') +
         (PC ? '<button class="qa" data-a="skins"><svg><use href="#i-pencil" xlink:href="#i-pencil"/></svg><span>' + esc(T('skins')) + '</span></button>' : '') +

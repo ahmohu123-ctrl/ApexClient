@@ -120,7 +120,14 @@
       gameVersion: p ? p.version : '', loader: p ? p.loader : ''
     }), { hits: [] }).then(function (r) {
       searching[key] = false;
-      cache.hits[key] = (r && r.hits) || [];
+      /* the screen's field names: description -> desc, categories -> tags */
+      cache.hits[key] = ((r && r.hits) || []).map(function (h) {
+        return {
+          id: h.id, slug: h.slug, title: h.title, author: h.author,
+          downloads: h.downloads, icon: h.icon, desc: h.description || '',
+          tags: h.categories || [], ver: (h.versions && h.versions[0]) || ''
+        };
+      });
       /* "nothing found" and "the search never ran" are different answers, and the
          screen must not print the first when it means the second. */
       cache.hitErr[key] = (r && r.ok === false) ? (r.error || 'search failed') : null;
@@ -271,6 +278,11 @@
     resetSkin: function () { return D.background.reset().then(function (r) { fire(); return r; }); },
     focus: function () { return D.focus.scan(); },
     checkUpdate: function () { return D.update.check(); },
+    backupNow: function () {
+      var p = profile();
+      return D.backup.now({ profileId: p ? p.id : null, label: 'manual from settings' });
+    },
+    openLog: function () { return D.log.open(); },
     logPath: function () { return D.log.path(); },
 
     /* a control the desktop has no channel for */
