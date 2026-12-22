@@ -248,6 +248,10 @@
     if (!dialog) return;
     var input = document.getElementById("offline-name");
     if (input) input.value = state.account && state.account.type === "offline" ? state.account.name : "";
+    // a player who is signed in must be able to leave: the button appears only then,
+    // so the dialog never offers to sign out of nothing
+    var out = document.getElementById("account-signout");
+    if (out) out.hidden = !state.account;
     dialog.hidden = false;
     if (input) input.focus();
   }
@@ -375,6 +379,7 @@
     signInOffline: signInOffline,
     signInMicrosoft: signInMicrosoft,
     setAccount: setAccount,
+    account: function () { return state.account; },
     signOut: signOut,
     openAccount: openAccount,
     closeAccount: closeAccount,

@@ -1242,6 +1242,24 @@
     document.getElementById("account-cancel").addEventListener("click", function () {
       window.ApexEngine.closeAccount();
     });
+    var signOutBtn = document.getElementById("account-signout");
+    if (signOutBtn) signOutBtn.addEventListener("click", function () {
+      var acc = window.ApexEngine && window.ApexEngine.account ? window.ApexEngine.account() : null;
+      var wasMs = acc && acc.type === "msa";
+      var finish = function () {
+        window.ApexEngine.signOut();
+        window.ApexEngine.closeAccount();
+        window.ApexEngine.toast(T("k.signed_out", "اتسجّل الخروج."));
+      };
+      // the desktop shell holds the Microsoft tokens: leaving only the page's copy
+      // behind would sign the player back in on the next launch
+      var auth = window.apexDesktop && window.apexDesktop.auth;
+      if (wasMs && auth && auth.signOut) {
+        auth.signOut().then(finish).catch(finish);
+      } else {
+        finish();
+      }
+    });
     document.getElementById("offline-signin").addEventListener("click", function () {
       var result = window.ApexEngine.signInOffline(document.getElementById("offline-name").value);
       var err = document.getElementById("offline-error");

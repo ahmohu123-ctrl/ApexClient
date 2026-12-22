@@ -933,7 +933,15 @@ app.whenReady().then(async () => {
     return { ok: true, config: auth.config(), file: out.file };
   });
   handle('auth:cancel', () => { auth.cancel(); return { ok: true }; });
-  handle('auth:signout', async () => { await auth.signOut(); return { ok: true }; });
+  handle('auth:signout', async () => {
+    // the page's copy of the account is cleared on its side; this clears the tokens
+    // the launcher holds, and says so, because "signed out" that leaves a token
+    // behind signs the player back in on the next launch
+    logLine('INFO ', 'auth:signout requested - clearing the stored Microsoft account');
+    await auth.signOut();
+    logLine('INFO ', 'auth:signout done - no Microsoft account is stored now');
+    return { ok: true };
+  });
   handle('auth:open', (_e, url) => {
     if (typeof url === 'string' && /^https:\/\/([a-z0-9-]+\.)*(microsoft\.com|microsoftonline\.com|live\.com)\//i.test(url)) shell.openExternal(url);
     return { ok: true };
