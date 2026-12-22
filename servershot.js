@@ -18,8 +18,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const lang of ['en', 'ar']) {
     await p.evaluate((l) => {
       localStorage.setItem('apex.servers.v1', JSON.stringify([
-        { name: 'Test server', address: '127.0.0.1:25566' },
-        { name: 'Dead one', address: '127.0.0.1:25599' }
+        { name: 'سيرفر التجربة', address: '127.0.0.1:25566' },
+        { name: 'سيرفر مقفول', address: '127.0.0.1:25599' }
       ]));
       window.ApexUI.setLanguage(l);
       location.reload();

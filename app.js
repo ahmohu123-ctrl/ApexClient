@@ -141,6 +141,11 @@
       "v.skins.signin_note": "Your skin and capes belong to your Minecraft account. Sign in with Microsoft and the game will use them; nothing to set up here.",
       "v.skins.signin_btn": "Sign in",
       "v.servers.search": "Search servers",
+      "v.servers.join": "Join",
+      "v.servers.remove": "Remove",
+      "v.servers.saved_one": "1 server saved on this PC.",
+      "v.servers.saved_many": "{n} servers saved on this PC.",
+      "v.servers.join_unreachable": "The server did not answer, so joining cannot work.",
       "v.servers.checking": "checking...",
       "v.servers.players": "{online}/{max} online",
       "v.servers.answered": "answered",
@@ -609,6 +614,11 @@
       "v.skins.signin_note": "الجلد والكيب مرتبطان بحساب Minecraft. سجّل الدخول بمايكروسوفت لتستخدمهما؛ لا شيء تضبطه هنا.",
       "v.skins.signin_btn": "تسجيل الدخول",
       "v.servers.search": "ابحث في السيرفرات",
+      "v.servers.join": "انضم",
+      "v.servers.remove": "احذف",
+      "v.servers.saved_one": "سيرفر واحد محفوظ على الجهاز ده.",
+      "v.servers.saved_many": "{n} سيرفرات محفوظة على الجهاز ده.",
+      "v.servers.join_unreachable": "السيرفر ما ردش، فالدخول مش هينفع.",
       "v.servers.checking": "بنفحص...",
       "v.servers.players": "{online}/{max} متصل",
       "v.servers.answered": "رد علينا",
@@ -3961,16 +3971,29 @@ window.ApexErrorText = function (e, fallback) {
         var li = document.createElement("li");
         li.className = "row";
         li.setAttribute("data-server", String(i));
+        li.className = "row row-server";
+        li.setAttribute("data-server", String(i));
         li.innerHTML = '<span class="row-main"><span class="row-name"></span><span class="row-sub"></span></span>' +
           '<span class="row-meta"></span>' +
-          '<span class="row-actions"><button class="btn" type="button" data-join-server="' + i + '">Join</button>' +
-          '<button class="btn btn-quiet" type="button" data-remove-server="' + i + '">Remove</button></span>';
+          '<span class="row-actions"><button class="btn" type="button" data-join-server="' + i + '"></button>' +
+          '<button class="btn btn-quiet" type="button" data-remove-server="' + i + '"></button></span>';
         li.querySelector(".row-name").textContent = srv.name;
         li.querySelector(".row-sub").textContent = srv.address;
+        li.querySelector("[data-join-server]").textContent = T("v.servers.join", "Join");
+        li.querySelector("[data-remove-server]").textContent = T("v.servers.remove", "Remove");
         var meta = li.querySelector(".row-meta");
+        var joinBtn = li.querySelector("[data-join-server]");
         meta.textContent = T("v.servers.checking", "checking...");
         // the number on this row is whatever the server answered just now. If it did not
-        // answer, the row says that - it never falls back to a zero or a saved count.
+        // answer, the row says that - it never falls back to a zero or a saved count -
+        // and Join is disabled, because a button that can only fail is not a button.
+        var setUnreachable = function () {
+          meta.textContent = T("v.servers.unreachable", "could not reach the server");
+          meta.classList.add("is-bad");
+          joinBtn.disabled = true;
+          joinBtn.classList.add("is-secondary");
+          joinBtn.title = T("v.servers.join_unreachable", "The server did not answer, so joining cannot work.");
+        };
         if (window.apexDesktop && window.apexDesktop.serverPing) {
           window.apexDesktop.serverPing({ address: srv.address }).then(function (res) {
             if (res && res.ok) {
@@ -3978,10 +4001,9 @@ window.ApexErrorText = function (e, fallback) {
               if (typeof res.ms === "number") bits.push(res.ms + " ms");
               if (res.players) bits.push(fill(T("v.servers.players", "{online}/{max} online"), { online: res.players.online, max: res.players.max }));
               meta.textContent = bits.join(" - ") || T("v.servers.answered", "answered");
-            } else {
-              meta.textContent = T("v.servers.unreachable", "could not reach the server");
-            }
-          }).catch(function () { meta.textContent = T("v.servers.unreachable", "could not reach the server"); });
+              meta.classList.remove("is-bad");
+            } else setUnreachable();
+          }).catch(setUnreachable);
         } else {
           meta.textContent = "";
         }
@@ -3995,7 +4017,7 @@ window.ApexErrorText = function (e, fallback) {
         serverList.parentNode.insertBefore(note, serverList.nextSibling);
       }
       note.textContent = list.length
-        ? list.length + " server" + (list.length === 1 ? "" : "s") + " saved on this PC."
+        ? fill(T(list.length === 1 ? "v.servers.saved_one" : "v.servers.saved_many", list.length === 1 ? "1 server saved on this PC." : "{n} servers saved on this PC."), { n: list.length })
         : T("v.servers.empty", "No servers saved yet. Add one with its address (for example mc.hypixel.net).");
     };
 

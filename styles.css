@@ -2101,3 +2101,10 @@ html[dir="rtl"] .focus-ram { text-align: left; }
 .pack-swatch.ember { background: radial-gradient(55% 55% at 70% 25%, rgba(214,106,40,0.55), transparent 70%), linear-gradient(135deg,#1a0f0c,#2a1410); }
 .pack-swatch.sea { background: radial-gradient(60% 60% at 25% 30%, rgba(0,180,200,0.40), transparent 70%), linear-gradient(135deg,#04141c,#062430); }
 .pack-name { font-size: 12px; text-align: start; }
+
+/* a server row reads in his order: name, then what the server just said, then the
+   buttons at the end - the state does not float in the middle of nowhere */
+.row-server .row-meta { margin-inline-start: 14px; }
+.row-server .row-actions { margin-inline-start: auto; display: flex; gap: 8px; }
+.row-server .row-meta.is-bad { color: #f0a8a3; }
+.row-server .btn.is-secondary { opacity: .45; }
