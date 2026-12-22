@@ -148,6 +148,9 @@ const T0 = Date.now();
       console.log('tab not found in log: ' + wantTab);
     }
   }
+  // the pause screen fades its buttons in; a frame grabbed mid-fade shows labels
+  // missing that a player would never see missing
+  await sleep(Number(process.env.APEX_SETTLE_MS || 0));
   mark('BEFORE_SHOT');
   try { execFileSync('scrot', ['-o', '/downloads/apex-' + (process.env.APEX_SCREEN || 'menu') + '.png'], { env: ENV99 }); } catch (e) { console.log('scrot failed: ' + e.message); }
   const g2 = log();
