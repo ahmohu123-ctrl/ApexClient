@@ -257,3 +257,9 @@
 .sheet-body::-webkit-scrollbar { width: 8px; }
 .sheet-body::-webkit-scrollbar-track { background: transparent; }
 .sheet-body::-webkit-scrollbar-thumb { background: rgba(150,130,255,.3); border-radius: 6px; }
+
+/* In Arabic the dialog's scrollbar belongs on the reading side, like the page's:
+   the scroller runs LTR so the bar sits right, while its rows stay RTL. */
+[dir="rtl"] .sheet-body { direction: ltr; }
+[dir="rtl"] .sheet-body > * { direction: rtl; }
+[dir="rtl"] .sheet-body .opt-row { direction: rtl; }
