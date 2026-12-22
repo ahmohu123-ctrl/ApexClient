@@ -1526,6 +1526,26 @@ class Launcher {
       if (code === 'ESRCH') return drop('no such process');
       if (code !== 'EPERM') return unproven('the OS would not say whether it exists (' + (code || 'no errno') + ')');
     }
+    // The command line is readable on every platform, and it answers the question
+    // that matters: is the process holding this pid a game at all? A pid the OS
+    // handed out again belongs to something else entirely, and that is provable
+    // here - so the record goes and PLAY starts, instead of sending the player to
+    // a Settings button to make his own launcher work.
+    const earlyCmd = await this.processCmdline(pid);
+    // an empty command line is a real answer, not a missing one: a process that has
+    // exited but not been reaped still answers signal 0 and has nothing in
+    // /proc/<pid>/cmdline. That is a dead game, and the record goes with it.
+    if (earlyCmd !== null && earlyCmd !== undefined) {
+      if (!earlyCmd.trim()) {
+        return drop('the process has no command line, so it has already exited');
+      }
+      const dirForMatch = rec.gameDir ? String(rec.gameDir) : '';
+      const looksLikeGame = /minecraft|net\.minecraft|fabric|forge|neoforge/i.test(earlyCmd)
+        || (dirForMatch && earlyCmd.includes(dirForMatch));
+      if (!looksLikeGame) {
+        return drop('the process with that pid is not a game: ' + earlyCmd.slice(0, 120));
+      }
+    }
     const started = await this.processStartMs(pid);
     if (!started) return unproven('the OS would not say when it started');
     // a record with no start time is indeterminate, not "not ours": 1.7.9 wrote

@@ -40,7 +40,7 @@
     "focus.outcomePartial": "{n} could not be closed.",
     "focus.closed": "CLOSED",
     "focus.onlyUs": "Only Apex Client does this before PLAY.",
-    "focus.legendGame": "Game now", "focus.labelGame": "اللعبة", "focus.labelFree": "هيتفرج",
+    "focus.legendGame": "Game now", "focus.labelGame": "اللعبة", "focus.labelFree": "هيتفرغ",
     "focus.legendFree": "Freed for it",
     "focus.howCloseTitle": "CLOSE",
     "focus.howClose": "quits the app, the same as its X button.",
