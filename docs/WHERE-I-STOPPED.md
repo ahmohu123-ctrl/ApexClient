@@ -58,7 +58,11 @@ None of the three is changed yet: each needs a frame to prove it.
     of an Arabic string - so the centring is wrong even though the label is translated.
   * line ~296: the note "You will be back in your world in a moment" is truncated BEFORE it
     is translated, the same class the footer buttons had.
-- Update screen: not captured yet.
+- Update screen: clean. Zero misses. All Arabic: the version rows, the changelog bullets,
+  the four buttons and the restart checkbox. One defect found and fixed in the same pass:
+  the download bar was drawn FULL GREEN next to "No download needed" - a full bar at zero,
+  the memory-bar class again (UpdateScreen: var26 = var10 ? 0 : 1, inverted). Now no bar
+  when there is nothing to download; re-measured on the new frame, no green bar rows.
 - The vanilla move/jump hint override (assets/minecraft/lang/ar_sa.json) is verified in the
   jar only; the toast shows once per profile and Main agreed not to spend a profile on it.
 
