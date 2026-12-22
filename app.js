@@ -1765,7 +1765,8 @@ window.ApexErrorText = function (e, fallback) {
   }
   window.ApexSetPlay = setPlay;
 
-  var DEFAULT_BG = "assets/home-default.jpg";
+  // his own night scene, cropped from his screenshot; home-default.jpg is still on disk
+  var DEFAULT_BG = "assets/home-night.jpg";
   function applyBackground(dataUrl) {
     var value = dataUrl ? 'url("' + dataUrl + '")' : 'url("' + DEFAULT_BG + '")';
     document.documentElement.style.setProperty("--home-bg", value);

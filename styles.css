@@ -130,7 +130,11 @@ html, body {
 .hero {
   position: absolute;
   inset: 0 0 72px 0;
-  background: url("assets/home-default.jpg") center/cover no-repeat;
+  /* his own night scene, cropped from his screenshot; the gradient is a scrim so
+     the panels and the text on top of it keep their contrast */
+  background:
+    linear-gradient(90deg, rgba(9, 8, 18, .55) 0%, rgba(9, 8, 18, .18) 52%, rgba(9, 8, 18, .34) 100%),
+    url("assets/home-night.jpg") center/cover no-repeat;
 }
 
 /* what's new */

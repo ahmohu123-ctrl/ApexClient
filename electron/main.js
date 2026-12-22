@@ -1352,7 +1352,9 @@ app.whenReady().then(async () => {
   //   index.html          the original launcher UI - prefs.ui = 'legacy'
   // The old ones stay until the new one has been run, not until it compiles.
   const uiPref = readPrefs().ui;
-  const page = uiPref === 'legacy' ? 'index.html' : uiPref === 'port' ? 'aclient.html' : 'aclient/index.html';
+  // the window he opens is the launcher he already had. The AClient port is still on
+  // disk and still reachable: prefs.ui = 'aclient' opens it, 'port' opens the first port.
+  const page = uiPref === 'aclient' ? 'aclient/index.html' : uiPref === 'port' ? 'aclient.html' : 'index.html';
   win.loadURL('http://127.0.0.1:' + port + '/' + page + query);
 
   // Self-update: asked for once, a few seconds after the window is usable, and
