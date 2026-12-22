@@ -1148,7 +1148,33 @@ class Launcher {
     // game that was still running, one click from a second instance, so the
     // fact is written down where the next process can find it.
     this.rememberGame(child.pid, versionId, profile && profile.id ? profile.id : null, gameDir);
-    const logStream = fs.createWriteStream(path.join(p.logs, 'game-' + Date.now() + '.log'), { flags: 'a' });
+    // The game writes its whole stdout into this file, so it has no natural end:
+    // one session grew it to hundreds of megabytes on a dev box, on a machine that
+    // was already slow, and a log that fills the disk fails the next launch and
+    // looks like the game being broken. Past the cap the file rotates once - the
+    // previous contents move to .1, which is overwritten rather than accumulated -
+    // and writing carries on in a fresh file. The head of a log keeps the launch
+    // command and the first errors, and .1 keeps the run up to the cap.
+    const gameLogPath = path.join(p.logs, 'game-' + Date.now() + '.log');
+    let logStream = fs.createWriteStream(gameLogPath, { flags: 'a' });
+    let gameLogBytes = 0;
+    const GAME_LOG_CAP = 16 * 1024 * 1024;
+    const writeGameLog = (chunk) => {
+      gameLogBytes += Buffer.byteLength(chunk);
+      if (gameLogBytes > GAME_LOG_CAP) {
+        gameLogBytes = 0;
+        try { logStream.end(); } catch (e) { /* already closed */ }
+        try {
+          fs.renameSync(gameLogPath, gameLogPath + '.1');
+        } catch (e) {
+          // a log the game holds open cannot be renamed; emptying it still keeps
+          // the disk safe, and the reason is said out loud rather than swallowed
+          try { fs.truncateSync(gameLogPath, 0); } catch (e2) { this.onLog('game log could not be capped: ' + e.message); }
+        }
+        try { logStream = fs.createWriteStream(gameLogPath, { flags: 'a' }); } catch (e) { /* keep the old stream */ }
+      }
+      try { logStream.write(chunk); } catch (e) { /* the game keeps running even if its log cannot be written */ }
+    };
     const tail = [];
     const pipe = (buf) => {
       const s = buf.toString();
@@ -1159,7 +1185,7 @@ class Launcher {
         this.onProgress({ phase: 'relaunch', step: 'ready', percent: 100 });
         this.onLog('RELAUNCH world ready ' + (this.relaunchAskedAt ? Math.round((Date.now() - this.relaunchAskedAt) / 100) / 10 + 's after the request' : ''));
       }
-      logStream.write(s);
+      writeGameLog(s);
       this.onLog(s);
       s.split(/\r?\n/).filter(Boolean).forEach((line) => { tail.push(line.trim()); if (tail.length > 12) tail.shift(); });
     };

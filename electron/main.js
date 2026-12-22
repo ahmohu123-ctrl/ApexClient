@@ -12,6 +12,7 @@ const focus = require('./focus');
 const path = require('path');
 const os = require('os');
 const http = require('http');
+const { execFile } = require('child_process');
 const fs = require('fs');
 
 const ROOT = path.join(__dirname, '..');
@@ -43,6 +44,18 @@ function startServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       let pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      // The running copy answers this, and only this, to a second launch. It is
+      // how the second copy tells "a window is already open, bring it forward and
+      // leave" from "something holds the lock with no window at all".
+      if (pathname === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({
+          ok: true,
+          pid: process.pid,
+          window: !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible())
+        }));
+        return;
+      }
       if (pathname === '/') pathname = '/index.html';
       const file = path.join(ROOT, path.normalize(pathname).replace(/^([/\\])+/, ''));
       if (!file.startsWith(ROOT)) { res.writeHead(403).end('forbidden'); return; }
@@ -124,6 +137,144 @@ let javaPref = null;
 let mods = null;
 let backups = null;   // profile snapshots: taken before a mod install, restored by hand   // assigned in whenReady; runLaunch needs it before that   // Settings > Java path, wins over detection
 let installJob = null;
+
+/* ---------------------------------------------------------------------------
+   A second launch that cannot take the lock.
+
+   Two very different situations look identical from here: the player double
+   clicked the icon while the launcher was already open (the running copy brings
+   its window forward and this process should leave without a word), and a copy
+   is holding the lock with no window at all (this process leaves, nothing
+   appears, and the player is left pressing PLAY on a launcher that is gone).
+
+   So ask the running copy whether it has a window. If it does, leave quietly. If
+   it does not answer, or answers that it has no window, that copy is a zombie:
+   offer one button that kills it and opens a fresh launcher, and a cancel. The
+   instructions to go hunting in Task Manager are the failure text, not the first
+   thing the player reads.
+   --------------------------------------------------------------------------- */
+function askHealth(port, timeoutMs) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+    let req;
+    try {
+      req = http.get({ host: '127.0.0.1', port, path: '/health', timeout: timeoutMs }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (d) => { if (body.length < 4096) body += d; });
+        res.on('end', () => {
+          try { const j = JSON.parse(body); done({ answered: true, window: !!j.window, pid: Number(j.pid) || null }); }
+          catch (e) { done({ answered: true, window: false, pid: null }); }
+        });
+      });
+      req.on('timeout', () => { try { req.destroy(); } catch (e) {} done({ answered: false }); });
+      req.on('error', () => done({ answered: false }));
+    } catch (e) { done({ answered: false }); }
+  });
+}
+
+// Which process is listening on the launcher's port. Windows answers with
+// netstat, everything else with ss; both are read, not guessed.
+function pidOnPort(port) {
+  return new Promise((resolve) => {
+    const cmd = process.platform === 'win32'
+      ? ['netstat', ['-ano', '-p', 'TCP']]
+      : ['ss', ['-ltnp']];
+    try {
+      execFile(cmd[0], cmd[1], { timeout: 4000 }, (err, stdout) => {
+        if (err || !stdout) { resolve(null); return; }
+        const line = stdout.split(/\r?\n/).find((l) => l.includes(':' + port) && /LISTEN|ESTABLISHED|LISTENING/i.test(l));
+        if (!line) { resolve(null); return; }
+        const win = line.match(/\s(\d+)\s*$/);
+        if (win) { resolve(Number(win[1])); return; }
+        const nix = line.match(/pid=(\d+)/);
+        resolve(nix ? Number(nix[1]) : null);
+      });
+    } catch (e) { resolve(null); }
+  });
+}
+
+function killPid(pid) {
+  return new Promise((resolve) => {
+    if (!pid) { resolve(false); return; }
+    try {
+      if (process.platform === 'win32') {
+        execFile('taskkill', ['/PID', String(pid), '/F'], { timeout: 6000 }, (err) => resolve(!err));
+      } else {
+        process.kill(pid, 'SIGKILL');
+        resolve(true);
+      }
+    } catch (e) { resolve(false); }
+  });
+}
+
+function waitPortFree(port, ms) {
+  const until = Date.now() + ms;
+  return new Promise((resolve) => {
+    const tick = () => {
+      const sock = require('net').connect({ host: '127.0.0.1', port });
+      sock.setTimeout(400);
+      const alive = () => { sock.destroy(); if (Date.now() > until) resolve(false); else setTimeout(tick, 200); };
+      sock.on('connect', alive);
+      sock.on('error', () => { sock.destroy(); resolve(true); });
+      sock.on('timeout', () => { sock.destroy(); resolve(true); });
+    };
+    tick();
+  });
+}
+
+async function handleLockedOut() {
+  logLine('EXIT ', 'another copy holds the single-instance lock - asking it whether it has a window');
+  // the running copy may be mid-show after the second-instance event, so give it
+  // a moment before deciding it is a zombie
+  let health = await askHealth(APP_PORT, 1500);
+  if (health.answered && !health.window) {
+    await new Promise((r) => setTimeout(r, 1200));
+    health = await askHealth(APP_PORT, 1500);
+  }
+  if (health.answered && health.window) {
+    quitApp('the running copy answered with its window up - this launch only brought it forward');
+    return;
+  }
+  const why = health.answered ? 'the running copy answered that it has no window' : 'the running copy did not answer at all';
+  logLine('WARN ', 'stale launcher: ' + why);
+  try { await app.whenReady(); } catch (e) {}
+  let choice = 1;
+  try {
+    choice = dialog.showMessageBoxSync({
+      type: 'question',
+      noLink: true,
+      title: 'Apex Client',
+      message: 'أبيكس كلينت شغال بالفعل، بس نافذته مش ظاهرة. أقفله وأفتحه من جديد؟',
+      buttons: ['أفتحه من جديد', 'إلغاء'],
+      defaultId: 0,
+      cancelId: 1
+    });
+  } catch (e) {
+    logLine('ERROR', 'stale launcher: could not show the box: ' + e.message);
+  }
+  if (choice !== 0) {
+    quitApp('the player chose إلغاء on the stale-instance box');
+    return;
+  }
+  const pid = health.pid || await pidOnPort(APP_PORT);
+  logLine('INFO ', 'stale launcher: killing pid ' + (pid || 'unknown'));
+  const killed = await killPid(pid);
+  const free = killed ? await waitPortFree(APP_PORT, 8000) : false;
+  if (!killed || !free) {
+    logLine('ERROR', 'stale launcher: could not clear pid ' + (pid || 'unknown') + ' (killed=' + killed + ', portFree=' + free + ')');
+    try {
+      dialog.showErrorBox('Apex Client',
+        'مقدرتش أقفل النسخة القديمة. اقفل Apex Client من مدير المهام، أو اعمل إعادة تشغيل للجهاز، وبعدين افتحه تاني.');
+    } catch (e) {}
+    quitApp('stale launcher could not be cleared');
+    return;
+  }
+  logLine('INFO ', 'stale launcher: cleared, opening a fresh launcher');
+  app.relaunch();
+  exitApp(0, 'cleared a stale copy that had no window and relaunched into a clean one');
+}
 
 async function runLaunch(opts) {
   const startedAt = Date.now();
@@ -267,7 +418,7 @@ const updater = new Updater(RUNNING_VERSION);
 // One window, one origin. A second launch would find the fixed port busy and
 // could end up on a different one, which is the same data loss in another shape.
 if (!app.requestSingleInstanceLock()) {
-  quitApp('another copy already holds the single-instance lock');
+  handleLockedOut();
 } else {
   app.on('second-instance', () => {
     if (mainWindow) {
