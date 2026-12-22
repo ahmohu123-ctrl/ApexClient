@@ -184,7 +184,7 @@
    without this, "0.5 GB / 1.9 GB" renders as "GB / 1.9 GB 0.5". */
 /* Values keep their own direction inside an Arabic line: without this,
    "0.5 GB / 1.9 GB" renders as "GB / 1.9 GB 0.5" and "1.4 GB" as "GB 1.4". */
-.stat b, .gauge b, .gauge-top b, .gauge-foot .delta b, .mb-text b, .mc-meta,
+.stat b, .gauge b, .gauge-top b, .gauge-top span, .gauge-foot .delta b, .mb-text b, .mc-meta,
 .sechead .tag, .chip, .play small, .opt-row span, .row-card .muted {
   direction: ltr; unicode-bidi: isolate;
 }
@@ -237,3 +237,23 @@
     border: 1px solid var(--stroke-2); animation: none;
   }
 }
+
+/* A label and its number stay on one line, in reading order. */
+.gauge-top { justify-content: flex-start; gap: 10px; }
+[dir="rtl"] .gauge-top { justify-content: flex-start; }
+/* tighter vertical rhythm so the column ends closer to the launch bar */
+.view { gap: 10px; }
+.view > :last-child { margin-bottom: 0; }
+
+/* Settings rows: the label and its explanation stack, the control keeps its size,
+   and a long path truncates instead of running through the row. */
+.opt-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 2px; }
+.opt-row > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.opt-row > div b { font-size: 13.5px; }
+.opt-row > div span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt-row > div span bdi { direction: ltr; unicode-bidi: isolate; }
+.opt-row .btn-ghost { flex: 0 0 auto; white-space: nowrap; }
+.sheet-body { overflow-y: auto; }
+.sheet-body::-webkit-scrollbar { width: 8px; }
+.sheet-body::-webkit-scrollbar-track { background: transparent; }
+.sheet-body::-webkit-scrollbar-thumb { background: rgba(150,130,255,.3); border-radius: 6px; }
