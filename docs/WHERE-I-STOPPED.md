@@ -27,6 +27,24 @@ world. Restored: `saves/apex-verify/level.dat` is in place again. From here, mov
 `saves.aside` (same directory, same filesystem) and never into a path that may already
 exist.
 
+## Version, one number (Main's call, taken)
+The in-game version is no longer a literal. Gradle takes -PapexVersion=1.7.26, writes
+apexmenu-version.txt into the jar, and ApexMenu.VERSION reads it at runtime; missing
+resource prints "unknown". Jar is apexmenu-1.21.11-1.7.26.jar, sha1 3fa01868..., the old
+1.7.4 jar is deleted from assets and from the handoff profile. index.json updated.
+Verified: the resource says 1.7.26 and the class no longer holds "1.7.4". NOT verified:
+a frame showing v1.7.26 on the plate - do that first next run.
+
+## Open findings from the settings screen (frame sweep, pass 7)
+1. Labels are truncated before they are translated: "BACK TO M..." and "Reset to De..."
+   are English fragments on an Arabic screen. Cut after the lookup, then draw raw.
+   (buttonInset in ApexScreen: `Draw.truncate(this.font, var2, varTextW)` then Draw.text.)
+2. The pause header builds an Arabic line from translated parts and then sends it through
+   the lookup again (ApexPauseScreen ~line 262, Draw.textCentered on the composed string).
+   It draws right; the cost is a false miss in the log. Draw it raw.
+3. "FPS: 3" is English on an Arabic screen - add the "FPS: " prefix to the table.
+None of the three is changed yet: each needs a frame to prove it.
+
 ## Next, in order
 1. The Latin-metrics sweep, as a class, screen by screen: pause, servers, downloads, update,
    settings, in Arabic at 1440x900, each frame tied to a build. Only the title screen had
