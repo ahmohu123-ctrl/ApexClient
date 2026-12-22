@@ -278,7 +278,11 @@ app.whenReady().then(async () => {
     try {
       // the self-test is the one launch with no profile: it proves the manifest,
       // libraries, assets and Java path, and says so out loud
-      const res = await stLauncher.launch({ versionId: SELFTEST, username: 'SelfTest', memoryMb: 2048, allowNoProfile: true });
+      // a world to return to, when the run is measuring the relaunch rather than
+      // only proving the pipeline
+      const stWorld = process.env.APEX_SELFTEST_WORLD || null;
+      if (stWorld) log.info('SELFTEST will open world ' + stWorld);
+      const res = await stLauncher.launch({ versionId: SELFTEST, username: 'SelfTest', memoryMb: 2048, allowNoProfile: true, quickPlayWorld: stWorld });
       log.info('SELFTEST OK pid=' + res.pid + ' java=' + res.java);
       stLauncher.stop();
     } catch (err) {

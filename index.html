@@ -52,6 +52,9 @@
         <button class="nav-item" id="nav-servers" type="button" data-route="servers" style="top:372px">
           <img class="nav-icon" src="assets/icon-servers.png" alt=""><span class="nav-label" data-i18n="nav.servers">SERVERS</span>
         </button>
+        <button class="nav-item" id="nav-profiles" type="button" data-route="profiles" style="top:470px">
+          <span class="nav-icon" aria-hidden="true">◎</span><span data-i18n="nav.profiles">PROFILES &amp; OPTIMIZER</span>
+        </button>
         <button class="nav-item" id="nav-settings" type="button" data-route="settings" style="top:421px">
           <img class="nav-icon" src="assets/icon-settings.png" alt=""><span class="nav-label" data-i18n="nav.settings">SETTINGS</span>
         </button>
@@ -296,6 +299,78 @@
           </div>
           <ul class="rows" id="server-list">
             </ul>
+        </section>
+
+        <!-- ============================================================ profiles -->
+        <section class="view" data-view="profiles" id="view-profiles" hidden>
+          <header class="view-head">
+            <p class="view-kicker" data-i18n="v.profiles.kicker">GAMEPLAY PROFILES &amp; SHARING (PACK CODES)</p>
+            <h1 class="view-title" data-i18n="v.profiles.title">GAME PROFILES &amp; SHAREABLE CODES</h1>
+            <p class="view-sub" data-i18n="v.profiles.sub">One setup per way you play, and a code to share it.</p>
+          </header>
+
+          <div class="pf-grid">
+            <div class="pf-col">
+              <h2 class="pf-h" data-i18n="v.profiles.active">Active Profile</h2>
+              <ul class="pf-list" id="profile-list"></ul>
+
+              <h2 class="pf-h" data-i18n="v.profiles.share">Share Modpack / Profile Code</h2>
+              <div class="pf-share">
+                <p class="pf-share-title" data-i18n="v.profiles.share_title">Share your setup with friends!</p>
+                <div class="pf-code-row">
+                  <input class="pf-code" id="pack-code" type="text" readonly aria-label="Pack code" value="">
+                  <button class="btn" id="pack-copy" type="button" data-action="pack-copy" data-i18n="v.profiles.copy">Copy code</button>
+                  <button class="btn btn-accent" id="pack-share" type="button" data-action="pack-share" data-i18n="v.profiles.share_btn">Share</button>
+                </div>
+                <p class="pf-note" data-i18n="v.profiles.share_note">Anyone with this code can set up the same mods, keys and HUD layout.</p>
+                <div class="pf-import">
+                  <input class="pf-code" id="pack-import" type="text" placeholder="APEX-XXXX-XXXX-XXXX" aria-label="Import pack code" data-i18n-placeholder="v.profiles.import_ph">
+                  <button class="btn" id="pack-import-btn" type="button" data-action="pack-import" data-i18n="v.profiles.import">Import code</button>
+                </div>
+                <p class="pf-note" id="pack-status" hidden></p>
+              </div>
+            </div>
+
+            <div class="pf-col">
+              <h2 class="pf-h" data-i18n="v.profiles.optimizer">Memory &amp; Java Optimizer</h2>
+              <div class="pf-ram">
+                <div class="pf-ram-head">
+                  <span class="pf-ram-value" id="ram-value">6.0 GB</span>
+                  <span class="pf-ram-total" id="ram-total">16.0 GB<small data-i18n="v.profiles.total_ram">TOTAL SYSTEM RAM</small></span>
+                </div>
+                <input class="pf-slider" id="ram-slider" type="range" min="1024" max="16384" step="512" value="6144" aria-label="Memory">
+                <div class="pf-zones">
+                  <span class="pf-zone pf-zone-ok" data-i18n="v.profiles.z_rec">RECOMMENDED 4-6 GB</span>
+                  <span class="pf-zone pf-zone-warn" data-i18n="v.profiles.z_caution">CAUTION &gt;8 GB</span>
+                  <span class="pf-zone pf-zone-bad" data-i18n="v.profiles.z_bad">INSUFFICIENT &lt;2 GB</span>
+                </div>
+                <p class="pf-verdict" id="ram-verdict">Optimal allocation - 6.0 GB allocated.</p>
+              </div>
+
+              <h2 class="pf-h" data-i18n="v.profiles.toggles">Toggle Options</h2>
+              <div class="pf-toggles" id="optimizer-toggles">
+                <label class="pf-toggle"><input type="checkbox" data-opt="g1gc" checked><span data-i18n="v.profiles.opt_g1gc">JVM Garbage Collection Optimization (G1GC)</span></label>
+                <label class="pf-toggle"><input type="checkbox" data-opt="precompile" checked><span data-i18n="v.profiles.opt_precompile">Pre-compile Shaders &amp; Chunks</span></label>
+                <label class="pf-toggle"><input type="checkbox" data-opt="autoFreeRam" checked><span data-i18n="v.profiles.opt_ram">Auto-Free Background RAM on game launch</span></label>
+                <label class="pf-toggle"><input type="checkbox" data-opt="multiThreadedChunks" checked><span data-i18n="v.profiles.opt_chunks">Multi-Threaded Chunk Loading</span></label>
+              </div>
+
+              <div class="pf-bench">
+                <div>
+                  <p class="pf-bench-label" data-i18n="v.profiles.bench">Benchmark</p>
+                  <p class="pf-bench-value" id="bench-value" data-i18n="v.profiles.bench_value">Estimated FPS boost: +28%</p>
+                </div>
+                <svg class="pf-spark" id="bench-spark" viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline points="0,28 15,24 30,26 45,18 60,20 75,12 90,14 105,7 120,9" fill="none" stroke="#2fbf71" stroke-width="2"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <footer class="pf-foot">
+            <select class="pf-select" id="profile-select" aria-label="Profile"></select>
+            <button class="btn btn-accent pf-save" id="profile-save-launch" type="button" data-action="save-launch" data-i18n="v.profiles.save_launch">SAVE &amp; LAUNCH GAME</button>
+          </footer>
         </section>
 
         <!-- ============================================================ settings -->

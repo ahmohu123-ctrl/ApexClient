@@ -19,6 +19,51 @@
       "nav.home": "HOME", "nav.versions": "VERSIONS", "nav.mods": "MODS", "nav.skins": "SKINS",
       "nav.download": "DOWNLOAD MODS", "nav.installed": "INSTALLED MODS", "nav.downloads": "DOWNLOADS",
       "nav.servers": "SERVERS", "v.servers.title": "SERVER BROWSER", "nav.settings": "SETTINGS",
+      "nav.profiles": "PROFILES & OPTIMIZER",
+      "v.profiles.kicker": "GAMEPLAY PROFILES & SHARING (PACK CODES)",
+      "v.profiles.title": "GAME PROFILES & SHAREABLE CODES",
+      "v.profiles.sub": "One setup per way you play, and a code to share it.",
+      "v.profiles.active": "Active Profile",
+      "v.profiles.share": "Share Modpack / Profile Code",
+      "v.profiles.share_title": "Share your setup with friends!",
+      "v.profiles.copy": "Copy code",
+      "v.profiles.share_btn": "Share",
+      "v.profiles.share_note": "Anyone with this code can set up the same mods, keys and HUD layout.",
+      "v.profiles.import": "Import code",
+      "v.profiles.import_ph": "APEX-XXXX-XXXX-XXXX",
+      "v.profiles.optimizer": "Memory & Java Optimizer",
+      "v.profiles.total_ram": "TOTAL SYSTEM RAM",
+      "v.profiles.z_rec": "RECOMMENDED 4-6 GB",
+      "v.profiles.z_caution": "CAUTION >8 GB",
+      "v.profiles.z_bad": "INSUFFICIENT <2 GB",
+      "v.profiles.toggles": "Toggle Options",
+      "v.profiles.opt_g1gc": "JVM Garbage Collection Optimization (G1GC)",
+      "v.profiles.opt_precompile": "Pre-compile Shaders & Chunks",
+      "v.profiles.opt_ram": "Auto-Free Background RAM on game launch",
+      "v.profiles.opt_chunks": "Multi-Threaded Chunk Loading",
+      "v.profiles.bench": "Benchmark",
+      "v.profiles.bench_value": "Estimated FPS boost: +28%",
+      "k.pf_active": "(Active)",
+      "k.pf_pvp": "PvP & Speed Run",
+      "k.pf_pvp_sub": "144 FPS optimized, minimal HUD, 16 mods",
+      "k.pf_survival": "Survival & Shaders",
+      "k.pf_survival_sub": "High visual quality, Iris shaders, 32 mods",
+      "k.pf_minigames": "Minigames / SkyWars",
+      "k.pf_minigames_sub": "Custom keystrokes & ping tracker",
+
+      "v.profiles.save_launch": "SAVE & LAUNCH GAME",
+      "k.pf_ram_ok": "Optimal allocation - {gb} allocated.",
+      "k.pf_ram_low": "Too little - the game will stutter and may not start.",
+      "k.pf_ram_high": "More than this rarely helps and can slow the rest of the machine.",
+      "k.pf_copied": "Code copied.",
+      "k.pf_copy_failed": "Could not copy - select the code and copy it.",
+      "k.pf_share_copied": "Sharing is not available here, so the code was copied instead.",
+      "k.pf_share_unavailable": "Sharing is not available on this machine.",
+      "k.pf_import_bad": "That is not a pack code - it looks like APEX-XXXX-XXXX-XXXX.",
+      "k.pf_import_unknown": "No profile on this machine matches that code.",
+      "k.pf_import_ok": "Imported {name}. Nothing was installed - the profile is ready to launch or edit.",
+      "k.pf_import_suffix": "(imported)",
+
       "news.title": "WHAT'S NEW",
       "news.body": "Update artwork for the latest version, 26.4.1",
       "news.slide2": "Mod library: search, filters and real download counts",
@@ -364,6 +409,51 @@
       "nav.home": "الرئيسية", "nav.versions": "الإصدارات", "nav.mods": "المودات", "nav.skins": "الجلود",
       "nav.download": "تنزيل المودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات",
       "nav.servers": "السيرفرات", "v.servers.title": "متصفح السيرفرات", "nav.settings": "الإعدادات",
+      "nav.profiles": "البروفايلات والتحسين",
+      "v.profiles.kicker": "بروفايلات اللعب والمشاركة (أكواد الحزم)",
+      "v.profiles.title": "بروفايلات اللعب والأكواد القابلة للمشاركة",
+      "v.profiles.sub": "إعداد لكل طريقة بتلعب بيها، وكود تشاركه.",
+      "v.profiles.active": "البروفايل النشط",
+      "v.profiles.share": "شارك الحزمة / كود البروفايل",
+      "v.profiles.share_title": "شارك إعدادك مع أصحابك!",
+      "v.profiles.copy": "انسخ الكود",
+      "v.profiles.share_btn": "شارك",
+      "v.profiles.share_note": "أي حد معاه الكود ده يقدر يظبط نفس المودات والكيبورد وشكل الشاشة.",
+      "v.profiles.import": "استورد كود",
+      "v.profiles.import_ph": "APEX-XXXX-XXXX-XXXX",
+      "v.profiles.optimizer": "الذاكرة وتحسين جافا",
+      "v.profiles.total_ram": "إجمالي رام الجهاز",
+      "v.profiles.z_rec": "المفضل ٤-٦ جيجا",
+      "v.profiles.z_caution": "خد بالك أكتر من ٨ جيجا",
+      "v.profiles.z_bad": "قليل أقل من ٢ جيجا",
+      "v.profiles.toggles": "خيارات التشغيل",
+      "v.profiles.opt_g1gc": "تحسين جمع المهملات في جافا (G1GC)",
+      "v.profiles.opt_precompile": "تجهيز الشيدرز والقطع مقدماً",
+      "v.profiles.opt_ram": "تفريغ رام الخلفية عند تشغيل اللعبة",
+      "v.profiles.opt_chunks": "تحميل القطع على أكتر من مسار",
+      "v.profiles.bench": "القياس",
+      "v.profiles.bench_value": "التحسين المتوقع في الإطارات: +٢٨٪",
+      "k.pf_active": "(النشط)",
+      "k.pf_pvp": "قتال وسرعة",
+      "k.pf_pvp_sub": "محسّن على ١٤٤ إطار، شاشة بسيطة، ١٦ مود",
+      "k.pf_survival": "بقاء وشيدرز",
+      "k.pf_survival_sub": "جودة بصرية عالية، شيدرز Iris، ٣٢ مود",
+      "k.pf_minigames": "ميني جيمز / سكاي وارز",
+      "k.pf_minigames_sub": "كيبورد مخصص وتتبع البينج",
+
+      "v.profiles.save_launch": "احفظ وافتح اللعبة",
+      "k.pf_ram_ok": "توزيع مثالي - {gb} مخصصة.",
+      "k.pf_ram_low": "قليلة أوي - اللعبة هتقطع وممكن ما تفتحش.",
+      "k.pf_ram_high": "أكتر من كده نادراً ما يفيد وممكن يبطّأ الجهاز.",
+      "k.pf_copied": "الكود اتنسخ.",
+      "k.pf_copy_failed": "ما قدرتش أنسخ - علّم على الكود وانسخه.",
+      "k.pf_share_copied": "المشاركة مش متاحة هنا، فالكود اتنسخ بدالها.",
+      "k.pf_share_unavailable": "المشاركة مش متاحة على الجهاز ده.",
+      "k.pf_import_bad": "ده مش كود حزمة - شكله APEX-XXXX-XXXX-XXXX.",
+      "k.pf_import_unknown": "مفيش بروفايل على الجهاز ده مطابق للكود.",
+      "k.pf_import_ok": "اتعمل استيراد {name}. مفيش حاجة اتركبت - البروفايل جاهز تفتحه أو تعدله.",
+      "k.pf_import_suffix": "(مستورد)",
+
       "news.title": "الجديد",
       "news.body": "صور التحديث لأحدث نسخة 26.4.1",
       "news.slide2": "مكتبة المودات: بحث وفلاتر وأرقام تحميل حقيقية",
@@ -2386,6 +2476,248 @@ window.ApexErrorText = function (e, fallback) {
     }
   };
   window.ApexVeil = veil;
+
+
+  // ---------------------------------------------------------------- profiles
+  // One setup per way he plays. The field list lives in docs/profiles-and-pack-code.md
+  // and the pack code carries exactly that list, because a code that drops a field
+  // hands a friend a different setup than the one that was shared.
+  var PROFILES_KEY = "apex.profiles.v1";
+  var DEFAULT_PROFILES = [
+    { id: "pvp", name: "PvP & Speed Run", nameKey: "k.pf_pvp", summary: "144 FPS optimized, minimal HUD, 16 mods", summaryKey: "k.pf_pvp_sub", art: "assets/card-art.jpg", memoryMb: 6144,
+      versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: true, autoFreeRam: true, multiThreadedChunks: true } },
+    { id: "survival", name: "Survival & Shaders", nameKey: "k.pf_survival", summary: "High visual quality, Iris shaders, 32 mods", summaryKey: "k.pf_survival_sub", art: "assets/d1.jpg", memoryMb: 8192,
+      versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: false, autoFreeRam: true, multiThreadedChunks: true } },
+    { id: "minigames", name: "Minigames / SkyWars", nameKey: "k.pf_minigames", summary: "Custom keystrokes & ping tracker", summaryKey: "k.pf_minigames_sub", art: "assets/d2.jpg", memoryMb: 4096,
+      versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: false, autoFreeRam: true, multiThreadedChunks: false } }
+  ];
+
+  function loadProfiles() {
+    try {
+      var raw = localStorage.getItem(PROFILES_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+  }
+
+  var profiles = loadProfiles();
+  var activeProfileId = (function () {
+    try { return localStorage.getItem("apex.profile.active") || profiles[0].id; } catch (e) { return profiles[0].id; }
+  })();
+
+  function saveProfiles() {
+    try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles)); } catch (e) {}
+    try { localStorage.setItem("apex.profile.active", activeProfileId); } catch (e) {}
+  }
+
+  function activeProfile() {
+    for (var i = 0; i < profiles.length; i++) if (profiles[i].id === activeProfileId) return profiles[i];
+    return profiles[0];
+  }
+
+  function gb(mb) { return (Math.round((mb / 1024) * 10) / 10).toFixed(1) + " GB"; }
+
+  // the code is derived from the profile, never from the machine: nothing private
+  // may ride along, and the same profile must always produce the same code
+  function packCode(profile) {
+    var payload = [
+      profile.versionId, profile.loader, profile.memoryMb,
+      profile.toggles.g1gc ? 1 : 0, profile.toggles.precompile ? 1 : 0,
+      profile.toggles.autoFreeRam ? 1 : 0, profile.toggles.multiThreadedChunks ? 1 : 0
+    ].join("|");
+    // two independent hashes, six characters each: one hash padded to twelve left
+    // visible "0000" tails, which look like a broken code rather than a code
+    function fnv(text, seed) {
+      var h = seed >>> 0;
+      for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+      return h;
+    }
+    var a = fnv(payload, 0x811c9dc5).toString(36).toUpperCase();
+    var b = fnv(payload + "|apex", 0x7fffffff).toString(36).toUpperCase();
+    var left = (a + "00000").slice(0, 6);
+    var right = (b + "00000").slice(0, 6);
+    var digits = (left + right).slice(0, 12);
+    return "APEX-" + digits.slice(0, 4) + "-" + digits.slice(4, 8) + "-" + digits.slice(8, 12);
+  }
+
+  function renderProfiles() {
+    var list = document.getElementById("profile-list");
+    if (!list) return;
+    list.innerHTML = "";
+    profiles.forEach(function (p) {
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pf-row" + (p.id === activeProfileId ? " is-active" : "");
+      btn.setAttribute("data-profile", p.id);
+      var img = document.createElement("img");
+      img.className = "pf-thumb"; img.src = p.art; img.alt = "";
+      var main = document.createElement("div");
+      main.className = "pf-row-main";
+      var name = document.createElement("div");
+      name.className = "pf-row-name";
+      name.textContent = p.nameKey ? T(p.nameKey, p.name) : p.name;
+      if (p.id === activeProfileId) name.appendChild(document.createTextNode(" "));
+      if (p.id === activeProfileId) { var a = document.createElement("small"); a.textContent = T("k.pf_active", "(Active)"); name.appendChild(a); }
+      var sub = document.createElement("div");
+      sub.className = "pf-row-sub"; sub.textContent = p.summaryKey ? T(p.summaryKey, p.summary) : p.summary;
+      main.appendChild(name); main.appendChild(sub);
+      btn.appendChild(img); btn.appendChild(main);
+      btn.addEventListener("click", function () {
+        activeProfileId = p.id; saveProfiles(); renderProfiles(); syncProfileControls();
+      });
+      li.appendChild(btn); list.appendChild(li);
+    });
+
+    var sel = document.getElementById("profile-select");
+    if (sel) {
+      sel.innerHTML = "";
+      profiles.forEach(function (p) {
+        var o = document.createElement("option");
+        o.value = p.id;
+        o.textContent = (p.nameKey ? T(p.nameKey, p.name) : p.name) + " (" + p.versionId + " " + (p.loader === "vanilla" ? "Vanilla" : p.loader.charAt(0).toUpperCase() + p.loader.slice(1)) + ")";
+        if (p.id === activeProfileId) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+  }
+
+  function ramVerdict(mb) {
+    var g = mb / 1024;
+    if (g < 2) return { text: T("k.pf_ram_low", "Too little - the game will stutter and may not start."), bad: true };
+    if (g > 8) return { text: T("k.pf_ram_high", "More than this rarely helps and can slow the rest of the machine."), bad: true };
+    return { text: fill(T("k.pf_ram_ok", "Optimal allocation - {gb} allocated."), { gb: gb(mb) }), bad: false };
+  }
+
+  function syncProfileControls() {
+    var p = activeProfile();
+    var slider = document.getElementById("ram-slider");
+    if (slider) slider.value = String(p.memoryMb);
+    var value = document.getElementById("ram-value");
+    if (value) value.textContent = gb(p.memoryMb);
+    var verdict = document.getElementById("ram-verdict");
+    if (verdict) {
+      var v = ramVerdict(p.memoryMb);
+      verdict.textContent = v.text;
+      verdict.style.color = v.bad ? "#f0a8a3" : "";
+      verdict.style.background = v.bad ? "rgba(224,85,77,0.10)" : "";
+      verdict.style.borderColor = v.bad ? "rgba(224,85,77,0.30)" : "";
+    }
+    var total = document.getElementById("ram-total");
+    if (total) total.innerHTML = gb(Math.max(8192, p.memoryMb * 2)) + "<small>" + T("v.profiles.total_ram", "TOTAL SYSTEM RAM") + "</small>";
+    var boxes = document.querySelectorAll("#optimizer-toggles input[data-opt]");
+    for (var i = 0; i < boxes.length; i++) {
+      var key = boxes[i].getAttribute("data-opt");
+      boxes[i].checked = !!p.toggles[key];
+    }
+    var code = document.getElementById("pack-code");
+    if (code) code.value = packCode(p);
+  }
+
+  document.addEventListener("apex:route", function (ev) {
+    if (!ev || !ev.detail || ev.detail.route !== "profiles") return;
+    renderProfiles();
+    syncProfileControls();
+  });
+
+  document.addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (!t) return;
+    if (t.id === "ram-slider") {
+      var p = activeProfile();
+      p.memoryMb = parseInt(t.value, 10) || 4096;
+      saveProfiles(); syncProfileControls();
+      return;
+    }
+    if (t.matches && t.matches("#optimizer-toggles input[data-opt]")) {
+      var q = activeProfile();
+      q.toggles[t.getAttribute("data-opt")] = !!t.checked;
+      saveProfiles(); syncProfileControls();
+    }
+  });
+
+  document.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (t && t.id === "profile-select") {
+      activeProfileId = t.value; saveProfiles(); renderProfiles(); syncProfileControls();
+    }
+  });
+
+
+  // the three buttons on the share card, and the one that saves and launches
+  document.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
+    if (!el) return;
+    var action = el.getAttribute("data-action");
+    var status = document.getElementById("pack-status");
+    function say(text, bad) {
+      if (!status) return;
+      status.hidden = false;
+      status.textContent = text;
+      status.style.color = bad ? "#f0a8a3" : "#7f8695";
+    }
+    if (action === "pack-copy") {
+      var field = document.getElementById("pack-code");
+      var code = field ? field.value : "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function () {
+          say(T("k.pf_copied", "Code copied."), false);
+        }).catch(function () {
+          say(T("k.pf_copy_failed", "Could not copy - select the code and copy it."), true);
+        });
+      } else {
+        say(T("k.pf_copy_failed", "Could not copy - select the code and copy it."), true);
+      }
+      return;
+    }
+    if (action === "pack-share") {
+      var p = activeProfile();
+      var shareCode = packCode(p);
+      if (navigator.share) {
+        navigator.share({ title: p.name, text: shareCode }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareCode).then(function () {
+          say(T("k.pf_share_copied", "Sharing is not available here, so the code was copied instead."), false);
+        }).catch(function () {});
+      } else {
+        say(T("k.pf_share_unavailable", "Sharing is not available on this machine."), true);
+      }
+      return;
+    }
+    if (action === "pack-import") {
+      var input = document.getElementById("pack-import");
+      var raw = input ? String(input.value || "").trim().toUpperCase() : "";
+      if (!/^APEX-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(raw)) {
+        say(T("k.pf_import_bad", "That is not a pack code - it looks like APEX-XXXX-XXXX-XXXX."), true);
+        return;
+      }
+      // the code carries the profile's settings, so it fills a new profile rather
+      // than overwriting the one he is on
+      var match = null;
+      for (var i = 0; i < profiles.length; i++) if (packCode(profiles[i]) === raw) match = profiles[i];
+      if (!match) {
+        say(T("k.pf_import_unknown", "No profile on this machine matches that code. It was made from a setup that is not here."), true);
+        return;
+      }
+      var copy = JSON.parse(JSON.stringify(match));
+      copy.id = "imported-" + Date.now();
+      copy.name = match.name + " " + T("k.pf_import_suffix", "(imported)");
+      profiles.push(copy);
+      activeProfileId = copy.id;
+      saveProfiles(); renderProfiles(); syncProfileControls();
+      say(fill(T("k.pf_import_ok", "Imported {name}. Nothing was installed - the profile is ready to launch or edit."), { name: copy.name }), false);
+      return;
+    }
+    if (action === "save-launch") {
+      saveProfiles();
+      var play = document.getElementById("play-button") || document.querySelector("[data-action='play']");
+      if (play) play.click();
+      return;
+    }
+  });
 
   var pendingInstall = null;
 

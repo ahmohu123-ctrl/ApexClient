@@ -849,7 +849,7 @@ class Launcher {
     }
   }
 
-  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false }) {
+  async launch({ versionId, username, memoryMb = 2048, uuid, accessToken = '0', userType = 'legacy', server = null, profile = null, fullscreen = null, allowNoProfile = false, quickPlayWorld = null }) {
     if (this.child) throw new Error('A game is already running');
     const adopted = await this.runningGame();
     if (adopted && adopted.unproven) {
@@ -864,7 +864,7 @@ class Launcher {
     // it without asking the player anything
     this.lastLaunch = { versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile };
     try {
-      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile });
+      return await this._launch({ versionId, username, memoryMb, uuid, accessToken, userType, server, profile, fullscreen, allowNoProfile, quickPlayWorld });
     } finally {
       this.stopStallWatch();
     }
