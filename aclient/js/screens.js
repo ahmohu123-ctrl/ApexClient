@@ -158,7 +158,7 @@
         '<div class="sechead"><b>' + esc(T('installedM')) + ' (' + mods.length + ')</b>' +
         '<span class="tag">' + esc('Fabric 1.21.1 · ' + gb(info.totalRamMb || 0)) + '</span></div>' +
         body,
-      bar: '<div class="bar-left"><svg><use href="#i-folder" xlink:href="#i-folder"/></svg><span>' + esc(T('openFolder')) + '</span></div>' +
+      bar: '<button class="bar-left" data-a="openFolder"><svg><use href="#i-folder" xlink:href="#i-folder"/></svg><span>' + esc(T('openFolder')) + '</span></button>' +
         '<button class="btn-primary" data-a="playWithMods">' + esc(T('playWithMods')) + '</button>'
     };
   };
@@ -181,7 +181,8 @@
     }).join('');
     var body = hits.length ? cards :
       '<div class="empty"><svg class="empty-ic"><use href="#i-downloads" xlink:href="#i-downloads"/></svg><b>' +
-      esc(st.dlLoading ? T('loading') : T('noResults')) + '</b></div>';
+      esc(st.dlLoading ? T('loading') : (st.dlErr ? T('searchFailed') : T('noResults'))) + '</b>' +
+      (st.dlErr ? '<span class="muted small">' + esc(st.dlErr) + '</span>' : '') + '</div>';
     return {
       crumbs: [T('home'), T('downloads'), T('dTitle')],
       html:

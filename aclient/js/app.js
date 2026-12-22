@@ -6,7 +6,7 @@
   var state = {
     page: 'home', name: '',
     info: {}, launchers: [], mods: [], hits: [],
-    allFiles: false, dlLoading: false,
+    allFiles: false, dlLoading: false, dlErr: null,
     q: { v: '', m: '', d: '' }, sel: { v: '' },
     awake: false, delta: '', defaultPkg: ''
   };
@@ -107,6 +107,7 @@
     var r = P.modrinth(q, 0);
     state.dlLoading = false;
     state.hits = (r && r.hits) || [];
+    state.dlErr = (r && r.ok === false) ? (r.error || 'search failed') : null;
     render();
   }
 
@@ -177,6 +178,7 @@
       case 'grantFiles': P.requestAllFiles(); toast(I.t('grantFiles')); break;
       case 'lang':
         I.set(I.get() === 'en' ? 'ar' : 'en');
+        if (P.setSettings) P.setSettings({ language: I.get() });
         document.documentElement.lang = I.get();
         document.documentElement.dir = I.get() === 'ar' ? 'rtl' : 'ltr';
         closeSheet(); load(); render();
@@ -206,6 +208,7 @@
       case 'closeSheet': closeSheet(); break;
       case 'account': accountsSheet(); break;
       case 'settings': settingsSheet(); break;
+      case 'openFolder': P.openFolder(); break;
       case 'java': P.chooseJava(); break;
       case 'perfInstall':
         toast(I.t('loading'));

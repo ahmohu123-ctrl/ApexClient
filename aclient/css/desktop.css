@@ -36,8 +36,19 @@
     grid-area: main;
     padding: 18px 4px 8px;
     overflow-y: auto;
-    max-width: 1120px;
+    /* His Home puts the content in the left portion of the window with the scene
+       beside it: about 64% of the width. A full-width column is what made the
+       welcome card a field of empty purple. */
+    max-width: 880px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
+  .view > * { flex: 0 0 auto; }
+  /* the tiles take the height that is left, so the space under them is filled
+     with the art instead of nothing */
+  .view .tiles { flex: 1 1 auto; min-height: 178px; }
+  .tiles, .tile { min-width: 0; }
 
   /* the tab bar becomes a rail: same buttons, read top to bottom */
   .tabs {

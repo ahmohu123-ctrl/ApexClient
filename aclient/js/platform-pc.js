@@ -16,6 +16,7 @@
   if (!D) return;                       // phone build: platform.js stays in charge
 
   var cache = {
+    hitErr: {},
     info: null, prefs: null, profiles: [], activeProfile: null,
     mods: [], modsFor: '', hits: {}, perf: null, java: null, game: null
   };
@@ -120,6 +121,9 @@
     }), { hits: [] }).then(function (r) {
       searching[key] = false;
       cache.hits[key] = (r && r.hits) || [];
+      /* "nothing found" and "the search never ran" are different answers, and the
+         screen must not print the first when it means the second. */
+      cache.hitErr[key] = (r && r.ok === false) ? (r.error || 'search failed') : null;
       if (cache.hits[key].length || q) fire();
     });
   }
@@ -203,7 +207,7 @@
       var p = profile();
       var key = (q || '') + '|' + (p ? p.version + ':' + p.loader : '');
       if (!(key in cache.hits)) { search(q); return { ok: true, hits: [], pending: true }; }
-      return { ok: true, hits: cache.hits[key], total: cache.hits[key].length };
+      return { ok: !cache.hitErr[key], hits: cache.hits[key], total: cache.hits[key].length, error: cache.hitErr[key] || null };
     },
     downloadMod: function (slug, name) {
       var p = profile();
@@ -224,6 +228,22 @@
       D.openPath({ path: 'game/profiles/' + p.id + '/mods' });
     },
     openPath: function (rel) { D.openPath({ path: rel }); },
+    /* the Versions screen's third button: show the instance's folder */
+    appInfo: function (id) {
+      var p = null, list = cache.profiles || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) p = list[i];
+      if (p) D.openPath({ path: 'game/profiles/' + p.id });
+    },
+    openEsc: function () { return ''; },
+    requestOverlay: function () { return ''; },
+    startOverlay: function () { return ''; },
+    stopOverlay: function () { return ''; },
+    keepAwake: function () { return ''; },
+    ignoreBattery: function () { return ''; },
+    setDnd: function () { return { granted: false }; },
+    boost: function () { return null; },
+    close: function () { return ''; },
+    toast: function () { return ''; },
 
     settings: function () { return cache.prefs || {}; },
     setSettings: function (patch) {

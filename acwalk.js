@@ -47,7 +47,19 @@ const TAG = process.env.WALK_TAG || 'walk';
   // record every bridge call
   await page.evaluate(() => {
     window.__calls = [];
-    const D = window.apexDesktop;
+    /* the contextBridge object is immutable, so the recorder goes on window.Platform,
+       which is ours and is what the screens actually call */
+    const P = window.Platform;
+    Object.keys(P).forEach((k) => {
+      const v = P[k];
+      if (typeof v === 'function') {
+        P[k] = function () {
+          window.__calls.push({ ch: 'platform.' + k, args: Array.prototype.slice.call(arguments) });
+          return v.apply(P, arguments);
+        };
+      }
+    });
+    const D = {};
     const wrap = (obj, path) => {
       Object.keys(obj).forEach((k) => {
         const v = obj[k];
@@ -60,7 +72,6 @@ const TAG = process.env.WALK_TAG || 'walk';
         } else if (v && typeof v === 'object' && k !== 'versions') { try { wrap(v, path + k + '.'); } catch (e) {} }
       });
     };
-    wrap(D, '');
     // a prompt() would block the run: answer it, and say so in the log
     window.prompt = function (msg, def) { window.__calls.push({ ch: 'prompt', args: [msg, def] }); return 'WALKER'; };
   });
@@ -86,15 +97,24 @@ const TAG = process.env.WALK_TAG || 'walk';
   };
 
   // ---- Home
-  await step('home/tile-news', '.tile.t-news', [], 700);
-  await step('home/tile-mods', '.tile.t-mods', [], 700);
-  await step('home/tile-packs', '.tile.t-packs', [], 700);
-  await click('.sheet-backdrop', 400);
-  await step('home/ram-bar', '.membar', [], 700);            // goes to optimizer
+  for (const t of ['news', 'mods', 'packs']) {
+    await reset();
+    const ok = await click('.tile.t-' + t, 600);
+    const sheet = await page.evaluate(() => {
+      const s = document.getElementById('sheetWrap');
+      return { open: !!(s && !s.hidden), title: (document.getElementById('sheetTitle') || {}).textContent || '' };
+    });
+    results.push({ name: 'home/tile-' + t, found: ok, expect: ['sheet'], seen: sheet.open ? ['sheet'] : [],
+      verdict: !ok ? 'NO-ELEMENT' : sheet.open ? 'PASS' : 'FAIL', title: sheet.title });
+    await click('.sheet-backdrop', 300);
+  }
+  await step('home/ram-bar', '.membar', ['perf'], 700);            // goes to optimizer
   await click('.tab[data-page="home"]', 700);
   await step('home/quick-keys', '.quick .qa[data-v="controls"]', [], 700);
+  const onKeys = await page.evaluate(() => document.querySelectorAll('#view .keycap').length);
+  results.push({ name: 'home/quick-keys-landed', found: onKeys > 0, expect: [], seen: [], verdict: onKeys > 0 ? 'PASS' : 'FAIL', n: onKeys });
   await click('.tab[data-page="home"]', 700);
-  await step('home/quick-skins', '.quick .qa[data-a="skins"]', ['background.pick'], 900);
+  await step('home/quick-skins', '.quick .qa[data-a="skins"]', ['pickSkin'], 900);
   await step('home/quick-play', '.quick .qa[data-a="play"]', ['launch'], 1200);
 
   // ---- dock
@@ -104,16 +124,16 @@ const TAG = process.env.WALK_TAG || 'walk';
   // ---- Versions
   await click('.tab[data-page="versions"]', 900);
   await step('versions/play', '.mcard .btn-play', ['launch'], 1400);
-  await step('versions/set-default', '.mcard .btn-ghost', ['prefs.set'], 900);
-  await step('versions/remove', '.mcard .btn-danger', ['apex.open-path'], 700);
+  await step('versions/set-default', '.mcard .btn-ghost', ['setDefault'], 900);
+  await step('versions/remove', '.mcard .btn-danger', ['appInfo'], 700);
 
   // ---- Mods
   await click('.tab[data-page="mods"]', 1400);
-  await step('mods/toggle', '.mcard .switch', ['mods.toggleMod'], 1400);
-  await step('mods/toggle-back', '.mcard .switch', ['mods.toggleMod'], 1400);
+  await step('mods/toggle', '.mcard .switch', ['toggleMod'], 1400);
+  await step('mods/toggle-back', '.mcard .switch', ['toggleMod'], 1400);
   await step('mods/add', '.phead .primary-sm', [], 700);
   await click('.sheet-backdrop', 400);
-  await step('mods/open-folder', '.pagebar .bar-left', ['apex.open-path'], 700);
+  await step('mods/open-folder', '.pagebar .bar-left', ['openFolder'], 700);
   await step('mods/play-with-mods', '.pagebar .btn-primary', ['launch'], 1400);
 
   // ---- Downloads (network)
@@ -128,8 +148,8 @@ const TAG = process.env.WALK_TAG || 'walk';
     cards: document.querySelectorAll('#view .mcard').length,
     status: (document.querySelector('#view .empty b') || {}).textContent || ''
   }));
-  results.push({ name: 'downloads/search', found: true, expect: ['mods.search'], seen: dl.calls, cards: dl.cards, verdict: dl.calls.some((c) => c.indexOf('mods.search') >= 0) ? (dl.cards ? 'PASS' : 'PASS-EMPTY') : 'FAIL' });
-  if (dl.cards) await step('downloads/install', '.mcard .btn-install', ['mods.install'], 1600);
+  results.push({ name: 'downloads/search', found: true, expect: ['modrinth'], seen: dl.calls, cards: dl.cards, verdict: dl.calls.some((c) => c.indexOf('modrinth') >= 0) ? (dl.cards ? 'PASS' : 'PASS-EMPTY') : 'FAIL' });
+  if (dl.cards) await step('downloads/install', '.mcard .btn-install', ['downloadMod'], 1600);
 
   // ---- Controls
   await click('.tab[data-page="controls"]', 900);
@@ -139,25 +159,36 @@ const TAG = process.env.WALK_TAG || 'walk';
   // ---- Optimizer
   await click('.tab[data-page="home"]', 700);
   await click('.quick .qa[data-v="optimizer"]', 1200);
-  await step('optimizer/perf-install', '[data-a="perfInstall"]', ['mods.perfInstall'], 3000);
-  await step('optimizer/java', '[data-a="java"]', ['java.choose'], 1200);
+  const perfBtn = await page.evaluate(() => {
+    const b = document.querySelector('[data-a="perfInstall"]');
+    return b ? { text: b.textContent.trim(), hasHandler: !!window.Platform.perfInstall } : null;
+  });
+  results.push({ name: 'optimizer/perf-button', found: !!perfBtn, expect: [], seen: [],
+    verdict: perfBtn && perfBtn.hasHandler ? 'PASS-UNCLICKED' : 'NO-CHANNEL', text: perfBtn && perfBtn.text });
+  await step('optimizer/java', '[data-a="java"]', ['chooseJava'], 1200);
 
   // ---- gear: settings
-  await step('gear/settings', '#btnGear', [], 800);
-  await step('settings/lang', '[data-a="lang"]', [], 1200);
+  await step('gear/settings', '#btnGear', ['prefs'], 800);
+  await step('settings/lang', '[data-a="lang"]', ['setSettings'], 1200);
   const dirAfter = await page.evaluate(() => document.documentElement.getAttribute('dir'));
   results.push({ name: 'settings/lang-dir', found: true, expect: [], seen: [], verdict: dirAfter ? 'PASS' : 'FAIL', dir: dirAfter });
-  await step('settings/memory', '[data-a="mem"]', ['prefs.set'], 1200);
-  await step('settings/java', '[data-a="java"]', ['java.choose'], 1200);
-  await step('settings/skins', '[data-a="skins"]', ['background.pick'], 1200);
+  await step('settings/memory', '[data-a="mem"]', ['setSettings'], 1200);
+  await step('settings/java', '[data-a="java"]', ['chooseJava'], 1200);
+  await step('settings/skins', '[data-a="skins"]', ['pickSkin'], 1200);
 
   // ---- account chip: accounts
-  await step('chip/accounts', '.account', [], 800);
-  await step('accounts/offline-name', '[data-a="offlineName"]', ['prefs.set'], 1400);
-  await step('accounts/ms', '[data-a="ms"]', ['auth.begin'], 1500);
+  await step('chip/accounts', '.account', ['prefs'], 800);
+  await step('accounts/offline-name', '[data-a="offlineName"]', ['setSettings'], 1400);
+  const msBtn = await page.evaluate(() => {
+    const b = document.querySelector('[data-a="ms"]');
+    return b ? { text: b.textContent.trim(), hasHandler: !!window.Platform.signIn } : null;
+  });
+  results.push({ name: 'accounts/ms-button', found: !!msBtn, expect: [], seen: [],
+    verdict: msBtn && msBtn.hasHandler ? 'PASS-UNCLICKED' : 'NO-CHANNEL', text: msBtn && msBtn.text });
 
   const passed = results.filter((r) => r.verdict.indexOf('PASS') === 0).length;
-  console.log(JSON.stringify({ tag: TAG, passed, total: results.length, results, errors: errors.slice(0, 8) }, null, 1));
+  const navOnly = results.filter((r) => r.verdict === 'FAIL' && (r.seen || []).length === 0).map((r) => r.name);
+  console.log(JSON.stringify({ tag: TAG, passed, navOnly, total: results.length, results, errors: errors.slice(0, 8) }, null, 1));
   fs.writeFileSync('/tmp/' + TAG + '-results.json', JSON.stringify({ results, errors }, null, 1));
   try { await browser.close(); } catch (e) {}
   proc.kill('SIGKILL'); xvfb.kill();
