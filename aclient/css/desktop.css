@@ -226,3 +226,14 @@
 .welcome { padding: 16px 18px 14px; }
 .welcome h1 { font-size: 26px; margin-bottom: 8px; }
 .welcome p { font-size: 13.5px; }
+
+/* Settings is a dialog in the middle of the window, not a sheet from the edge. */
+@media (min-width: 900px) {
+  .sheet-wrap { display: grid; place-items: center; }
+  .sheet-wrap[hidden] { display: none !important; }
+  .sheet {
+    position: relative; inset: auto; left: auto; right: auto; bottom: auto;
+    width: min(640px, 86vw); max-height: 80vh; border-radius: 18px;
+    border: 1px solid var(--stroke-2); animation: none;
+  }
+}

@@ -13,6 +13,33 @@
 
   function $(id) { return document.getElementById(id); }
 
+  /* Two short sounds, generated into audio/ at build time - nothing sourced.
+     They play on the controls themselves, never on the window, and the switch
+     in Settings turns both off. */
+  var SFX = { on: true, hover: null, click: null, last: 0 };
+  function loadSfx() {
+    try {
+      SFX.hover = new Audio('audio/hover.wav');
+      SFX.click = new Audio('audio/click.wav');
+      SFX.hover.volume = 0.35; SFX.click.volume = 0.5;
+    } catch (e) { }
+  }
+  function playSfx(kind) {
+    if (!SFX.on) return;
+    var a = SFX[kind];
+    if (!a) return;
+    if (kind === 'hover') { var now = Date.now(); if (now - SFX.last < 60) return; SFX.last = now; }
+    try { a.currentTime = 0; a.play().catch(function () { }); } catch (e) { }
+  }
+  var SFX_SEL = 'button, .tab, .tile, .mcard, .account, .instance, .ic';
+  document.addEventListener('pointerover', function (e) {
+    if (e.target.closest && e.target.closest(SFX_SEL)) playSfx('hover');
+  }, true);
+  document.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest(SFX_SEL)) playSfx('click');
+  }, true);
+
+
   function load() {
     var i = P.info();
     if (i) state.info = i;
@@ -126,6 +153,8 @@
     sheet(I.t('settings'),
       '<div class="opt-row"><div><b>' + I.t('language') + '</b></div>' +
       '<button class="btn-ghost" data-a="lang">' + (I.get() === 'en' ? '\u0627\u0644\u0639\u0631\u0628\u064a\u0629' : 'English') + '</button></div>' +
+      '<div class="opt-row"><div><b>' + I.t('sounds') + '</b><span>' + I.t('soundsSub') + '</span></div>' +
+      '<button class="btn-ghost" data-a="sound">' + (SFX.on ? I.t('on') : I.t('off')) + '</button></div>' +
       '<div class="opt-row"><div><b>' + I.t('memory') + '</b><span>' + I.t('memGame') + ' ' + mem + ' MB \u00b7 ' + I.t('memPc') + ' ' + total + ' MB</span></div>' +
       '<button class="btn-ghost" data-a="mem">' + I.t('edit') + '</button></div>' +
       '<div class="opt-row"><div><b>Java</b><span>' + (jv.path || I.t('automatic')) + '</span></div>' +
@@ -249,6 +278,12 @@
       case 'updateCheck':
         P.checkUpdate().then(function (r) { toast(r && r.available ? I.t('updateReady') : I.t('updateNone')); });
         break;
+      case 'sound':
+        SFX.on = !SFX.on;
+        P.setSettings({ sound: SFX.on });
+        if (SFX.on) playSfx('click');
+        settingsSheet();
+        break;
       case 'java': P.chooseJava(); break;
       case 'perfInstall':
         toast(I.t('loading'));
@@ -309,6 +344,8 @@
   if (bw) bw.textContent = window.BRAND || 'AClient';
   document.title = window.BRAND || 'AClient';
 
+  loadSfx();
+  if (P.prefs && P.prefs().sound === false) SFX.on = false;
   load();
   if (P.demo) state.hits = (P.modrinth('', 0) || {}).hits || [];
   render();
