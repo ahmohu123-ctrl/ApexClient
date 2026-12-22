@@ -40,7 +40,7 @@
     "focus.outcomePartial": "{n} could not be closed.",
     "focus.closed": "CLOSED",
     "focus.onlyUs": "Only Apex Client does this before PLAY.",
-    "focus.legendGame": "Game now",
+    "focus.legendGame": "Game now", "focus.labelGame": "اللعبة", "focus.labelFree": "هيتفرج",
     "focus.legendFree": "Freed for it",
     "focus.howCloseTitle": "CLOSE",
     "focus.howClose": "quits the app, the same as its X button.",
@@ -278,6 +278,12 @@
     var game = state.gameMb;
     var gain = $("focus-gain");
     if (gain) gain.textContent = (freed ? "+" : "") + fmtMb(freed);
+    // the amounts, not a colour key: a number survives a cheap screen and a player
+    // who cannot tell the two greens apart
+    var labelGame = $("focus-label-game");
+    if (labelGame) labelGame.textContent = t("focus.labelGame") + " " + fmtMb(game);
+    var labelFree = $("focus-label-free");
+    if (labelFree) labelFree.textContent = t("focus.labelFree") + " " + fmtMb(freed);
     var before = $("focus-before");
     if (before) before.textContent = fmtMb(game) + " \u2192 " + fmtMb(game + freed);
     var gameBar = $("focus-bar-game");
