@@ -490,7 +490,7 @@
       "k.crash_fix_done": "اتعمل.",
       "k.crash_fix_failed": "الصلح ما نفعش.",
       "k.crash_fix_unavailable": "النسخة دي ما تقدرش تعمل الصلح ده.",
-      "k.crash_k_mod": "مود ما قدرش يتحمّل",
+      "k.crash_k_mod": "المود ما قدرش يتحمّل",
       "k.crash_k_memory": "اللعبة خلصت الذاكرة",
       "k.crash_k_java": "نسخة جافا دي قديمة على ماينكرافت دي",
       "k.crash_k_mod_throw": "مود رمى خطأ عند مكان العطل",
