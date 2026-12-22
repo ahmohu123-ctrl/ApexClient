@@ -2134,3 +2134,51 @@ html[dir="rtl"] .play { background-image: url("assets/play-ar.jpg"); }
 .mc.has-dup .mc-desc { max-height: 34px; overflow: hidden; }
 .mc-dup { position: absolute; left: 12px; right: 12px; top: 122px; margin: 0; color: #e0b050; font: 400 11px/1.35 var(--ui-font); }
 .mc .mc-fixolder { position: absolute; left: 12px; bottom: 9px; height: 22px; padding: 0 9px; font: 600 10.5px/1 var(--ui-font); }
+
+/* ------------------------------------------------------------------ living night
+   Three copies of his picture, each showing one band of it, drifting at different
+   speeds on top of the still base image. Nothing is redrawn or recoloured: the
+   layers are the same JPEG, masked to the sky, the clouds and the treeline, and
+   they move by fractions of a percent. transform and opacity only, so the work
+   stays on the compositor. */
+.night-layer {
+  position: absolute;
+  inset: 0;
+  background: url("assets/home-night.jpg") center/cover no-repeat;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 0;
+}
+.night-stars {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 26%, transparent 44%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 26%, transparent 44%);
+  /* only the brightest points of the sky survive, which is the stars themselves */
+  filter: brightness(1.9) contrast(2.6) saturate(0.6);
+  mix-blend-mode: screen;
+  animation: night-twinkle 4.6s ease-in-out infinite;
+}
+.night-clouds {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 4%, #000 16%, #000 34%, transparent 48%);
+  mask-image: linear-gradient(to bottom, transparent 4%, #000 16%, #000 34%, transparent 48%);
+  opacity: .9;
+  animation: night-drift 26s ease-in-out infinite alternate;
+}
+.night-trees {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 46%, #000 62%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 46%, #000 62%, #000 100%);
+  animation: night-sway 20s ease-in-out infinite alternate;
+}
+@keyframes night-twinkle {
+  0%, 100% { opacity: .42; }
+  50%      { opacity: .95; }
+}
+@keyframes night-drift {
+  from { transform: translate3d(-1.4%, 0, 0) scale(1.03); }
+  to   { transform: translate3d(1.4%, -0.4%, 0) scale(1.03); }
+}
+@keyframes night-sway {
+  from { transform: translate3d(-0.6%, 0, 0) scale(1.02); }
+  to   { transform: translate3d(0.6%, 0, 0) scale(1.02); }
+}
+/* a window that is minimised or in the background does no animation work at all */
+html.is-idle .night-layer { animation-play-state: paused; }

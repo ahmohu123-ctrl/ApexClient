@@ -258,6 +258,11 @@
       "account.name": "Offline name",
       "account.ms": "Sign in with Microsoft",
       "account.cancel": "Cancel",
+      "account.signout": "Sign out",
+      "dialog.loader.title": "This profile has no loader",
+      "dialog.loader.note": "The profile you picked is vanilla, so nothing would load the mods. It becomes a Fabric profile and the Minecraft version stays as it is.",
+      "dialog.loader.cancel": "Cancel",
+      "dialog.loader.confirm": "Make it Fabric and download",
       "k.checking_java": "Checking what is on this PC...",
       "k.installed": "Installed", "k.log": "LOG",
       "k.mod_missing": "APEX Menu has no build for Minecraft {v} ({loader}). The game starts without it.",
@@ -732,6 +737,11 @@
       "account.name": "اسم الحساب المحلي",
       "account.ms": "الدخول بمايكروسوفت",
       "account.cancel": "إلغاء",
+      "account.signout": "تسجيل الخروج",
+      "dialog.loader.title": "البروفايل ده من غير لودر",
+      "dialog.loader.note": "البروفايل اللي مختاره فانيلا، يعني مفيش حاجة تشغّل المودات. هنحوّله لفابريك عشان المود يشتغل، وإصدار ماينكرافت هيفضل زي ما هو.",
+      "dialog.loader.cancel": "إلغاء",
+      "dialog.loader.confirm": "حوّله لفابريك ونزّل",
       "k.checking_java": "بنتأكد إيه الموجود على الجهاز...",
       "k.installed": "مثبّت", "k.log": "السجل",
       "k.mod_missing": "مود APEX غير مبني لماين كرافت {v} ({loader}). اللعبة ستفتح من دونه.",
@@ -1827,6 +1837,94 @@ window.ApexErrorText = function (e, fallback) {
     });
   }
   window.ApexAskText = askText;
+
+  // ------------------------------------------------- the night scene moves
+  // His own picture, unchanged, in three copies that each show one band of it:
+  // the sky with its stars, the clouds, and the treeline. They sit exactly on top
+  // of the base image and move by fractions of a percent at different speeds, so
+  // the scene breathes without anything being redrawn or replaced. If the system
+  // asks for reduced motion the existing global rule stops all of it.
+  function buildNightLayers() {
+    var hero = document.getElementById("hero");
+    if (!hero || hero.querySelector(".night-layer")) return;
+    ["stars", "clouds", "trees"].forEach(function (name) {
+      var d = document.createElement("div");
+      d.className = "night-layer night-" + name;
+      d.setAttribute("aria-hidden", "true");
+      hero.appendChild(d);
+    });
+    // a minimised or background window should not be animating anything
+    var still = function () { document.documentElement.classList.toggle("is-idle", document.hidden); };
+    document.addEventListener("visibilitychange", still);
+    still();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { Sound.warm(); Sound.arm(); buildNightLayers(); });
+  } else { Sound.warm(); Sound.arm(); buildNightLayers(); }
+
+  // ---------------------------------------------------------------- sound
+  // Two short, quiet files bundled with the app: a tick when the pointer lands on
+  // something you can press, and a slightly lower one when you press it. The levels
+  // are the in-game menu's own (a very quiet high tick, a quiet click) so the window
+  // and the menu sound like the same product.
+  var Sound = (function () {
+    var files = { hover: "assets/sound/hover.wav", click: "assets/sound/click.wav" };
+    var levels = { hover: 0.06, click: 0.22 };
+    var cache = {};
+    var lastHoverAt = 0;
+    var lastHoverEl = null;
+    var stats = { hover: 0, click: 0, failed: 0 };
+    function load(name) {
+      if (cache[name]) return cache[name];
+      try {
+        var a = new Audio(files[name]);
+        a.preload = "auto";
+        a.volume = levels[name];
+        cache[name] = a;
+        return a;
+      } catch (e) { stats.failed++; return null; }
+    }
+    function play(name) {
+      var a = load(name);
+      if (!a) return;
+      try {
+        // a fresh element per play so two quick presses do not cut each other off
+        var inst = a.cloneNode();
+        inst.volume = levels[name];
+        var p = inst.play();
+        if (p && p.catch) p.catch(function () { stats.failed++; });
+        stats[name]++;
+      } catch (e) { stats.failed++; }
+    }
+    // one listener for the whole window: every control that exists now or is drawn
+    // later is covered, and nothing has to remember to call this
+    var HOT = 'button, .nav-item, .card, .toggle, .row, .mc, .dc, .thumb, .dl-row, .server-row, .tab, .v3-tab, [role="button"], a[href]';
+    function arm() {
+      document.addEventListener("pointerover", function (e) {
+        var el = e.target && e.target.closest ? e.target.closest(HOT) : null;
+        if (!el || el === lastHoverEl) return;
+        if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+        lastHoverEl = el;
+        var now = Date.now();
+        if (now - lastHoverAt < 45) return;
+        lastHoverAt = now;
+        play("hover");
+      }, true);
+      document.addEventListener("pointerout", function (e) {
+        var el = e.target && e.target.closest ? e.target.closest(HOT) : null;
+        if (el && el === lastHoverEl) lastHoverEl = null;
+      }, true);
+      document.addEventListener("pointerdown", function (e) {
+        var el = e.target && e.target.closest ? e.target.closest(HOT) : null;
+        if (!el) return;
+        if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+        play("click");
+      }, true);
+    }
+    return { arm: arm, stats: stats, play: play, warm: function () { load("hover"); load("click"); } };
+  })();
+  window.ApexSound = Sound;
+
 
 
   var bgBtn = document.getElementById("change-background");
