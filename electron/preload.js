@@ -94,6 +94,9 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     create: (opts) => ipcRenderer.invoke('mods:create', opts),
     projects: () => ipcRenderer.invoke('mods:projects'),
     toggle: (opts) => ipcRenderer.invoke('mods:toggle', opts),
+    // a toggle acts on the mod, not on one file: this is the one the screen uses
+    toggleMod: (opts) => ipcRenderer.invoke('mods:toggle-mod', opts),
+    disableOlder: (opts) => ipcRenderer.invoke('mods:disable-older', opts),
     importJars: (opts) => ipcRenderer.invoke('mods:import', opts),
     installBundled: (opts) => ipcRenderer.invoke('mods:install-bundled', opts),
     perfStatus: (opts) => ipcRenderer.invoke('perf:status', opts),
