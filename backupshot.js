@@ -34,6 +34,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       status: (document.getElementById('backup-status') || {}).textContent || null
     }));
     out[lang].took = took;
+    // the mod check, on the same profile
+    const chk = await p.evaluate(() => {
+      const btn = document.getElementById('conflict-check');
+      if (!btn) return 'no button';
+      btn.click();
+      return 'clicked';
+    });
+    await sleep(3500);
+    out[lang].check = await p.evaluate(() => ({
+      rows: Array.from(document.querySelectorAll('#conflict-list .pf-row')).map((r) => r.textContent.trim().slice(0, 140)),
+      status: (document.getElementById('conflict-status') || {}).textContent || null
+    }));
+    out[lang].checkTook = chk;
     await p.screenshot({ path: '/downloads/backups-' + lang + '.png' });
   }
   console.log(JSON.stringify(out, null, 1));

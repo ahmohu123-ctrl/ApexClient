@@ -6,6 +6,7 @@ const { Mods } = require('./mods');
 const { Auth, writeClientId } = require('./auth');
 const { Log } = require('./log');
 const { Backups } = require('./backup');
+const conflicts = require('./conflicts');
 const focus = require('./focus');
 const path = require('path');
 const os = require('os');
@@ -716,6 +717,23 @@ app.whenReady().then(async () => {
   const profileById = (id) => (readPrefs().profiles || []).find((p) => p.id === id) || null;
   // the profiles a backup can be taken of are the game profiles on disk, not the
   // presets in the window: only these have a folder to copy
+  // what the jars in a profile say about each other, read from the jars themselves
+  handle('apex:conflict-check', async (_e, opts) => {
+    const id = (opts && opts.profileId) || '';
+    const profile = (readPrefs().profiles || []).find((p) => p.id === id);
+    if (!profile) return { ok: false, error: 'No profile was chosen.' };
+    try {
+      const out = await conflicts.analyze(path.join(baseDir, 'game', 'profiles', String(id)), {
+        mcVersion: profile.version,
+        loader: profile.loader
+      });
+      logLine('INFO ', 'profile check: profile=' + id + ' mods=' + out.mods.length + ' findings=' + out.findings.length);
+      return { ok: true, mods: out.mods.map((m) => ({ file: m.file, id: m.id, name: m.name, version: m.version })), findings: out.findings };
+    } catch (err) {
+      logLine('ERROR', 'profile check failed: ' + err.message);
+      return { ok: false, error: err.message };
+    }
+  });
   handle('apex:backup-profiles', async () => {
     const prefs = readPrefs();
     return { ok: true, activeProfile: prefs.activeProfile || null, profiles: prefs.profiles || [] };

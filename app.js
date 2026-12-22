@@ -28,6 +28,20 @@
       "v.profiles.share_title": "Share your setup with friends!",
       "v.profiles.copy": "Copy code",
       "v.profiles.backups": "Backups",
+      "v.profiles.check": "Mod Check",
+      "v.profiles.check_btn": "Check this profile's mods",
+      "v.profiles.checking": "Reading the jars...",
+      "v.profiles.check_clean": "No clashes: {n} mods checked.",
+      "v.profiles.check_count": "{n} things to fix.",
+      "v.profiles.check_count_one": "1 thing to fix.",
+      "v.profiles.check_failed": "The check could not read the profile.",
+      "v.profiles.f_duplicate": "The same mod is in the folder twice: {id} ({files}). Keep one.",
+      "v.profiles.f_wrong_mc": "{name} is built for Minecraft {wants}, and this profile is {minecraft}.",
+      "v.profiles.f_fabric_api": "{mods} need Fabric API, and it is not in this profile.",
+      "v.profiles.f_missing_dep": "{name} needs {needs}, and it is not in this profile.",
+      "v.profiles.f_dep_version": "{name} needs {needs} {wants}, and this profile has {has}.",
+      "v.profiles.f_conflict": "{name} says it conflicts with {other} ({otherFile}).",
+
       "v.profiles.backups_for": "For the game profile {name} ({version} {loader}).",
       "v.profiles.reason_manual": "Taken by hand",
       "v.profiles.reason_install": "Before installing {mod}",
@@ -464,6 +478,20 @@
       "v.profiles.share_title": "شارك إعدادك مع أصحابك!",
       "v.profiles.copy": "انسخ الكود",
       "v.profiles.backups": "النسخ الاحتياطية",
+      "v.profiles.check": "فحص المودات",
+      "v.profiles.check_btn": "افحص مودات البروفايل ده",
+      "v.profiles.checking": "بنقرا الملفات...",
+      "v.profiles.check_clean": "مفيش تعارض: اتفحص {n} مود.",
+      "v.profiles.check_count": "{n} حاجة محتاجة تتظبط.",
+      "v.profiles.check_count_one": "حاجة واحدة محتاجة تتظبط.",
+      "v.profiles.check_failed": "الفحص ما قدرش يقرا البروفايل.",
+      "v.profiles.f_duplicate": "نفس المود موجود مرتين في الفولدر: {id} ({files}). سيب واحد.",
+      "v.profiles.f_wrong_mc": "{name} متعمل لماينكرافت {wants}، والبروفايل ده {minecraft}.",
+      "v.profiles.f_fabric_api": "{mods} محتاجين Fabric API ومش موجود في البروفايل.",
+      "v.profiles.f_missing_dep": "{name} محتاج {needs} ومش موجود في البروفايل.",
+      "v.profiles.f_dep_version": "{name} محتاج {needs} {wants}، والموجود {has}.",
+      "v.profiles.f_conflict": "{name} بيقول إنه بيتعارض مع {other} ({otherFile}).",
+
       "v.profiles.backups_for": "للبروفايل {name} ({version} {loader}).",
       "v.profiles.reason_manual": "اتاخدت بإيدك",
       "v.profiles.reason_install": "قبل تركيب {mod}",
@@ -2868,6 +2896,79 @@ window.ApexErrorText = function (e, fallback) {
     if (/^before rollback/.test(r)) return T("v.profiles.reason_rollback", "Before a rollback");
     return r;
   }
+
+
+  // The mod check: what the jars say about each other. Every finding is a sentence in
+  // the selected language, built from the jar's own facts, and it names the files so he
+  // can act on it without opening anything.
+  function findingText(f) {
+    switch (f.code) {
+      case 'duplicate':
+        return fill(T("v.profiles.f_duplicate", "The same mod is in the folder twice: {id} ({files}). Keep one."), { id: f.id, files: (f.files || []).join(", ") });
+      case 'wrong_minecraft':
+        return fill(T("v.profiles.f_wrong_mc", "{name} is built for Minecraft {wants}, and this profile is {minecraft}."), { name: f.name || f.file, wants: f.wants, minecraft: f.minecraft });
+      case 'needs_fabric_api':
+        return fill(T("v.profiles.f_fabric_api", "{mods} need Fabric API, and it is not in this profile."), { mods: (f.mods || []).join(", ") });
+      case 'missing_dependency':
+        return fill(T("v.profiles.f_missing_dep", "{name} needs {needs}, and it is not in this profile."), { name: f.name || f.file, needs: f.needs });
+      case 'dependency_version':
+        return fill(T("v.profiles.f_dep_version", "{name} needs {needs} {wants}, and this profile has {has}."), { name: f.name || f.file, needs: f.needs, wants: f.wants, has: f.has });
+      case 'declared_conflict':
+        return fill(T("v.profiles.f_conflict", "{name} says it conflicts with {other} ({otherFile})."), { name: f.name || f.file, other: f.other, otherFile: f.otherFile });
+      default:
+        return f.code;
+    }
+  }
+
+  function renderCheck(res) {
+    var list = document.getElementById("conflict-list");
+    var status = document.getElementById("conflict-status");
+    if (!list) return;
+    list.innerHTML = "";
+    if (!res || !res.ok) {
+      if (status) { status.hidden = false; status.textContent = T("v.profiles.check_failed", "The check could not read the profile."); }
+      return;
+    }
+    if (!res.findings.length) {
+      var ok = document.createElement("li");
+      ok.className = "pf-row pf-row-empty";
+      ok.textContent = fill(T("v.profiles.check_clean", "No clashes: {n} mods checked."), { n: res.mods.length });
+      list.appendChild(ok);
+      if (status) status.hidden = true;
+      return;
+    }
+    res.findings.forEach(function (f) {
+      var li = document.createElement("li");
+      var row = document.createElement("div");
+      row.className = "pf-row";
+      var main = document.createElement("div");
+      main.className = "pf-row-main";
+      var name = document.createElement("div");
+      name.className = "pf-row-name";
+      name.textContent = findingText(f);
+      main.appendChild(name);
+      row.appendChild(main);
+      li.appendChild(row);
+      list.appendChild(li);
+    });
+    if (status) {
+      status.hidden = false;
+      var one = res.findings.length === 1;
+      status.textContent = fill(T(one ? "v.profiles.check_count_one" : "v.profiles.check_count", one ? "1 thing to fix." : "{n} things to fix."), { n: res.findings.length });
+    }
+  }
+
+  (function wireCheck() {
+    var btn = document.getElementById("conflict-check");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var status = document.getElementById("conflict-status");
+      if (status) { status.hidden = false; status.textContent = T("v.profiles.checking", "Reading the jars..."); }
+      window.apexDesktop.conflicts({ profileId: backupProfileId() }).then(renderCheck).catch(function () {
+        if (status) { status.hidden = false; status.textContent = T("v.profiles.check_failed", "The check could not read the profile."); }
+      });
+    });
+  })();
 
   function ramVerdict(mb) {
     var g = mb / 1024;
