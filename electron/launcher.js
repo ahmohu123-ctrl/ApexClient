@@ -1544,12 +1544,10 @@ class Launcher {
       if (!earlyCmd.trim()) {
         return drop('the process has no command line, so it has already exited');
       }
-      const dirForMatch = rec.gameDir ? String(rec.gameDir) : '';
-      const looksLikeGame = /minecraft|net\.minecraft|fabric|forge|neoforge/i.test(earlyCmd)
-        || (dirForMatch && earlyCmd.includes(dirForMatch));
-      if (!looksLikeGame) {
-        return drop('the process with that pid is not a game: ' + earlyCmd.slice(0, 120));
-      }
+      // A command line that does not look like a game is NOT proof on its own: the
+      // OS reuses pids, but the launcher also cannot be sure what an older record
+      // was written by. So this stays an unproven record, which fails closed and
+      // keeps the player from starting a second game over a live one.
     }
     const started = await this.processStartMs(pid);
     if (!started) return unproven('the OS would not say when it started');
