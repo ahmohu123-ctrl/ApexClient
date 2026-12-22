@@ -31,6 +31,11 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     get: () => ipcRenderer.invoke('prefs:get'),
     set: (patch) => ipcRenderer.invoke('prefs:set', patch)
   },
+  backup: {
+    list: (opts) => ipcRenderer.invoke('apex:backup-list', opts),
+    now: (opts) => ipcRenderer.invoke('apex:backup-now', opts),
+    restore: (opts) => ipcRenderer.invoke('apex:backup-restore', opts)
+  },
   launch: (opts) => ipcRenderer.invoke('apex:launch', opts),
   crashAnalyze: (opts) => ipcRenderer.invoke('apex:crash-analyze', opts),
   crashFix: (opts) => ipcRenderer.invoke('apex:crash-fix', opts),

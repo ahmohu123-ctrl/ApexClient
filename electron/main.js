@@ -5,6 +5,7 @@ const { Launcher } = require('./launcher');
 const { Mods } = require('./mods');
 const { Auth, writeClientId } = require('./auth');
 const { Log } = require('./log');
+const { Backups } = require('./backup');
 const focus = require('./focus');
 const path = require('path');
 const os = require('os');
@@ -118,7 +119,8 @@ function sendProgress(p) {
 let launchJob = null;
 let auth = null;
 let javaPref = null;
-let mods = null;   // assigned in whenReady; runLaunch needs it before that   // Settings > Java path, wins over detection
+let mods = null;
+let backups = null;   // profile snapshots: taken before a mod install, restored by hand   // assigned in whenReady; runLaunch needs it before that   // Settings > Java path, wins over detection
 let installJob = null;
 
 async function runLaunch(opts) {
@@ -677,9 +679,11 @@ app.whenReady().then(async () => {
     // launcher moved aside can always be found again from the log
     onLog: (line) => {
       logLine('MODS ', String(line).trim());
+
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('apex:log', line);
     }
   });
+  backups = new Backups({ baseDir: path.join(process.platform === 'win32' ? app.getPath('appData') : app.getPath('userData'), 'ApexClient'), logger: log });
   handle('mods:search', async (_e, opts) => {
     try { return { ok: true, ...(await mods.search(opts)) }; } catch (err) { return { ok: false, error: err.message }; }
   });
@@ -688,6 +692,15 @@ app.whenReady().then(async () => {
   });
   handle('mods:install', async (_e, opts) => {
     try {
+      // a jar landing in mods/ is the moment a profile can break, so it is the
+      // moment to take the snapshot that makes it steppable-back
+      if (opts && opts.profileId) {
+        try {
+          backups.snapshot(opts.profileId, (readPrefs().profiles || []).find((p) => p.id === opts.profileId), 'before installing ' + (opts.projectId || 'a mod'));
+        } catch (e) {
+          logLine('WARN ', 'backup before install failed: ' + e.message);
+        }
+      }
       const out = await mods.install(opts.projectId, opts);
       // one line per install: what, which file, and exactly where it landed
       logLine('INFO ', 'mod installed: ' + opts.projectId + ' ' + out.version + ' -> ' + out.path + ' (profile ' + (opts.profileId || 'none') + ')');
@@ -695,6 +708,35 @@ app.whenReady().then(async () => {
     } catch (err) {
       logLine('ERROR', 'mod install failed: ' + opts.projectId + ' (' + (opts.gameVersion || '?') + ' / ' + (opts.loader || '?') + '): ' + err.message);
       return { ok: false, error: err.message, code: err.code || null, available: err.available || [], loader: err.loader || null };
+    }
+  });
+  // Backups: what a profile is made of, taken before an install and restorable by
+  // hand. A restore re-hashes every file it wrote and refuses to report success
+  // unless the profile on disk is the profile in the snapshot.
+  const profileById = (id) => (readPrefs().profiles || []).find((p) => p.id === id) || null;
+  handle('apex:backup-list', async (_e, opts) => {
+    try { return { ok: true, backups: backups.list((opts && opts.profileId) || '') }; } catch (err) { return { ok: false, error: err.message }; }
+  });
+  handle('apex:backup-now', async (_e, opts) => {
+    const id = (opts && opts.profileId) || '';
+    if (!id) return { ok: false, error: 'No profile was chosen.' };
+    try {
+      const m = backups.snapshot(id, profileById(id), (opts && opts.reason) || 'manual');
+      return { ok: true, backup: m };
+    } catch (err) {
+      logLine('ERROR', 'backup failed: ' + err.message);
+      return { ok: false, error: err.message };
+    }
+  });
+  handle('apex:backup-restore', async (_e, opts) => {
+    const id = (opts && opts.profileId) || '';
+    if (!id || !opts.id) return { ok: false, error: 'No backup was chosen.' };
+    try {
+      const out = backups.restore(id, opts.id, profileById(id));
+      return { ok: true, ...out };
+    } catch (err) {
+      logLine('ERROR', 'rollback failed: ' + err.message);
+      return { ok: false, error: err.message, bad: err.bad || null };
     }
   });
   // Does Fabric exist for this Minecraft version? Converting a profile to Fabric
