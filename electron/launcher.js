@@ -837,7 +837,12 @@ class Launcher {
       const raw = fs.readFileSync(file, 'utf8');
       fs.unlinkSync(file);
       const parsed = JSON.parse(raw);
-      const world = parsed && typeof parsed.world === 'string' ? parsed.world : '';
+      const world = parsed && typeof parsed.world === 'string' ? parsed.world.trim() : '';
+      // a name that is not a plain folder cannot be honoured, and a relaunch pointed
+      // at it would open nothing: refuse it here as well as where it is written
+      if (world === '.' || world === '..' || world.indexOf('/') >= 0 || world.indexOf('\\') >= 0) {
+        return null;
+      }
       // an empty world means "the install finished from the title screen": the game
       // still has to reopen, it just has nowhere to land
       // a request left behind by a crash minutes ago is not this restart
