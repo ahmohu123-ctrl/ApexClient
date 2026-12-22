@@ -195,6 +195,24 @@ function sendModNotice(out) {
   mainWindow.webContents.send('apex:notice', { kind: 'mod-missing', ...out.missing });
 }
 
+/* ---------------------------------------------------------------------------
+   Every way this process can end, in one place.
+
+   A launcher that dies in silence is the worst bug in the app: the window closes,
+   the player is left looking at their desktop, and nothing anywhere says why.
+   Each exit now names itself in launcher.log before it goes, so the next failure
+   is a fact in the log instead of four suspects in the source.
+   --------------------------------------------------------------------------- */
+function quitApp(why) {
+  logLine('EXIT ', 'app.quit: ' + why);
+  app.quit();
+}
+
+function exitApp(code, why) {
+  logLine('EXIT ', 'app.exit(' + code + '): ' + why);
+  app.exit(code);
+}
+
 function logLine(tag, msg) {
   if (log) return log.line(tag, msg);
   try { require('fs').appendFileSync(LOG_FALLBACK, '[' + new Date().toISOString() + '] ' + tag + ' ' + msg + '\n'); } catch (e) {}
@@ -249,7 +267,7 @@ const updater = new Updater(RUNNING_VERSION);
 // One window, one origin. A second launch would find the fixed port busy and
 // could end up on a different one, which is the same data loss in another shape.
 if (!app.requestSingleInstanceLock()) {
-  app.quit();
+  quitApp('another copy already holds the single-instance lock');
 } else {
   app.on('second-instance', () => {
     if (mainWindow) {
@@ -296,7 +314,7 @@ app.whenReady().then(async () => {
       log.error('SELFTEST FAILED: ' + err.message);
       code = 1;
     }
-    app.exit(code);
+    exitApp(code, 'selftest launch finished, code ' + code);
     return;
   }
   if (CORROBORATE_SELFTEST) {
@@ -319,7 +337,7 @@ app.whenReady().then(async () => {
       fs.mkdirSync(cBase, { recursive: true });
       fs.writeFileSync(path.join(cBase, 'corroborate-result.json'), JSON.stringify(out, null, 2));
     } catch (e) {}
-    app.exit(0);
+    exitApp(0, 'corroborate selftest finished');
     return;
   }
   server = await startServer();
@@ -566,7 +584,7 @@ app.whenReady().then(async () => {
     const uninstaller = m[1].trim();
     logLine('INFO ', 'running uninstaller: ' + uninstaller);
     spawn(uninstaller, ['/S', '_?=' + path.dirname(uninstaller)], { detached: true, stdio: 'ignore' }).unref();
-    setTimeout(() => app.quit(), 400);
+    setTimeout(() => quitApp('uninstaller was started and needs this process gone'), 400);
     return { ok: true, uninstaller: uninstaller };
   });
   const BG_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
@@ -620,7 +638,7 @@ app.whenReady().then(async () => {
     try {
       app.relaunch();
       logLine('INFO ', 'restart requested - relaunching');
-      setTimeout(() => { app.exit(0); }, 120);
+      setTimeout(() => { exitApp(0, 'restart requested: relaunch spawned, this process leaving'); }, 120);
       return { ok: true, restarting: true };
     } catch (err) {
       logLine('ERROR', 'restart failed: ' + (err && err.message ? err.message : err));
@@ -1090,13 +1108,13 @@ app.whenReady().then(async () => {
             fs.writeFileSync(path.join(dir, stem + '-' + String(i).padStart(3, '0') + '.png'), frame.toPNG());
             await new Promise((r) => setTimeout(r, 85));
           }
-          app.quit();
+          quitApp('frame capture mode finished');
           return;
         }
         const image = await win.webContents.capturePage();
         fs.mkdirSync(path.dirname(process.env.APEX_SHOT), { recursive: true });
         fs.writeFileSync(process.env.APEX_SHOT, image.toPNG());
-        app.quit();
+        quitApp('single screenshot mode finished');
       }, 2500);
     });
   }
@@ -1104,9 +1122,12 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) app.emit('ready'); });
 });
 
+app.on('before-quit', () => { logLine('EXIT ', 'before-quit: something asked the app to quit'); });
+app.on('will-quit', () => { logLine('EXIT ', 'will-quit: the app is going down'); });
+
 app.on('window-all-closed', () => {
   if (server) server.close();
-  app.quit();
+  quitApp('the last window closed');
 });
 
 /* ---------------------------------------------------------------------------
@@ -1138,7 +1159,7 @@ async function runUpdateSelftest(win) {
   }
   try { fs.writeFileSync(path.join(here, 'update-selftest.json'), JSON.stringify(out, null, 2)); } catch (e) {}
   logLine('INFO ', 'UPDATETEST ' + JSON.stringify(out));
-  setTimeout(() => app.quit(), 300);
+  setTimeout(() => quitApp('update selftest finished'), 300);
 }
 
 /* ---------------------------------------------------------------- self update
@@ -1160,7 +1181,7 @@ handle('update:download', async (event) => {
 handle('update:run', async () => {
   const out = updater.run();
   if (out.ok) {
-    setTimeout(() => { app.quit(); }, 1200);
+    setTimeout(() => quitApp('update:run started the installer, this process has to go so the files can be replaced'), 1200);
   }
   return out;
 });
