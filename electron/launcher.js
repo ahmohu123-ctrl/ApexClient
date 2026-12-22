@@ -288,11 +288,17 @@ class Launcher {
         await download(assetIndex.url, idxFile, () => {});
       }
       const index = JSON.parse(await fsp.readFile(idxFile, 'utf8'));
-      assetObjects = Object.values(index.objects || {}).map((o) => ({
+      // the asset index keys every file by its own sha1, and that key was the one
+      // thing not being checked: assets were accepted on a size match alone, so a
+      // corrupt sound or texture of exactly the right size went to the game. The
+      // hash is already in hand - carry it, and the same check that guards a library
+      // guards an asset.
+      assetObjects = Object.entries(index.objects || {}).map(([name, o]) => ({
         url: RESOURCES + o.hash.slice(0, 2) + '/' + o.hash,
         dest: path.join(p.objects, o.hash.slice(0, 2), o.hash),
         size: o.size,
-        label: 'asset ' + o.hash.slice(0, 8)
+        sha1: o.hash,
+        label: 'asset ' + (name || o.hash.slice(0, 8))
       }));
     }
 
