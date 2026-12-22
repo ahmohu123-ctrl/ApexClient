@@ -1152,6 +1152,14 @@ html[dir="rtl"] .nav-item:hover { transform: translateX(-2px); }
 .thumb-head { overflow: hidden; text-overflow: ellipsis; }
 .thumb-body { -webkit-line-clamp: 4; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* narrow windows: two news thumbs instead of three squeezed ones. At 900px the
+   third column clipped its own label ("Patch ..."), and a clipped label is worse
+   than one fewer card. */
+@media (max-width: 1100px) {
+  .news-thumbs .thumb:last-child { display: none; }
+  .thumb { height: 44px; }
+}
+
 /* account chip state */
 .account-state[data-state="offline"] { color: #8a8a96; }
 .account-state[data-state="online"] { color: #7fe08d; }
