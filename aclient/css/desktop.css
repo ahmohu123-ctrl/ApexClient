@@ -113,10 +113,10 @@
 
   /* content that was stacked for a phone gets the width it now has */
   .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .tile { height: 132px; }
+  .tile { height: 178px; }
   .stats.row4, .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .qa { height: 66px; flex-direction: row; gap: 10px; justify-content: center; }
+  .qa { height: 74px; flex-direction: row; gap: 10px; justify-content: center; }
   .welcome h1 { font-size: 30px; }
   .phead h1 { font-size: 26px; }
   .mcard { padding: 12px 14px; }
@@ -185,3 +185,30 @@
 .mc-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-meta { text-align: start; }
 [dir="rtl"] .mc-meta { text-align: right; }
+
+/* The nav rail follows the reading direction: right in Arabic, left in English.
+   grid-template-areas is inline-start based, so the swap is explicit. */
+[dir="rtl"] #app {
+  /* the first column is the inline-start one, so in RTL the rail's width has to
+     move to the first column as well - otherwise the rail lands on the right
+     edge with the content's width and the content is squeezed into 212px */
+  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-areas:
+    "top top"
+    "nav main"
+    "bar bar"
+    "dock dock";
+}
+[dir="rtl"] .tabs .tab { flex-direction: row-reverse; justify-content: flex-end; }
+
+/* A scrollbar is part of the screen: the default one is a grey bar on the wrong side. */
+.view::-webkit-scrollbar { width: 10px; }
+.view::-webkit-scrollbar-track { background: rgba(255,255,255,.04); border-radius: 8px; }
+.view::-webkit-scrollbar-thumb { background: rgba(150,130,255,.35); border-radius: 8px; }
+.view::-webkit-scrollbar-thumb:hover { background: rgba(150,130,255,.55); }
+[dir="rtl"] .view { direction: rtl; }
+
+/* His Home card is compact: title and two lines, not a tall empty box. */
+.welcome { padding: 16px 18px 14px; }
+.welcome h1 { font-size: 26px; margin-bottom: 8px; }
+.welcome p { font-size: 13.5px; }

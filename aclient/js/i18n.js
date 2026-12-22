@@ -48,7 +48,7 @@
       online: 'متصل', welcome: 'أهلاً بيك تاني', lastPlayed: 'آخر لعب', currentInstance: 'النسخة الحالية',
       news: 'أخبار وتحديثات', modpacks: 'مودات ومود باكس', packs: 'ريسورس باكس',
       memory: 'الرام', boost: 'تسريع', qaEsc: 'شاشة ESC', qaOpt: 'المحسّن', qaFloat: 'الزرار العائم', qaPlay: 'افتح اللعبة',
-      play: 'ابدأ', launch: 'افتح ماين كرافت', playSelected: 'شغّل المختار', playWithMods: 'شغّل بالمودات',
+      play: 'ابدأ', launch: 'افتح ماين كرافت', playSelected: 'شغّل المختار', playWithMods: 'العب بالمودات',
       install: 'تثبيت', installNew: 'ثبّت نسخة جديدة', addMod: 'ضيف مود / استورد .jar',
       searchV: 'دوّر على نسخة (١.٢١، ١.٢٠.٤)…', searchM: 'دوّر على مود (سوديوم، آيريس، JEI)…',
       searchD: 'دوّر على مودات من Modrinth…',
@@ -79,7 +79,7 @@
       skins: 'السكينات', skinsSub: 'صورة خلفية اللانشر',
       pcSub: 'نسخ ماين كرافت اللي على الجهاز.', pcModsSub: 'المودات في فولدر النسخة.',
       noInstance: 'مفيش نسخة', noInstanceNote: 'اعمل نسخة وموداتها هتظهر هنا.',
-      keys: 'مفاتيح اللانشر', keyEsc: 'يقفل أي نافذة مفتوحة', keyF5: 'يعيد تحميل الشاشة',
+      keys: 'اختصارات اللانشر', keyEsc: 'يقفل أي نافذة مفتوحة', keyF5: 'يعيد تحميل الشاشة',
       keyEnter: 'ينفّذ الخانة اللي فيها المؤشر', inGameNote: 'التحكم جوه اللعبة في قائمة ESC جوه ماين كرافت.',
       ramUsed: 'الرام المستخدمة', perfMods: 'مودات الأداء', installPerf: 'ثبّت Sodium + Iris',
       perfInstalled: 'مودات الأداء متثبتة', allocate: 'ذاكرة اللعبة'

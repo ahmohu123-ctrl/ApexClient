@@ -67,9 +67,9 @@
         '<p class="muted">' + esc(T('currentInstance')) + ': <b>' + esc(name) + '</b></p>' +
         '</section>' +
         '<div class="tiles">' +
-        '<button class="tile t-news" data-a="tile" data-v="news"><span class="tile-art"></span><span class="tile-label">' + esc(T('news')) + '</span></button>' +
-        '<button class="tile t-mods" data-a="tile" data-v="mods"><span class="tile-art"></span><span class="tile-label">' + esc(T('modpacks')) + '</span></button>' +
-        '<button class="tile t-packs" data-a="tile" data-v="packs"><span class="tile-art"></span><span class="tile-label">' + esc(T('packs')) + '</span></button>' +
+        '<button class="tile t-news" data-a="tile" data-v="news"><span class="tile-art" style="background-image:url(img/tile-news.jpg)"></span><span class="tile-label">' + esc(T('news')) + '</span></button>' +
+        '<button class="tile t-mods" data-a="tile" data-v="mods"><span class="tile-art" style="background-image:url(img/tile-mods.jpg)"></span><span class="tile-label">' + esc(T('modpacks')) + '</span></button>' +
+        '<button class="tile t-packs" data-a="tile" data-v="packs"><span class="tile-art" style="background-image:url(img/tile-packs.jpg)"></span><span class="tile-label">' + esc(T('packs')) + '</span></button>' +
         '</div>' +
         '<div class="membar card" data-a="go" data-v="optimizer">' +
         '<svg class="mb-ic"><use href="#i-chip" xlink:href="#i-chip"/></svg>' +
