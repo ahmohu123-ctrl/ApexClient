@@ -73,3 +73,20 @@ None of the three is changed yet: each needs a frame to prove it.
    screens), so this sweep has to be frames.
 2. The remaining review passes in docs/REVIEW-20-PASSES.md (7-20).
 3. Later: the account list and the second slot.
+
+## Apex Menu (in-game) - started
+The pause screen is the Apex Menu and it now carries the launcher's own look:
+- Theme is the launcher palette (accent #8B5CF6 over #6D43D6, text #ECEAFB, panel #16122D).
+- Accent default is Violet = that exact accent, so a fresh profile opens violet.
+- Wordmark is one string, "AClient", drawn with the triangle mark; the old
+  APEX + CLIENT split is gone. Footer line reads "AClient v<ver> | <status>".
+- Entries: RESUME / MODS | HUD OVERLAYS / APEX OPTIMIZER | LANGUAGE /
+  APEX MENU SETTINGS (primary) / ADVANCEMENTS | STATISTICS / OPTIONS... |
+  OPEN TO LAN / DISCONNECT. Nothing was removed to make room.
+- LANGUAGE opens the game's own LanguageSelectScreen; OPTIMIZER opens
+  ApexScreen tab 2 (PERFORMANCE); MODS and HUD OVERLAYS open tabs 0 and 1.
+- Arabic: RESUME رجوع للعبة, APEX OPTIMIZER محسّن أبيكس, LANGUAGE اللغة,
+  APEX MENU SETTINGS إعدادات قائمة أبيكس, colour names translated.
+Jar: assets/mods/apexmenu-1.21.11-1.7.26.jar, sha1 e829e924... , build stamp 1.7.26.
+Not yet done: the MODS and HUD OVERLAYS tabs themselves have not been restyled
+past the shared Theme, and no in-game frame has been taken in English.
