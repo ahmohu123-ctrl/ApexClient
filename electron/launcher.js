@@ -544,6 +544,38 @@ class Launcher {
     return path.join(this.assetsRoot(), 'fabric', rel);
   }
 
+  // The last two path segments of a jar are its version folder and its file name, so
+  // everything above them is the artifact's identity: ".../org/ow2/asm/asm/9.6/asm-9.6.jar"
+  // and ".../org/ow2/asm/asm/9.10.1/asm-9.10.1.jar" are the same artifact, two versions.
+  // The bundle lives in a different folder from the downloaded libraries, so only the
+  // group segment and the artifact name are compared, never the path above them.
+  artifactKey(jarPath) {
+    const parts = String(jarPath || '').split(/[\\/]/).filter(Boolean);
+    if (parts.length < 3) return '';
+    const file = parts[parts.length - 1];
+    // a natives jar is a different artifact from the jar it belongs to
+    const natives = /-natives-/.test(file) ? '/natives' : '';
+    return ((parts[parts.length - 4] || '') + '/' + (parts[parts.length - 3] || '')).toLowerCase() + natives;
+  }
+
+  // Two versions of the same jar on one classpath is not a preference, it is a
+  // crash: Fabric refuses to start with "duplicate ASM classes found on classpath",
+  // which is what a fresh Fabric profile on 1.21.4 did - the vanilla version file
+  // asks for asm 9.6 and the loader needs 9.10.1. The loader's version wins, the
+  // way every other launcher resolves a loader's libraries.
+  mergeLoaderClasspath(baseCp, loaderJars, sep) {
+    const jars = (loaderJars || []).filter(Boolean);
+    const keys = new Set(jars.map((j) => this.artifactKey(j)).filter(Boolean));
+    const dropped = [];
+    const kept = String(baseCp || '').split(sep).filter(Boolean).filter((entry) => {
+      const key = this.artifactKey(entry);
+      if (key && keys.has(key)) { dropped.push(path.basename(entry)); return false; }
+      return true;
+    });
+    if (dropped.length) this.onLog('CLASSPATH loader replaces ' + dropped.length + ' older jar(s): ' + dropped.join(', '));
+    return kept.concat(jars).join(sep);
+  }
+
   // Copy the bundled jars into <base>/libs/fabric once and launch from that
   // copy. The install directory can be repaired, moved or reinstalled, and a
   // jar that lives inside app.asar can never be opened by the JVM, so the game
@@ -554,10 +586,14 @@ class Launcher {
     const out = [];
     let total = 0;
     for (const src of jars) {
-      // a jar that is already in the staging directory is used as it is; running
-      // path.relative() on it produced "../../libs/fabric/..." and the doubled
-      // prefix we saw in the classpath
-      if (src.startsWith(destRoot)) {
+      // Only a jar that came out of the bundle needs staging. Anything else is a
+      // plain file the launcher already downloaded into libraries/ (or staged on an
+      // earlier launch). Running path.relative() on one of those produced
+      // "../../../../home/.../libraries/..." and path.join() welded it onto the data
+      // directory, so the classpath carried a doubled "/home/x/.config/home/x/.config"
+      // path and the same jar twice.
+      const insideBundle = src === srcRoot || src.startsWith(srcRoot + path.sep);
+      if (!insideBundle) {
         out.push(src);
         try { total += fs.statSync(src).size; } catch (e) {}
         continue;
@@ -969,7 +1005,7 @@ class Launcher {
       // "ClassNotFoundException: ...knot.KnotClient".
       const cpSep = process.platform === 'win32' ? ';' : ':';
       fabric.libraries = this.stageFabricLibs(fabric.libraries);
-      prep.classpath = [prep.classpath].concat(fabric.libraries).filter(Boolean).join(cpSep);
+      prep.classpath = this.mergeLoaderClasspath(prep.classpath, fabric.libraries, cpSep);
       const loaderJar = fabric.libraries.find((j) => /fabric-loader/.test(j));
       if (loaderJar) {
         const exists = fs.existsSync(loaderJar);

@@ -617,7 +617,7 @@
         <p class="ms-status" id="ms-status" data-i18n="k.ms_waiting">Waiting for you to finish in the browser…</p>
       </div>
       <div class="dialog-actions">
-        <button class="btn btn-quiet" id="account-signout" type="button" hidden>تسجيل الخروج</button>
+        <button class="btn btn-quiet" id="account-signout" type="button" hidden data-i18n="account.signout">تسجيل الخروج</button>
         <button class="btn btn-quiet" id="account-cancel" type="button" data-i18n="account.cancel">Cancel</button>
         <button class="btn btn-quiet" id="ms-signin" type="button" data-i18n="account.ms">Sign in with Microsoft</button>
         <button class="btn" id="offline-signin" type="button" data-i18n="account.offline">Use offline account</button>
@@ -626,12 +626,12 @@
   </div>
   <div class="dialog-backdrop" id="loader-dialog" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="loader-title">
-      <h2 class="dialog-title" id="loader-title">البروفايل ده من غير لودر</h2>
-      <p class="dialog-note" id="loader-note">البروفايل اللي مختاره فانيلا، يعني مفيش حاجة تشغّل المودات. هنحوّله لفابريك عشان المود يشتغل، وإصدار ماينكرافت هيفضل زي ما هو.</p>
+      <h2 class="dialog-title" id="loader-title" data-i18n="dialog.loader.title">البروفايل ده من غير لودر</h2>
+      <p class="dialog-note" id="loader-note" data-i18n="dialog.loader.note">البروفايل اللي مختاره فانيلا، يعني مفيش حاجة تشغّل المودات. هنحوّله لفابريك عشان المود يشتغل، وإصدار ماينكرافت هيفضل زي ما هو.</p>
       <p class="dialog-error" id="loader-error" hidden></p>
       <div class="dialog-actions">
-        <button class="btn btn-quiet" id="loader-cancel" type="button">إلغاء</button>
-        <button class="btn" id="loader-confirm" type="button">حوّله لفابريك ونزّل</button>
+        <button class="btn btn-quiet" id="loader-cancel" type="button" data-i18n="dialog.loader.cancel">إلغاء</button>
+        <button class="btn" id="loader-confirm" type="button" data-i18n="dialog.loader.confirm">حوّله لفابريك ونزّل</button>
       </div>
     </div>
   </div>
@@ -662,9 +662,9 @@
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="server-title">
       <h2 class="dialog-title" id="server-title" data-i18n="dialog.server.title">Add a server</h2>
       <p class="dialog-note" data-i18n="dialog.server.note">Saved on this PC. Join launches the game and connects straight to it.</p>
-      <label class="dialog-label" for="server-name" data-i18n="dialog.name">Name</label>
+      <label class="dialog-label" for="server-name" data-i18n="dialog.field.name">Name</label>
       <input class="search" id="server-name" maxlength="40" placeholder="My server" autocomplete="off">
-      <label class="dialog-label" for="server-address" data-i18n="dialog.address">Address</label>
+      <label class="dialog-label" for="server-address" data-i18n="dialog.field.address">Address</label>
       <input class="search" id="server-address" maxlength="120" placeholder="mc.example.net" autocomplete="off">
       <p class="dialog-error" id="server-error" hidden></p>
       <div class="dialog-actions">
@@ -677,13 +677,13 @@
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="create-title">
       <h2 class="dialog-title" id="create-title" data-i18n="dialog.mod.title">Create a mod project</h2>
       <p class="dialog-note" data-i18n="dialog.mod.note">Makes a real project folder with a loader manifest, and lists it under Installed Mods.</p>
-      <label class="dialog-label" for="new-mod-name" data-i18n="dialog.name">Name</label>
+      <label class="dialog-label" for="new-mod-name" data-i18n="dialog.field.name">Name</label>
       <input class="search" id="new-mod-name" maxlength="40" placeholder="My first mod" autocomplete="off">
-      <label class="dialog-label" for="new-mod-desc" style="margin-top:10px" data-i18n="dialog.description">Description</label>
+      <label class="dialog-label" for="new-mod-desc" style="margin-top:10px" data-i18n="dialog.field.description">Description</label>
       <input class="search" id="new-mod-desc" maxlength="120" placeholder="What it does" autocomplete="off">
       <div class="split" style="margin-top:12px">
         <div>
-          <label class="dialog-label" for="new-mod-version" data-i18n="dialog.minecraft">Minecraft</label>
+          <label class="dialog-label" for="new-mod-version" data-i18n="dialog.field.minecraft">Minecraft</label>
           <select class="select" id="new-mod-version" style="width:100%"></select>
         </div>
         <div>

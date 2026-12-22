@@ -1344,17 +1344,13 @@ app.whenReady().then(async () => {
     try { win.webContents.send('apex:log', 'opening in your browser: ' + target); } catch (e) {}
     if (/^https?:/i.test(target)) shell.openExternal(target);
   });
-  // the AClient window is the launcher now; index.html stays on disk and is one
-  // query away, so the working UI is never thrown away before the new one is proven
-  // Three UIs on disk, one of them live:
-  //   aclient/index.html  the AClient screen set (the design he drew) - default
-  //   aclient.html        my own first port of the same design - prefs.ui = 'port'
-  //   index.html          the original launcher UI - prefs.ui = 'legacy'
-  // The old ones stay until the new one has been run, not until it compiles.
+  // The window he opens is the launcher he already had: index.html. The two AClient
+  // screens stay on disk behind prefs.ui ('aclient' and 'port') so nothing proven was
+  // thrown away, but they are not part of the build, so a pref pointing at a page that
+  // is not there falls back to index.html instead of loading a blank window.
   const uiPref = readPrefs().ui;
-  // the window he opens is the launcher he already had. The AClient port is still on
-  // disk and still reachable: prefs.ui = 'aclient' opens it, 'port' opens the first port.
-  const page = uiPref === 'aclient' ? 'aclient/index.html' : uiPref === 'port' ? 'aclient.html' : 'index.html';
+  const wanted = uiPref === 'aclient' ? 'aclient/index.html' : uiPref === 'port' ? 'aclient.html' : 'index.html';
+  const page = wanted === 'index.html' || fs.existsSync(path.join(ROOT, wanted)) ? wanted : 'index.html';
   win.loadURL('http://127.0.0.1:' + port + '/' + page + query);
 
   // Self-update: asked for once, a few seconds after the window is usable, and

@@ -219,7 +219,7 @@
       "v.settings.updates.note": "On start, and every 10 minutes.",
       "v.settings.restart": "Restart Apex Client", "v.settings.restart.note": "Closes this window and opens it again.", "v.settings.restart.button": "Restart now",
       "k.game_unrecorded": "Minecraft is running, but the launcher could not write down that it is. If you restart the launcher now it will not know about this game.",
-      "k.closed_early": "Minecraft closed right after it started", "k.game_unproven": "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.",
+      "k.closed_early": "Minecraft closed right after it started", "k.exit_code": " (exit code {code})", "k.game_unproven": "A game may still be running from an earlier session and this PC would not say enough about it to be sure. Close Minecraft, or use Forget the running game in Settings, then press PLAY again.",
       "v.settings.forget_game": "Forget the running game", "v.settings.forget_game.note": "If the launcher thinks a game is still running and it is not, this clears that.", "v.settings.forget_game.button": "Clear it",
       "v.settings.forget_game.done": "Cleared. PLAY will start a game again.",
       "k.forget_game_running": "A game is running. Close it first.",
@@ -397,6 +397,9 @@
       "k.mods_suffix": " mods",
       "k.mods_count": "{shown} of {total} mods · {on} enabled",
       "dialog.profile.version": "Minecraft version",
+      "dialog.field.name": "Name", "dialog.field.address": "Address", "dialog.loader": "Loader",
+      "dialog.field.description": "Description", "dialog.field.minecraft": "Minecraft",
+      "v.profiles.no_game_profile": "No game profile yet, so there is nothing to back up.",
       "dialog.cancel": "Cancel",
       "dialog.profile.name_ph": "My survival world",
       "k.p_stalled": "STILL {step} - NO PROGRESS FOR {secs}S. OPEN THE LOG.",
@@ -633,6 +636,9 @@
       "dialog.profile.title": "بروفايل جديد",
       "dialog.profile.note": "لكل بروفايل موداته وإعداداته وعوالِمه الخاصة. لا شيء مشترك مع بروفايل آخر.",
       "dialog.profile.name": "الاسم", "dialog.profile.loader": "اللودر",
+      "dialog.field.name": "الاسم", "dialog.field.address": "العنوان", "dialog.loader": "اللودر",
+      "dialog.field.description": "الوصف", "dialog.field.minecraft": "ماينكرافت",
+      "k.store_off_en": "الجلسة دي مش قادرة تحفظ إعداداتك: برنامج تاني على الجهاز بيستخدم البورت اللي أبيكس كلاينت بيحفظ عليه اسمك ولغتك. اقفله وافتح اللانشر تاني.",
       "dialog.profile.vanilla": "فانيلا (بدون مودات)", "dialog.profile.create": "إنشاء بروفايل",
       "dialog.server.title": "إضافة سيرفر",
       "dialog.server.note": "يُحفظ على هذا الجهاز. الانضمام يشغّل اللعبة ويدخل السيرفر مباشرة.",
@@ -2187,7 +2193,7 @@ window.ApexErrorText = function (e, fallback) {
       if (p && p.reason === "closed-early") {
         // the game died seconds after starting. The sentence names what happened and
         // only adds a detail when there is one - it used to end in a bare colon
-        var codeTxt = (p.exitCode === null || p.exitCode === undefined) ? "" : " (كود " + p.exitCode + ")";
+        var codeTxt = (p.exitCode === null || p.exitCode === undefined) ? "" : fill(T("k.exit_code", " (exit code {code})"), { code: p.exitCode });
         // the detail is a line of the game's own log, which arrives as log4j XML.
         // A player gets the sentence; the raw line stays in the log file named on it.
         var detail = String(p.why || "")

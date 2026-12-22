@@ -38,6 +38,12 @@ const SKIP = /sign out|log out|disconnect|delete|remove|reset|uninstall|play|lau
   });
   fs.appendFileSync('/tmp/set2.jsonl', JSON.stringify({ tabsFound: tabs.length }) + '\n');
   let clicked = 0, skipped = 0;
+  const reattach = async () => {
+    const ps = await browser.pages().catch(() => []);
+    const p2 = ps.find((x) => /index\.html/.test(x.url()) && !/aclient/.test(x.url())) || ps[0];
+    if (p2 && p2 !== page) { page = p2; try { await page.bringToFront(); page.setDefaultTimeout(3000); } catch (e) {} watch(page); }
+    return page;
+  };
   for (const t of tabs.slice(0, 40)) {
     if (SKIP.test(t.label)) { skipped++; continue; }
     const before = errors.length;
@@ -45,9 +51,13 @@ const SKIP = /sign out|log out|disconnect|delete|remove|reset|uninstall|play|lau
       await page.evaluate((idx) => { const v = document.getElementById('view-settings'); const bs = Array.from(v.querySelectorAll('button')); if (bs[idx]) bs[idx].click(); }, t.i);
       clicked++; await sleep(400);
       if (errors.length > before) fs.appendFileSync('/tmp/set2.jsonl', JSON.stringify({ control: t.label, errors: errors.slice(before, before + 2) }) + '\n');
-    } catch (e) { fs.appendFileSync('/tmp/set2.jsonl', JSON.stringify({ control: t.label, threw: String(e.message).slice(0, 100) }) + '\n'); }
+    } catch (e) {
+      fs.appendFileSync('/tmp/set2.jsonl', JSON.stringify({ control: t.label, threw: String(e.message).slice(0, 100) }) + '\n');
+      await reattach(); await sleep(600);
+      try { await page.click('[data-route="settings"]'); await sleep(1200); } catch (e2) {}
+    }
   }
-  await page.screenshot({ path: '/downloads/set2-final.png' });
+  try { await reattach(); await page.screenshot({ path: '/downloads/set2-final.png' }); } catch (e) { fs.appendFileSync('/tmp/set2.jsonl', JSON.stringify({ shot: 'failed' }) + '\n'); }
   fs.appendFileSync('/tmp/set2.jsonl', JSON.stringify({ done: true, clicked: clicked, skipped: skipped, errorCount: errors.length, errors: errors.slice(0, 8) }) + '\n');
   console.log('DONE clicked=' + clicked + ' skipped=' + skipped + ' errors=' + errors.length);
   try { browser.disconnect(); } catch (e) {}

@@ -253,7 +253,10 @@
     var out = document.getElementById("account-signout");
     if (out) out.hidden = !state.account;
     dialog.hidden = false;
-    if (input) input.focus();
+    // focus the field and take the whole name with it: the dialog opens with the
+    // current name already in it, and typing into a prefilled box without selecting
+    // it turned "Player" plus "Ahmed" into "PlayerAhmed"
+    if (input) { input.focus(); try { input.select(); } catch (e) {} }
   }
 
   function closeAccount() {
