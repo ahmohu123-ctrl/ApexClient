@@ -58,9 +58,14 @@
       "k.pf_copy_failed": "Could not copy - select the code and copy it.",
       "k.pf_share_copied": "Sharing is not available here, so the code was copied instead.",
       "k.pf_share_unavailable": "Sharing is not available on this machine.",
-      "k.pf_import_bad": "That is not a pack code - it looks like APEX-XXXX-XXXX-XXXX.",
+      "k.pf_import_bad": "That is not a pack code - it starts with APEX-.",
+      "k.pf_import_damaged": "That code is damaged - part of it is missing or wrong.",
+      "k.pf_import_schema": "That code was made by a different version of this launcher (schema {v}).",
+      "k.pf_import_incomplete": "That code does not say which version or loader it is for.",
+      "k.pf_import_name": "Imported profile",
+      "k.pf_import_summary": "{n} mod(s), {mcv} {ld}",
       "k.pf_import_unknown": "No profile on this machine matches that code.",
-      "k.pf_import_ok": "Imported {name}. Nothing was installed - the profile is ready to launch or edit.",
+      "k.pf_import_ok": "Imported. {n} mod(s) for {mcv} {ld} - nothing has been installed yet.",
       "k.pf_import_suffix": "(imported)",
 
       "news.title": "WHAT'S NEW",
@@ -447,9 +452,14 @@
       "k.pf_copy_failed": "ما قدرتش أنسخ - علّم على الكود وانسخه.",
       "k.pf_share_copied": "المشاركة مش متاحة هنا، فالكود اتنسخ بدالها.",
       "k.pf_share_unavailable": "المشاركة مش متاحة على الجهاز ده.",
-      "k.pf_import_bad": "ده مش كود حزمة - شكله APEX-XXXX-XXXX-XXXX.",
+      "k.pf_import_bad": "ده مش كود حزمة - بيبدأ بـ APEX-.",
+      "k.pf_import_damaged": "الكود ده ناقص أو فيه حاجة غلط.",
+      "k.pf_import_schema": "الكود ده معمول بنسخة تانية من اللانشر (schema {v}).",
+      "k.pf_import_incomplete": "الكود ده مش بيقول أنهي إصدار أو لودر.",
+      "k.pf_import_name": "بروفايل مستورد",
+      "k.pf_import_summary": "{n} مود، {mcv} {ld}",
       "k.pf_import_unknown": "مفيش بروفايل على الجهاز ده مطابق للكود.",
-      "k.pf_import_ok": "اتعمل استيراد {name}. مفيش حاجة اتركبت - البروفايل جاهز تفتحه أو تعدله.",
+      "k.pf_import_ok": "اتعمل استيراد. {n} مود على {mcv} {ld} - مفيش حاجة اتركبت لسه.",
       "k.pf_import_suffix": "(مستورد)",
 
       "news.title": "الجديد",
@@ -2518,28 +2528,109 @@ window.ApexErrorText = function (e, fallback) {
 
   function gb(mb) { return (Math.round((mb / 1024) * 10) / 10).toFixed(1) + " GB"; }
 
-  // the code is derived from the profile, never from the machine: nothing private
-  // may ride along, and the same profile must always produce the same code
-  function packCode(profile) {
-    var payload = [
-      profile.versionId, profile.loader, profile.memoryMb,
-      profile.toggles.g1gc ? 1 : 0, profile.toggles.precompile ? 1 : 0,
-      profile.toggles.autoFreeRam ? 1 : 0, profile.toggles.multiThreadedChunks ? 1 : 0
-    ].join("|");
-    // two independent hashes, six characters each: one hash padded to twelve left
-    // visible "0000" tails, which look like a broken code rather than a code
-    function fnv(text, seed) {
-      var h = seed >>> 0;
-      for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
-      return h;
-    }
-    var a = fnv(payload, 0x811c9dc5).toString(36).toUpperCase();
-    var b = fnv(payload + "|apex", 0x7fffffff).toString(36).toUpperCase();
-    var left = (a + "00000").slice(0, 6);
-    var right = (b + "00000").slice(0, 6);
-    var digits = (left + right).slice(0, 12);
-    return "APEX-" + digits.slice(0, 4) + "-" + digits.slice(4, 8) + "-" + digits.slice(8, 12);
+  // The code carries the profile, it is not a fingerprint of it. A hash-shaped code
+  // can only be matched against a profile that already exists on the machine, which
+  // is exactly what a shared code must work without. So the profile is written into
+  // the code: version, loader, memory, the four toggles and the mod list, then
+  // base64url, then grouped in fours behind APEX-. Nothing about the machine, the
+  // account, the world or the files goes in, because none of it is read.
+  var PACK_SCHEMA = 1;
+
+  function packPayload(profile) {
+    // an array, not an object: the keys would be most of the code
+    return [
+      PACK_SCHEMA,
+      profile.versionId,
+      profile.loader,
+      profile.memoryMb,
+      profile.toggles.g1gc ? 1 : 0,
+      profile.toggles.precompile ? 1 : 0,
+      profile.toggles.autoFreeRam ? 1 : 0,
+      profile.toggles.multiThreadedChunks ? 1 : 0,
+      (profile.mods || []).map(function (m) { return m.projectId + "@" + (m.versionId || ""); })
+    ];
   }
+
+  // Base32, not Base64: a code gets read out loud, pasted from a chat and typed by
+  // hand, and Base32 is the alphabet that survives all three. It is also why the
+  // code can be compared without caring about case.
+  var B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+  function toBase32(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bits = 0, value = 0, out = "";
+    for (var i = 0; i < bytes.length; i++) {
+      value = (value << 8) | bytes[i];
+      bits += 8;
+      while (bits >= 5) {
+        out += B32[(value >>> (bits - 5)) & 31];
+        bits -= 5;
+      }
+    }
+    if (bits > 0) out += B32[(value << (5 - bits)) & 31];
+    return out;
+  }
+
+  function fromBase32(code) {
+    var bits = 0, value = 0;
+    var bytes = [];
+    for (var i = 0; i < code.length; i++) {
+      var idx = B32.indexOf(code.charAt(i));
+      if (idx < 0) throw new Error("bad base32 character");
+      value = (value << 5) | idx;
+      bits += 5;
+      if (bits >= 8) {
+        bytes.push((value >>> (bits - 8)) & 255);
+        bits -= 8;
+      }
+    }
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  }
+
+  function packCode(profile) {
+    var body = toBase32(JSON.stringify(packPayload(profile)));
+    var groups = [];
+    for (var i = 0; i < body.length; i += 4) groups.push(body.slice(i, i + 4));
+    return "APEX-" + groups.join("-");
+  }
+
+  // @return {ok:true, profile} or {ok:false, why}
+  function decodePackCode(raw) {
+    var text = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (text.indexOf("APEX-") !== 0) {
+      return { ok: false, why: T("k.pf_import_bad", "That is not a pack code - it starts with APEX-.") };
+    }
+    var body = text.slice(5).split("-").join("");
+    var json;
+    try {
+      json = JSON.parse(fromBase32(body));
+    } catch (e) {
+      return { ok: false, why: T("k.pf_import_damaged", "That code is damaged - part of it is missing or wrong.") };
+    }
+    if (!Array.isArray(json) || json[0] !== PACK_SCHEMA) {
+      return { ok: false, why: fill(T("k.pf_import_schema", "That code was made by a different version of this launcher (schema {v})."), { v: Array.isArray(json) ? json[0] : "?" }) };
+    }
+    if (!json[1] || !json[2]) {
+      return { ok: false, why: T("k.pf_import_incomplete", "That code does not say which version or loader it is for.") };
+    }
+    var mods = (json[8] || []).map(function (row) {
+      var at = String(row).lastIndexOf("@");
+      return at < 0 ? { projectId: String(row), versionId: "", source: "" }
+                    : { projectId: String(row).slice(0, at), versionId: String(row).slice(at + 1), source: "" };
+    }).filter(function (m) { return m.projectId; });
+    return {
+      ok: true,
+      profile: {
+        versionId: String(json[1]),
+        loader: String(json[2]),
+        memoryMb: Number(json[3]) || 4096,
+        toggles: { g1gc: !!json[4], precompile: !!json[5], autoFreeRam: !!json[6], multiThreadedChunks: !!json[7] },
+        mods: mods
+      }
+    };
+  }
+
+  window.__apexPack = { code: function (p) { return packCode(p); }, decode: function (c) { return decodePackCode(c); } };
 
   function renderProfiles() {
     var list = document.getElementById("profile-list");
@@ -2706,26 +2797,28 @@ window.ApexErrorText = function (e, fallback) {
     }
     if (action === "pack-import") {
       var input = document.getElementById("pack-import");
-      var raw = input ? String(input.value || "").trim().toUpperCase() : "";
-      if (!/^APEX-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(raw)) {
-        say(T("k.pf_import_bad", "That is not a pack code - it looks like APEX-XXXX-XXXX-XXXX."), true);
+      var decoded = decodePackCode(input ? input.value : "");
+      if (!decoded.ok) {
+        say(decoded.why, true);
         return;
       }
-      // the code carries the profile's settings, so it fills a new profile rather
-      // than overwriting the one he is on
-      var match = null;
-      for (var i = 0; i < profiles.length; i++) if (packCode(profiles[i]) === raw) match = profiles[i];
-      if (!match) {
-        say(T("k.pf_import_unknown", "No profile on this machine matches that code. It was made from a setup that is not here."), true);
-        return;
-      }
-      var copy = JSON.parse(JSON.stringify(match));
-      copy.id = "imported-" + Date.now();
-      copy.name = match.name + " " + T("k.pf_import_suffix", "(imported)");
-      profiles.push(copy);
-      activeProfileId = copy.id;
+      var made = decoded.profile;
+      made.id = "imported-" + Date.now();
+      made.name = T("k.pf_import_name", "Imported profile");
+      made.nameKey = null;
+      made.summary = fill(T("k.pf_import_summary", "{n} mod(s), {mcv} {ld}"), {
+        n: made.mods.length, mcv: made.versionId, ld: made.loader
+      });
+      made.summaryKey = null;
+      made.art = "assets/card-art.jpg";
+      profiles.push(made);
+      activeProfileId = made.id;
       saveProfiles(); renderProfiles(); syncProfileControls();
-      say(fill(T("k.pf_import_ok", "Imported {name}. Nothing was installed - the profile is ready to launch or edit."), { name: copy.name }), false);
+      // an import never installs anything by itself: it says what the profile holds
+      // and leaves the pressing to him
+      say(fill(T("k.pf_import_ok", "Imported. {n} mod(s) for {mcv} {ld} - nothing has been installed yet."), {
+        n: made.mods.length, mcv: made.versionId, ld: made.loader
+      }), false);
       return;
     }
     if (action === "save-launch") {

@@ -54,12 +54,19 @@ A toggle that cannot be applied on a given version is shown as unavailable with
 the reason, not silently ignored - the same rule as everything else in the app.
 
 ## The pack code
-- Format: `APEX-XXXX-XXXX-XXXX` - four groups, the first fixed as `APEX`, upper
-  case, hyphen separated, as drawn.
-- Contents: `{ schema, profile fields above, optimizer toggles, memoryMb }`.
-  Nothing about the player's account, their world, their files or their machine.
-- Import: fills the profile fields and the toggles, then says exactly what it will
-  add before anything is installed. An import never installs silently.
+- Format: `APEX-` then the payload in four-character groups, Base32, upper case.
+  The mockup drew four groups of four; that shape cannot hold a mod list, and a
+  code that cannot be decoded on the machine that receives it is a decoration.
+  A profile with no mods comes out around 80 characters, one with a dozen mods
+  around 250. It is pasted, not typed, and it is case-insensitive because Base32
+  is.
+- Contents: schema, version, loader, memory, the four toggles, and the mod list
+  as `slug@version`. Nothing about the player's account, their world, their files
+  or their machine - none of it is read when the code is made.
+- Import: decodes the code, creates a profile with its version, loader, memory,
+  toggles and mod list, makes it the active one, and says how many mods it holds.
+  Nothing is installed by an import; the profile is selectable and its toggles are
+  set, and installing is a separate press.
 - Unknown or newer `schema` is refused with the reason, not half-applied.
 
 ## No unmeasured number goes on this screen
