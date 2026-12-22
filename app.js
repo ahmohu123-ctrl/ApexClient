@@ -1199,12 +1199,15 @@
   // First run follows the operating system: an Arabic Windows opens in Arabic, an
   // English one in English. A fixed default decides the first screen for somebody
   // who has not chosen anything yet, and the player's own pick wins from then on.
-  var osLang = "en";
-  try {
-    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || "en";
-    osLang = /^ar\b/i.test(nav) ? "ar" : "en";
-  } catch (e) {}
-  var wanted = savedLang === "ar" || savedLang === "en" ? savedLang : (/[?&]lang=ar\b/.test(window.location.search) ? "ar" : (/[?&]lang=en\b/.test(window.location.search) ? "en" : osLang));
+  var nav = "";
+  try { nav = (navigator.languages && navigator.languages[0]) || navigator.language || ""; } catch (e) {}
+  // the decision itself is a pure function in lang.js, tested with the locales this
+  // machine cannot produce (scripts/test-lang.js)
+  var wanted = window.ApexLang ? window.ApexLang.languageForLocale(nav, savedLang)
+    : (savedLang === "ar" || savedLang === "en" ? savedLang : (/^ar([-_]|$)/i.test(nav) ? "ar" : "en"));
+  if (/[?&]lang=ar\b/.test(window.location.search)) wanted = "ar";
+  else if (/[?&]lang=en\b/.test(window.location.search)) wanted = "en";
+  try { console.log('[apex-lang] navigator=' + nav + ' saved=' + savedLang + ' -> ' + wanted); } catch (e) {}
   applyLanguage(wanted);
   // the launcher could not take its own port, so nothing it stores this session
   // will be there next time: say it on screen, in the interface language, rather

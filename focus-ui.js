@@ -206,7 +206,7 @@
       empty.hidden = state.apps.length > 0;
       if (!state.apps.length) {
         empty.textContent = state.scanNote
-          ? t("focus.emptyWhy", { why: state.scanNote })
+          ? t("focus.emptyWhy", { why: scanReasonAr(state.scanNote) })
           : t("focus.empty");
       }
     }
@@ -260,6 +260,19 @@
     return state.apps.filter(function (app) { return !!state.failures[app.key]; }).length;
   }
 
+  // The launcher reports why it could not read the process list in English. That
+  // sentence lands in the middle of an Arabic screen, so the known reasons are
+  // translated here and anything unknown is left as it came rather than guessed.
+  var SCAN_REASONS = {
+    "process list needs Windows": "قائمة البرامج متاحة على ويندوز بس",
+    "no answer from the launcher": "اللانشر ما ردّش",
+    "scan failed": "القراءة فشلت"
+  };
+  function scanReasonAr(why) {
+    var raw = String(why || "").trim();
+    return SCAN_REASONS[raw] || raw;
+  }
+
   function paintGain() {
     var freed = freedMb();
     var game = state.gameMb;
@@ -269,9 +282,12 @@
     if (before) before.textContent = fmtMb(game) + " \u2192 " + fmtMb(game + freed);
     var gameBar = $("focus-bar-game");
     var freeBar = $("focus-bar-free");
-    var total = Math.max(1, game + freed);
-    if (gameBar) gameBar.style.width = Math.round((game / total) * 1000) / 10 + "%";
-    if (freeBar) freeBar.style.width = Math.round((freed / total) * 1000) / 10 + "%";
+    // A bar at zero cannot be full. With nothing freed the game's share is the whole
+    // bar and the free segment is empty - it used to divide by a forced minimum and
+    // draw the empty segment across the entire width.
+    var total = game + freed;
+    if (gameBar) gameBar.style.width = total > 0 ? Math.round((game / total) * 1000) / 10 + "%" : "0%";
+    if (freeBar) freeBar.style.width = total > 0 && freed > 0 ? Math.round((freed / total) * 1000) / 10 + "%" : "0%";
     var outcome = $("focus-outcome");
     if (outcome) {
       var refused = refusedCount();
