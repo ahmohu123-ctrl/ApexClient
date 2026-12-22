@@ -254,8 +254,8 @@
           '<div class="phead"><div><h1>Apex Optimizer</h1><p class="sub">' + esc(T('optSub')) + '</p></div></div>' +
           '<div class="gauge card"><div class="gauge-top"><span class="muted">' + esc(T('freeRam')) + '</span><b>' + gb(f) + '</b></div>' +
           '<div class="mb-track big"><div class="mb-fill" style="width:' + memPct(info) + '%"></div></div>' +
-          '<div class="gauge-foot"><span class="muted small">' + gb(t) + ' ' + esc(T('total')) + '</span>' +
-          '<span class="delta"><span class="muted">' + esc(T('allocate')) + ':</span> ' + esc(gb(info.memoryMb || 0)) + '</span></div></div>' +
+          '<div class="gauge-foot"><span class="muted small"><bdi>' + esc(gb(t)) + '</bdi> ' + esc(T('total')) + '</span>' +
+          '<span class="delta"><span class="muted">' + esc(T('allocate')) + ':</span> <bdi>' + esc(gb(info.memoryMb || 0)) + '</bdi></span></div></div>' +
           '<div class="stats">' + statCards(info) + '</div>' +
           '<div class="sechead"><b>' + esc(T('bgApps')) + '</b><button class="btn-ghost" data-a="scanApps">' + esc(T('scan')) + '</button></div>' +
           (rows || '<div class="note">' + esc(T('scanFirst')) + '</div>') +
