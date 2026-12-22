@@ -82,9 +82,9 @@
 
       "v.profiles.save_launch": "SAVE & LAUNCH GAME",
       "k.pf_ram_ok": "Optimal allocation - {gb} allocated.",
-      "k.pf_ram_low": "Too little - the game will stutter and may not start.",
+      "k.pf_ram_low": "Too little - the game will stutter and may not start.", "k.pf_ram_fit": "Set it to what this machine can give",
       "k.pf_ram_high": "More than this rarely helps and can slow the rest of the machine.",
-      "k.pf_ram_over_machine": "More than this machine has ({total}) - the game may not start.",
+      "k.pf_ram_over_machine": "This machine has {total}. This profile asks for more.",
       "k.pf_copied": "Code copied.",
       "k.pf_copy_failed": "Could not copy - select the code and copy it.",
       "k.pf_share_copied": "Sharing is not available here, so the code was copied instead.",
@@ -556,9 +556,9 @@
 
       "v.profiles.save_launch": "احفظ وافتح اللعبة",
       "k.pf_ram_ok": "توزيع مثالي - {gb} مخصصة.",
-      "k.pf_ram_low": "قليلة أوي - اللعبة هتقطع وممكن ما تفتحش.",
+      "k.pf_ram_low": "قليلة أوي - اللعبة هتقطع وممكن ما تفتحش.", "k.pf_ram_fit": "ظبطها على اللي جهازي يقدر عليه",
       "k.pf_ram_high": "أكتر من كده نادراً ما يفيد وممكن يبطّأ الجهاز.",
-      "k.pf_ram_over_machine": "أكتر من اللي الجهاز عنده ({total}) - اللعبة ممكن ما تفتحش.",
+      "k.pf_ram_over_machine": "الجهاز ده عنده {total}. البروفايل ده طالب أكتر من كده.",
       "k.pf_copied": "الكود اتنسخ.",
       "k.pf_copy_failed": "ما قدرتش أنسخ - علّم على الكود وانسخه.",
       "k.pf_share_copied": "المشاركة مش متاحة هنا، فالكود اتنسخ بدالها.",
@@ -3131,7 +3131,9 @@ window.ApexErrorText = function (e, fallback) {
     var g = mb / 1024;
     var total = window.__apexTotalMb || 0;
     if (total && mb > total) {
-      return { text: fill(T("k.pf_ram_over_machine", "More than this machine has ({total}) - the game may not start."), { total: gb(total) }), bad: true };
+      // a statement of fact, not a red alarm: a new player must not be told the app
+      // is broken before they have pressed anything
+      return { text: fill(T("k.pf_ram_over_machine", "This machine has {total}. This profile asks for more."), { total: gb(total) }), bad: false, fixable: true };
     }
     if (g < 2) return { text: T("k.pf_ram_low", "Too little - the game will stutter and may not start."), bad: true };
     if (g > 8) return { text: T("k.pf_ram_high", "More than this rarely helps and can slow the rest of the machine."), bad: true };
@@ -3170,6 +3172,31 @@ window.ApexErrorText = function (e, fallback) {
     if (verdict) {
       var v = ramVerdict(p.memoryMb);
       verdict.textContent = v.text;
+      // one button, and it only acts when it is pressed
+      var fitBtn = document.getElementById("ram-fit");
+      if (v.fixable) {
+        if (!fitBtn) {
+          fitBtn = document.createElement("button");
+          fitBtn.id = "ram-fit";
+          fitBtn.type = "button";
+          fitBtn.className = "btn btn-quiet";
+          fitBtn.style.marginInlineStart = "8px";
+          fitBtn.addEventListener("click", function () {
+            var total = Number(window.__apexTotalMb) || 0;
+            if (!total) return;
+            var fit = Math.max(1024, Math.floor((total * 0.6) / 512) * 512);
+            var prof = activeProfile();
+            prof.memoryMb = fit;
+            saveProfiles();
+            syncProfileControls();
+          });
+          verdict.parentNode.appendChild(fitBtn);
+        }
+        fitBtn.textContent = T("k.pf_ram_fit", "Set it to what this machine can give");
+        fitBtn.hidden = false;
+      } else if (fitBtn) {
+        fitBtn.hidden = true;
+      }
       verdict.style.color = v.bad ? "#f0a8a3" : "";
       verdict.style.background = v.bad ? "rgba(224,85,77,0.10)" : "";
       verdict.style.borderColor = v.bad ? "rgba(224,85,77,0.30)" : "";
