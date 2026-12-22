@@ -34,4 +34,9 @@ harness, the i18n table, the launcher launch path, the release artifact). The re
 20. **The stranger eye.** The first run as someone who has never seen it: install, open,
     find PLAY, get in a world. What confuses them, in order.
 
+21. **The meaning eye** (added after Main read a frame at 4x): a wrong-but-present translation
+    passes every check we have - it is in the table, it is not blank, the miss log is quiet.
+    Read every line that is assembled from parts back for meaning, not just for presence:
+    the sidebar counts, the keystroke hint, the composed headers.
+
 Each pass is reported as it lands, with the frames and the numbers behind it.
