@@ -2125,3 +2125,12 @@ html[dir="rtl"] .focus-ram { text-align: left; }
    Arabic needs its own artwork rather than a patch over his. Same size, same green,
    same shape; assets/play-original.jpg is his untouched original. */
 html[dir="rtl"] .play { background-image: url("assets/play-ar.jpg"); }
+
+/* A mod card with two copies of the same jar used to print its warning over the
+   title: every child of .mc is absolutely placed, and that note was the only one
+   in normal flow, so it landed at the top of the card. It has its own row now,
+   and the card grows to hold it and the button that fixes it. */
+.mc.has-dup { height: 190px; }
+.mc.has-dup .mc-desc { max-height: 34px; overflow: hidden; }
+.mc-dup { position: absolute; left: 12px; right: 12px; top: 122px; margin: 0; color: #e0b050; font: 400 11px/1.35 var(--ui-font); }
+.mc .mc-fixolder { position: absolute; left: 12px; bottom: 9px; height: 22px; padding: 0 9px; font: 600 10.5px/1 var(--ui-font); }

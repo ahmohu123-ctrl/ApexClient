@@ -2585,11 +2585,11 @@ window.ApexErrorText = function (e, fallback) {
         var dupLine = "";
         if (m.count > 1) {
           var vers = (m.versions || []).map(function (v) { return "v" + (v.version || "?") + (v.enabled ? "" : " " + T("k.disabled", "DISABLED")); }).join(" · ");
-          dupLine = '<p class="mc-dup" style="grid-column:1/-1;color:#e0b050;font:400 11px/1.3 var(--ui-font)">' +
+          dupLine = '<p class="mc-dup">' +
             T("k.multi_copy", "{n} copies of this mod are in the folder: {v}") .replace("{n}", m.count).replace("{v}", vers) + '</p>' +
             (m.duplicate ? '<button class="btn btn-quiet mc-fixolder" type="button" data-key="' + m.key + '">' + T("k.disable_older", "Disable the older copy") + '</button>' : '');
         }
-        return '<article class="mc" data-state="' + (m.enabled ? "on" : "off") + '" data-file="' + (m.files && m.files[0] ? m.files[0] : "") + '" data-key="' + m.key + '">' +
+        return '<article class="mc' + (m.count > 1 ? " has-dup" : "") + '" data-state="' + (m.enabled ? "on" : "off") + '" data-file="' + (m.files && m.files[0] ? m.files[0] : "") + '" data-key="' + m.key + '">' +
           thumb +
           '<h3 class="mc-title">' + m.name + '</h3>' +
           '<p class="mc-meta">' + (m.version || "") + '</p>' +
