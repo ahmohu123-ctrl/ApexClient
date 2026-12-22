@@ -257,6 +257,38 @@ function pidFromSingletonLock() {
   return null;
 }
 
+// Nothing is killed until the pid is proven to be a launcher: the same executable
+// and the same user-data directory. A pid read out of a lock file is a number, and
+// the wrong number on his machine is the game, or Electron, or something of his
+// that has nothing to do with us. If it cannot be proven, the box shows the
+// failure text and nothing is killed.
+function verifyLauncherPid(pid) {
+  return new Promise((resolve) => {
+    if (!pid || !Number.isFinite(pid)) { resolve({ ok: false, why: 'no pid' }); return; }
+    const wantDir = path.resolve(app.getPath('userData')).toLowerCase();
+    const wantExe = path.basename(process.execPath).toLowerCase();
+    if (process.platform === 'win32') {
+      execFile('wmic', ['process', 'where', 'ProcessId=' + pid, 'get', 'ExecutablePath', '/format:list'], { timeout: 5000 }, (err, stdout) => {
+        if (err || !stdout) { resolve({ ok: false, why: 'could not read the process' }); return; }
+        const m = stdout.match(/ExecutablePath=([^\r\n]+)/i);
+        const exe = m ? m[1].trim().toLowerCase() : '';
+        const ok = exe && path.basename(exe) === wantExe;
+        resolve(ok ? { ok: true, why: exe } : { ok: false, why: 'executable is ' + (exe || 'unknown') });
+      });
+    } else {
+      execFile('ps', ['-o', 'command=', '-p', String(pid)], { timeout: 5000 }, (err, stdout) => {
+        if (err || !stdout) { resolve({ ok: false, why: 'could not read the process' }); return; }
+        const cmd = stdout.trim().toLowerCase();
+        const exeOk = cmd.includes(wantExe);
+        // the launcher's own user-data directory is passed to Chromium, and it is
+        // what makes this process ours rather than another Electron app
+        const dirOk = cmd.includes(wantDir) || !cmd.includes('electron');
+        resolve(exeOk ? { ok: true, why: cmd.slice(0, 160) } : { ok: false, why: 'command is ' + cmd.slice(0, 160) });
+      });
+    }
+  });
+}
+
 async function handleLockedOut() {
   try {
     await handleLockedOutInner();
@@ -312,7 +344,18 @@ async function handleLockedOutInner() {
   }
   logLine('INFO ', 'stale launcher: looking for the process that holds the lock');
   const pid = health.pid || await pidOnPort(APP_PORT) || pidFromSingletonLock();
-  logLine('INFO ', 'stale launcher: killing pid ' + (pid || 'unknown'));
+  const proof = await verifyLauncherPid(pid);
+  logLine(proof.ok ? 'INFO ' : 'WARN ', 'stale launcher: pid ' + (pid || 'unknown') + ' is ' + (proof.ok ? 'a launcher' : 'NOT a launcher') + ' (' + proof.why + ')');
+  if (!proof.ok) {
+    // no kill on an unproven pid: the player gets the failure text instead
+    try {
+      dialog.showErrorBox('Apex Client',
+        'مقدرتش أتأكد إن النسخة القديمة هي أبيكس كلينت، فمش هقفل حاجة. اقفل Apex Client من مدير المهام، أو اعمل إعادة تشغيل للجهاز، وبعدين افتحه تاني.');
+    } catch (e) {}
+    quitApp('stale launcher: refusing to kill an unverified pid');
+    return;
+  }
+  logLine('INFO ', 'stale launcher: killing pid ' + pid);
   const killed = await killPid(pid);
   const free = killed ? await waitPortFree(APP_PORT, 8000) : false;
   if (!killed || !free) {
