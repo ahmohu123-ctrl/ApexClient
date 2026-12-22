@@ -1988,3 +1988,56 @@ html[dir="rtl"] .focus-ram { text-align: left; }
   font-weight: 700;
 }
 #crash-fix:hover { background: #35d07e; }
+
+/* ------------------------------------------------------------------ themes
+   One set of variables, three looks. The glass themes keep the same layout and
+   only change the surface: translucent panels over the background, a blurred
+   edge, and one accent colour that everything already uses. */
+:root[data-theme="glass-gold"] {
+  --desk: #120d1c;
+  --window: rgba(38, 24, 60, 0.55);
+  --sidebar: rgba(30, 18, 48, 0.60);
+  --bar: rgba(34, 22, 52, 0.65);
+  --card: rgba(52, 34, 82, 0.45);
+  --line: rgba(212, 175, 90, 0.28);
+  --ink: #f7f1ff;
+  --muted: #c3b3d6;
+  --green: #d4af5a;
+}
+:root[data-theme="glass-neon"] {
+  --desk: #06121a;
+  --window: rgba(6, 30, 44, 0.55);
+  --sidebar: rgba(5, 24, 36, 0.62);
+  --bar: rgba(6, 28, 40, 0.66);
+  --card: rgba(10, 46, 62, 0.45);
+  --line: rgba(0, 235, 210, 0.30);
+  --ink: #eafffb;
+  --muted: #9fd6d0;
+  --green: #00ebd2;
+}
+:root[data-theme="glass-gold"] .sidebar,
+:root[data-theme="glass-gold"] .topbar,
+:root[data-theme="glass-gold"] .card,
+:root[data-theme="glass-gold"] .pf-row,
+:root[data-theme="glass-gold"] .setting,
+:root[data-theme="glass-neon"] .sidebar,
+:root[data-theme="glass-neon"] .topbar,
+:root[data-theme="glass-neon"] .card,
+:root[data-theme="glass-neon"] .pf-row,
+:root[data-theme="glass-neon"] .setting {
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+.theme-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.theme-card {
+  display: flex; flex-direction: column; gap: 8px; align-items: stretch;
+  width: 150px; padding: 10px; cursor: pointer;
+  background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.theme-card.is-on { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
+.theme-swatch { height: 54px; border-radius: 8px; border: 1px solid var(--line); }
+.theme-classic { background: linear-gradient(135deg, #1b1b21 0%, #26262e 60%, #3fae4a 140%); }
+.theme-glass-gold { background: linear-gradient(135deg, #24163c 0%, #4a2c74 55%, #d4af5a 120%); }
+.theme-glass-neon { background: linear-gradient(135deg, #06121a 0%, #0a3a4a 55%, #00ebd2 120%); }
+.theme-name { font-size: 12px; line-height: 1.25; text-align: start; }

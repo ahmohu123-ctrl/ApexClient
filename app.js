@@ -337,6 +337,12 @@
       "k.installing_dots": "Installing...",
       "k.downloading_upper": "DOWNLOADING {pct}%",
       "k.veil_title": "Downloading mod",
+      "k.theme": "Theme",
+      "k.theme_note": "The look of the launcher. It changes as soon as you pick one.",
+      "k.theme_classic": "Classic dark",
+      "k.theme_glass_gold": "Glass - royal purple & gold",
+      "k.theme_glass_neon": "Glass - neon",
+
       "k.veil_ready": "Getting the mod ready",
       "k.veil_copying": "Copying the mod",
       "k.veil_starting": "Starting the game",
@@ -482,8 +488,8 @@
       "v.profiles.check_btn": "افحص مودات البروفايل ده",
       "v.profiles.checking": "بنقرا الملفات...",
       "v.profiles.check_clean": "مفيش تعارض: اتفحص {n} مود.",
-      "v.profiles.check_count": "{n} حاجة محتاجة تتظبط.",
-      "v.profiles.check_count_one": "حاجة واحدة محتاجة تتظبط.",
+      "v.profiles.check_count": "{n} حاجات محتاجة تظبيط.",
+      "v.profiles.check_count_one": "حاجة واحدة محتاجة تظبيط.",
       "v.profiles.check_failed": "الفحص ما قدرش يقرا البروفايل.",
       "v.profiles.f_duplicate": "نفس المود موجود مرتين في الفولدر: {id} ({files}). سيب واحد.",
       "v.profiles.f_wrong_mc": "{name} متعمل لماينكرافت {wants}، والبروفايل ده {minecraft}.",
@@ -787,6 +793,12 @@
       "k.installing_dots": "بثبّت...",
       "k.downloading_upper": "بننزّل {pct}%",
       "k.veil_title": "بننزّل المود",
+      "k.theme": "الثيم",
+      "k.theme_note": "شكل اللانشر. بيتغير أول ما تختار.",
+      "k.theme_classic": "الغامق الكلاسيكي",
+      "k.theme_glass_gold": "زجاجي - بنفسجي ملكي وذهبي",
+      "k.theme_glass_neon": "زجاجي - نيون",
+
       "k.veil_ready": "بنجهّز المود",
       "k.veil_copying": "بننسخ المود",
       "k.veil_starting": "بنشغّل اللعبة",
@@ -2968,6 +2980,39 @@ window.ApexErrorText = function (e, fallback) {
         if (status) { status.hidden = false; status.textContent = T("v.profiles.check_failed", "The check could not read the profile."); }
       });
     });
+  })();
+
+
+  // Themes: three looks over the same layout. The choice is written to the launcher's
+  // preferences, so it is still there the next time the window opens.
+  var THEMES = ["classic", "glass-gold", "glass-neon"];
+  function applyTheme(name) {
+    var t = THEMES.indexOf(name) >= 0 ? name : "classic";
+    if (t === "classic") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    var cards = document.querySelectorAll("[data-theme-pick]");
+    for (var i = 0; i < cards.length; i += 1) {
+      cards[i].classList.toggle("is-on", cards[i].getAttribute("data-theme-pick") === t);
+    }
+    return t;
+  }
+  function setTheme(name) {
+    var t = applyTheme(name);
+    try {
+      if (window.apexDesktop && window.apexDesktop.prefs) window.apexDesktop.prefs.set({ theme: t });
+    } catch (e) { /* the look is applied either way; the save is what may fail */ }
+  }
+  (function wireThemes() {
+    var cards = document.querySelectorAll("[data-theme-pick]");
+    for (var i = 0; i < cards.length; i += 1) {
+      cards[i].addEventListener("click", function () { setTheme(this.getAttribute("data-theme-pick")); });
+    }
+    if (window.apexDesktop && window.apexDesktop.prefs) {
+      window.apexDesktop.prefs.get().then(function (res) {
+        var saved = res && res.prefs && res.prefs.theme;
+        applyTheme(saved || "classic");
+      }).catch(function () { applyTheme("classic"); });
+    }
   })();
 
   function ramVerdict(mb) {
