@@ -848,6 +848,74 @@ app.whenReady().then(async () => {
   });
   // the settings screen needs the machine's real RAM: a 4 GB default on a 4 GB
   // laptop is how a launcher asks for more memory than the machine has
+
+  // ---------------------------------------------------------------- crash analyzer
+  // Opening the report after a confirmed crash is automatic; everything on it comes
+  // from the game's own files. When the text does not name a cause, the screen says
+  // so and offers nothing to press - a wrong fix is worse than no fix.
+  const crashAnalyzer = require('./crash');
+
+  handle('apex:crash-analyze', (event, opts) => {
+    const { gameDir, crashFile } = opts || {};
+    let crashText = '';
+    let logText = '';
+    try {
+      if (crashFile && fs.existsSync(crashFile)) crashText = fs.readFileSync(crashFile, 'utf8');
+    } catch (e) { crashText = ''; }
+    try {
+      const latest = path.join(gameDir, 'logs', 'latest.log');
+      if (fs.existsSync(latest)) {
+        const raw = fs.readFileSync(latest, 'utf8');
+        logText = raw.length > 400000 ? raw.slice(-400000) : raw;
+      }
+    } catch (e) { logText = ''; }
+    const analysis = crashAnalyzer.analyze({ crashText, logText });
+    return {
+      ok: true,
+      analysis,
+      crashFile: crashFile || null,
+      hasCrashFile: !!crashText
+    };
+  });
+
+  // One press does the thing the button says, and says afterwards whether it worked.
+  handle('apex:crash-fix', (event, opts) => {
+    const { action, analysis, profileId, gameDir } = opts || {};
+    try {
+      if (!action || !action.id) return { ok: false, why: 'nothing to do' };
+      if (action.id === 'disable-mod') {
+        const name = analysis && analysis.detail ? analysis.detail : '';
+        if (!name) return { ok: false, why: 'the report did not name a jar' };
+        const modsDir = path.join(gameDir, 'mods');
+        const offDir = path.join(gameDir, 'mods-disabled');
+        const files = fs.existsSync(modsDir) ? fs.readdirSync(modsDir) : [];
+        const hit = files.find((f) => f === name) || files.find((f) => f.indexOf(name) >= 0);
+        if (!hit) return { ok: false, why: 'no jar named ' + name + ' in this profile' };
+        fs.mkdirSync(offDir, { recursive: true });
+        fs.renameSync(path.join(modsDir, hit), path.join(offDir, hit));
+        logLine('INFO ', 'crash fix: disabled ' + hit + ' (moved to ' + offDir + ')');
+        return { ok: true, did: 'Moved ' + hit + ' to mods-disabled. Put it back with the same button.', undo: { id: 'enable-mod', jar: hit } };
+      }
+      if (action.id === 'enable-mod') {
+        const jar = action.jar;
+        const offDir = path.join(gameDir, 'mods-disabled');
+        const modsDir = path.join(gameDir, 'mods');
+        if (!jar || !fs.existsSync(path.join(offDir, jar))) return { ok: false, why: 'that jar is not in mods-disabled' };
+        fs.mkdirSync(modsDir, { recursive: true });
+        fs.renameSync(path.join(offDir, jar), path.join(modsDir, jar));
+        logLine('INFO ', 'crash fix: re-enabled ' + jar);
+        return { ok: true, did: 'Put ' + jar + ' back in mods.' };
+      }
+      if (action.id === 'raise-memory') {
+        // memory lives in the window's own profile store, so that half is done there
+        return { ok: true, did: 'raised', renderer: true };
+      }
+      return { ok: false, why: 'that fix is not available in this build' };
+    } catch (err) {
+      return { ok: false, why: err.message };
+    }
+  });
+
   handle('apex:info', () => ({
     gameDir: launcher.paths.base,
     logsDir: launcher.paths.logs,

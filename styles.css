@@ -387,7 +387,8 @@ html[dir="rtl"] .play { left: auto; right: 575px; }
 .stage[data-screen="skins"] .view[data-view="skins"],
 .stage[data-screen="servers"] .view[data-view="servers"],
 .stage[data-screen="settings"] .view[data-view="settings"],
-.stage[data-screen="profiles"] .view[data-view="profiles"] { display: block; }
+.stage[data-screen="profiles"] .view[data-view="profiles"],
+.stage[data-screen="crash"] .view[data-view="crash"] { display: block; }
 
 .view-head { margin-bottom: 18px; }
 .view-kicker {
@@ -1957,3 +1958,33 @@ html[dir="rtl"] .focus-ram { text-align: left; }
 }
 #pack-copy:hover { background: #35d07e; }
 #pack-code { font-size: 11.5px; letter-spacing: 0.02em; }
+
+/* ------------------------------------------------------------- crash report */
+.crash-body { padding: 0 26px 20px; max-width: 980px; }
+.crash-label { margin: 0 0 8px; font-size: 11px; letter-spacing: 0.06em; color: #7f8695; }
+.crash-evidence {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0f1218;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: #cfd5e0;
+  font: 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow: auto;
+}
+.crash-files { margin: 10px 0 0; font-size: 11px; color: #7f8695; word-break: break-all; }
+.crash-actions { display: flex; gap: 10px; margin-top: 16px; }
+.crash-result { margin: 14px 0 0; font-size: 12px; color: #cfd5e0; }
+.crash-result.is-bad { color: #f0a8a3; }
+
+/* the one action on the crash report is the fix, and it says what it will do */
+#crash-fix {
+  background: #2fbf71;
+  color: #06120b;
+  border-color: transparent;
+  font-weight: 700;
+}
+#crash-fix:hover { background: #35d07e; }

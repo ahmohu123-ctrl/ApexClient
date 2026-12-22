@@ -62,6 +62,24 @@
       "k.pf_import_damaged": "That code is damaged - part of it is missing or wrong.",
       "k.pf_import_schema": "That code was made by a different version of this launcher (schema {v}).",
       "k.pf_import_incomplete": "That code does not say which version or loader it is for.",
+      "v.crash.kicker": "THE GAME DID NOT START",
+      "v.crash.evidence": "FROM THE GAME'S OWN LOG",
+      "v.crash.close": "Close",
+      "k.crash_no_lines": "The log held no lines that name a cause.",
+      "k.crash_files": "Report: {f}",
+      "k.crash_no_file": "No crash report was written; the lines above are from the game log.",
+      "k.crash_memory_done": "Memory raised from {was} to {now}. Start the game again to use it.",
+      "k.crash_fix_done": "Done.",
+      "k.crash_fix_failed": "The fix did not work.",
+      "k.crash_fix_unavailable": "This build cannot apply that fix.",
+      "k.crash_k_mod": "A mod could not be loaded",
+      "k.crash_k_memory": "The game ran out of memory",
+      "k.crash_k_java": "This Java is too old for this Minecraft",
+      "k.crash_k_mod_throw": "A mod threw where the game broke",
+      "k.crash_k_unknown": "The reason is not certain from this report",
+      "k.crash_fix_disable": "Disable {mod}",
+      "k.crash_fix_memory": "Give the game more memory",
+      "k.crash_fix_java": "Use the newer Java found on this machine",
       "k.pf_what": "<b>{mcv}</b> · {ld} · <b>{ram}</b> · {opts} · <b>{n}</b> mod(s)",
       "k.pf_what_none": "no optimizer toggles",
       "k.pf_t_g1gc": "G1GC",
@@ -462,6 +480,24 @@
       "k.pf_import_damaged": "الكود ده ناقص أو فيه حاجة غلط.",
       "k.pf_import_schema": "الكود ده معمول بنسخة تانية من اللانشر (schema {v}).",
       "k.pf_import_incomplete": "الكود ده مش بيقول أنهي إصدار أو لودر.",
+      "v.crash.kicker": "اللعبة ما فتحتش",
+      "v.crash.evidence": "من سجل اللعبة نفسها",
+      "v.crash.close": "اقفل",
+      "k.crash_no_lines": "السجل مكنش فيه سطر بيقول السبب.",
+      "k.crash_files": "التقرير: {f}",
+      "k.crash_no_file": "مفيش تقرير كراش اتكتب؛ السطور اللي فوق من سجل اللعبة.",
+      "k.crash_memory_done": "الذاكرة اتزودت من {was} لـ {now}. افتح اللعبة تاني عشان تتطبق.",
+      "k.crash_fix_done": "اتعمل.",
+      "k.crash_fix_failed": "الصلح ما نفعش.",
+      "k.crash_fix_unavailable": "النسخة دي ما تقدرش تعمل الصلح ده.",
+      "k.crash_k_mod": "مود ما قدرش يتحمّل",
+      "k.crash_k_memory": "اللعبة خلصت الذاكرة",
+      "k.crash_k_java": "نسخة جافا دي قديمة على ماينكرافت دي",
+      "k.crash_k_mod_throw": "مود رمى خطأ عند مكان العطل",
+      "k.crash_k_unknown": "السبب مش مؤكد من التقرير ده",
+      "k.crash_fix_disable": "عطّل {mod}",
+      "k.crash_fix_memory": "زوّد ذاكرة اللعبة",
+      "k.crash_fix_java": "استخدم جافا الأحدث اللي على الجهاز",
       "k.pf_what": "<b>{mcv}</b> · {ld} · <b>{ram}</b> · {opts} · <b>{n}</b> مود",
       "k.pf_what_none": "مفيش تحسينات مفعّلة",
       "k.pf_t_g1gc": "G1GC",
@@ -937,6 +973,7 @@
     }
     document.dispatchEvent(new CustomEvent("apex:route", { detail: { route: route } }));
   }
+  window.ApexSetRoute = setRoute;
 
   // The one writer for the status line. Every caller comes through here, so the
   // pill's visibility is decided here too and not in the callers: the mod
@@ -2864,10 +2901,95 @@ window.ApexErrorText = function (e, fallback) {
     }
   });
 
+
+  // ---------------------------------------------------------------- crash report
+  // Opened automatically when the launcher reports a confirmed crash. Nothing here
+  // guesses: the title, the evidence and the button all come from the analysis, and
+  // when the analysis is not certain the button is not shown at all.
+  var crashState = { analysis: null, fix: null, crashFile: null };
+
+  function showCrash(result) {
+    if (!result || !result.ok) return;
+    crashState.analysis = result.analysis;
+    crashState.crashFile = result.crashFile;
+    var title = document.getElementById("crash-title");
+    var detail = document.getElementById("crash-detail");
+    var evidence = document.getElementById("crash-evidence");
+    var files = document.getElementById("crash-files");
+    var fix = document.getElementById("crash-fix");
+    var out = document.getElementById("crash-result");
+    var a = result.analysis;
+    if (title) title.textContent = a.titleKey ? T(a.titleKey, a.title) : a.title;
+    if (detail) detail.textContent = result.analysis.detail || "";
+    if (evidence) evidence.textContent = (result.analysis.evidence || []).join("\n") || T("k.crash_no_lines", "The log held no lines that name a cause.");
+    if (files) {
+      files.textContent = result.crashFile
+        ? fill(T("k.crash_files", "Report: {f}"), { f: result.crashFile })
+        : T("k.crash_no_file", "No crash report was written; the lines above are from the game log.");
+    }
+    if (out) { out.hidden = true; out.textContent = ""; out.classList.remove("is-bad"); }
+    if (fix) {
+      if (result.analysis.action) {
+        fix.hidden = false;
+        var act = result.analysis.action;
+        fix.textContent = act.labelKey ? fill(T(act.labelKey, act.label), act.labelVars || {}) : act.label;
+        fix.setAttribute("title", result.analysis.action.does || "");
+        crashState.fix = result.analysis.action;
+      } else {
+        fix.hidden = true;
+        crashState.fix = null;
+      }
+    }
+    if (window.ApexSetRoute) window.ApexSetRoute("crash");
+  }
+  window.ApexCrash = { show: showCrash };
+
+  document.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest("#crash-fix, #crash-close") : null;
+    if (!el) return;
+    if (el.id === "crash-close") { if (window.ApexSetRoute) window.ApexSetRoute("home"); return; }
+    var action = crashState.fix;
+    if (!action) return;
+    var out = document.getElementById("crash-result");
+    function say(text, bad) {
+      if (!out) return;
+      out.hidden = false;
+      out.textContent = text;
+      out.classList.toggle("is-bad", !!bad);
+    }
+    if (action.id === "raise-memory") {
+      var p = activeProfile();
+      var was = p.memoryMb;
+      p.memoryMb = Math.min(was + 2048, (window.__apexTotalMb || was + 2048));
+      saveProfiles(); syncProfileControls();
+      say(fill(T("k.crash_memory_done", "Memory raised from {was} to {now}. Start the game again to use it."), { was: gb(was), now: gb(p.memoryMb) }), false);
+      return;
+    }
+    if (!window.apexDesktop || !window.apexDesktop.crashFix) { say(T("k.crash_fix_unavailable", "This build cannot apply that fix."), true); return; }
+    window.apexDesktop.crashFix({ action: action, analysis: crashState.analysis, profileId: activeProfile().id })
+      .then(function (res) {
+        if (res && res.ok) {
+          say(res.did || T("k.crash_fix_done", "Done."), false);
+          if (res.undo) crashState.fix = res.undo;
+        } else {
+          say((res && res.why) || T("k.crash_fix_failed", "The fix did not work."), true);
+        }
+      })
+      .catch(function (err) { say(window.ApexErrorText ? window.ApexErrorText(err, T("k.crash_fix_failed", "The fix did not work.")) : String(err), true); });
+  });
+
   var pendingInstall = null;
 
   // the veil is driven by the launcher's own steps, so what the player reads is
   // what is actually happening rather than a timed animation
+  // a confirmed crash opens the report without being asked for
+  window.apexDesktop.onProgress(function (p) {
+    if (!p || p.phase !== "error") return;
+    var gameDir = (window.__apexInfo && window.__apexInfo.gameDir) || null;
+    if (!gameDir || !window.apexDesktop.crashAnalyze) return;
+    window.apexDesktop.crashAnalyze({ gameDir: gameDir, crashFile: p.crashFile || null }).then(showCrash).catch(function () {});
+  });
+
   window.apexDesktop.onProgress(function (p) {
     if (!p || p.phase !== "relaunch") return;
     if (p.step === "preparing") veil.show();
@@ -3609,6 +3731,7 @@ window.ApexErrorText = function (e, fallback) {
     if (window.apexDesktop && window.apexDesktop.info) {
       window.apexDesktop.info().then(function (info) {
         window.__apexTotalMb = info && info.totalMemoryMb;
+        window.__apexInfo = info;
         if (info && info.logsDir) window.__apexLogPath = String(info.logsDir).replace(/[\\/]$/, '') + (info.platform === 'win32' ? '\\' : '/') + 'launcher.log';
         memPlan = apexMemoryPlan(info && info.totalMemoryMb);
         window.__apexMemPlan = memPlan;

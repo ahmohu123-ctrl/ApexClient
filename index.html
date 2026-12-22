@@ -365,6 +365,27 @@
           </footer>
         </section>
 
+<!-- The crash report opens by itself after a confirmed crash. Every line on it is
+     quoted from the game's own files, and the button says exactly what it will do
+     before it is pressed. When the cause is not certain there is no button at all. -->
+<section class="view" data-view="crash" id="view-crash" hidden>
+  <header class="view-head">
+    <p class="view-kicker" data-i18n="v.crash.kicker">THE GAME DID NOT START</p>
+    <h1 class="view-title" id="crash-title">A mod could not be loaded</h1>
+    <p class="view-sub" id="crash-detail"></p>
+  </header>
+  <div class="crash-body">
+    <p class="crash-label" data-i18n="v.crash.evidence">From the game's own log</p>
+    <pre class="crash-evidence" id="crash-evidence"></pre>
+    <p class="crash-files" id="crash-files"></p>
+    <div class="crash-actions">
+      <button class="btn btn-accent" id="crash-fix" type="button" hidden></button>
+      <button class="btn" id="crash-close" type="button" data-i18n="v.crash.close">Close</button>
+    </div>
+    <p class="crash-result" id="crash-result" hidden></p>
+  </div>
+</section>
+
         <!-- ============================================================ settings -->
         <section class="view" data-view="settings" id="view-settings" hidden>
           <header class="view-head">

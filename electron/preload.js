@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     set: (patch) => ipcRenderer.invoke('prefs:set', patch)
   },
   launch: (opts) => ipcRenderer.invoke('apex:launch', opts),
+  crashAnalyze: (opts) => ipcRenderer.invoke('apex:crash-analyze', opts),
+  crashFix: (opts) => ipcRenderer.invoke('apex:crash-fix', opts),
   runningGame: () => ipcRenderer.invoke('apex:running'),
   forgetGame: () => ipcRenderer.invoke('apex:forget-game'),
   stop: () => ipcRenderer.invoke('apex:stop'),
