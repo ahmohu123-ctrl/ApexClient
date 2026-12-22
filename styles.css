@@ -2108,3 +2108,8 @@ html[dir="rtl"] .focus-ram { text-align: left; }
 .row-server .row-actions { margin-inline-start: auto; display: flex; gap: 8px; }
 .row-server .row-meta.is-bad { color: #f0a8a3; }
 .row-server .btn.is-secondary { opacity: .45; }
+
+/* The Arabic PLAY button: the original image has the word PLAY drawn into it, so
+   Arabic needs its own artwork rather than a patch over his. Same size, same green,
+   same shape; assets/play-original.jpg is his untouched original. */
+html[dir="rtl"] .play { background-image: url("assets/play-ar.jpg"); }

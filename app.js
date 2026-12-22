@@ -17,7 +17,7 @@
   var STRINGS = {
     en: {
       "nav.home": "HOME", "nav.versions": "VERSIONS", "nav.mods": "MODS", "nav.skins": "SKINS",
-      "nav.download": "DOWNLOAD MODS", "nav.installed": "INSTALLED MODS", "nav.downloads": "DOWNLOADS",
+      "nav.download": "DOWNLOAD MODS", "nav.installed": "INSTALLED MODS", "nav.downloads": "DOWNLOADS IN PROGRESS",
       "nav.servers": "SERVERS", "v.servers.title": "SERVER BROWSER", "nav.settings": "SETTINGS",
       "nav.profiles": "PROFILES & OPTIMIZER",
       "v.profiles.kicker": "GAMEPLAY PROFILES & SHARING (PACK CODES)",
@@ -490,7 +490,7 @@
 },
     ar: {
       "nav.home": "الرئيسية", "nav.versions": "الإصدارات", "nav.mods": "المودات", "nav.skins": "الجلود",
-      "nav.download": "تنزيل المودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات",
+      "nav.download": "تنزيل المودات", "nav.installed": "المودات المثبتة", "nav.downloads": "التنزيلات الجارية",
       "nav.servers": "السيرفرات", "v.servers.title": "متصفح السيرفرات", "nav.settings": "الإعدادات",
       "nav.profiles": "البروفايلات والتحسين",
       "v.profiles.kicker": "بروفايلات اللعب والمشاركة (أكواد الحزم)",
