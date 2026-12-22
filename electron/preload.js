@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     set: (patch) => ipcRenderer.invoke('prefs:set', patch)
   },
   conflicts: (opts) => ipcRenderer.invoke('apex:conflict-check', opts),
+  serverPing: (opts) => ipcRenderer.invoke('apex:server-ping', opts),
   backup: {
     profiles: () => ipcRenderer.invoke('apex:backup-profiles'),
     list: (opts) => ipcRenderer.invoke('apex:backup-list', opts),

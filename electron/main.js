@@ -7,6 +7,7 @@ const { Auth, writeClientId } = require('./auth');
 const { Log } = require('./log');
 const { Backups } = require('./backup');
 const conflicts = require('./conflicts');
+const serverPing = require('./servers');
 const focus = require('./focus');
 const path = require('path');
 const os = require('os');
@@ -718,6 +719,15 @@ app.whenReady().then(async () => {
   // the profiles a backup can be taken of are the game profiles on disk, not the
   // presets in the window: only these have a folder to copy
   // what the jars in a profile say about each other, read from the jars themselves
+  // A server card shows what the server itself just answered. No answer means the card
+  // says so - never a zero, never a remembered count.
+  handle('apex:server-ping', async (_e, opts) => {
+    const address = (opts && opts.address) || '';
+    if (!address) return { ok: false, error: 'no address' };
+    const out = await serverPing.ping(address, { timeout: 6000 });
+    logLine('INFO ', 'server ping ' + address + ': ' + (out.ok ? out.ms + 'ms ' + (out.players ? out.players.online + '/' + out.players.max : 'no player count') : 'no answer (' + out.error + ')'));
+    return out;
+  });
   handle('apex:conflict-check', async (_e, opts) => {
     const id = (opts && opts.profileId) || '';
     const profile = (readPrefs().profiles || []).find((p) => p.id === id);

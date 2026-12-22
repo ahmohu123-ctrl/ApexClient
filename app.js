@@ -141,6 +141,10 @@
       "v.skins.signin_note": "Your skin and capes belong to your Minecraft account. Sign in with Microsoft and the game will use them; nothing to set up here.",
       "v.skins.signin_btn": "Sign in",
       "v.servers.search": "Search servers",
+      "v.servers.checking": "checking...",
+      "v.servers.players": "{online}/{max} online",
+      "v.servers.answered": "answered",
+      "v.servers.unreachable": "could not reach the server",
       "v.servers.empty": "No servers saved yet. Add one with its address (for example mc.hypixel.net).",
       "dialog.profile.title": "New profile",
       "dialog.profile.note": "A profile has its own mods, config and saves. Nothing is shared with other profiles.",
@@ -605,6 +609,10 @@
       "v.skins.signin_note": "الجلد والكيب مرتبطان بحساب Minecraft. سجّل الدخول بمايكروسوفت لتستخدمهما؛ لا شيء تضبطه هنا.",
       "v.skins.signin_btn": "تسجيل الدخول",
       "v.servers.search": "ابحث في السيرفرات",
+      "v.servers.checking": "بنفحص...",
+      "v.servers.players": "{online}/{max} متصل",
+      "v.servers.answered": "رد علينا",
+      "v.servers.unreachable": "ما قدرناش نوصل للسيرفر",
       "v.servers.empty": "لا توجد سيرفرات محفوظة بعد. أضف سيرفرًا بعنوانه (مثال mc.hypixel.net).",
       "dialog.profile.title": "بروفايل جديد",
       "dialog.profile.note": "لكل بروفايل موداته وإعداداته وعوالِمه الخاصة. لا شيء مشترك مع بروفايل آخر.",
@@ -3959,7 +3967,24 @@ window.ApexErrorText = function (e, fallback) {
           '<button class="btn btn-quiet" type="button" data-remove-server="' + i + '">Remove</button></span>';
         li.querySelector(".row-name").textContent = srv.name;
         li.querySelector(".row-sub").textContent = srv.address;
-        li.querySelector(".row-meta").textContent = "saved";
+        var meta = li.querySelector(".row-meta");
+        meta.textContent = T("v.servers.checking", "checking...");
+        // the number on this row is whatever the server answered just now. If it did not
+        // answer, the row says that - it never falls back to a zero or a saved count.
+        if (window.apexDesktop && window.apexDesktop.serverPing) {
+          window.apexDesktop.serverPing({ address: srv.address }).then(function (res) {
+            if (res && res.ok) {
+              var bits = [];
+              if (typeof res.ms === "number") bits.push(res.ms + " ms");
+              if (res.players) bits.push(fill(T("v.servers.players", "{online}/{max} online"), { online: res.players.online, max: res.players.max }));
+              meta.textContent = bits.join(" - ") || T("v.servers.answered", "answered");
+            } else {
+              meta.textContent = T("v.servers.unreachable", "could not reach the server");
+            }
+          }).catch(function () { meta.textContent = T("v.servers.unreachable", "could not reach the server"); });
+        } else {
+          meta.textContent = "";
+        }
         serverList.appendChild(li);
       });
       var note = document.getElementById("server-note");
