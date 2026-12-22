@@ -62,6 +62,12 @@
       "k.pf_import_damaged": "That code is damaged - part of it is missing or wrong.",
       "k.pf_import_schema": "That code was made by a different version of this launcher (schema {v}).",
       "k.pf_import_incomplete": "That code does not say which version or loader it is for.",
+      "k.pf_what": "<b>{mcv}</b> · {ld} · <b>{ram}</b> · {opts} · <b>{n}</b> mod(s)",
+      "k.pf_what_none": "no optimizer toggles",
+      "k.pf_t_g1gc": "G1GC",
+      "k.pf_t_precompile": "pre-compile",
+      "k.pf_t_ram": "auto-free RAM",
+      "k.pf_t_chunks": "multi-threaded chunks",
       "k.pf_import_name": "Imported profile",
       "k.pf_import_summary": "{n} mod(s), {mcv} {ld}",
       "k.pf_import_unknown": "No profile on this machine matches that code.",
@@ -456,6 +462,12 @@
       "k.pf_import_damaged": "الكود ده ناقص أو فيه حاجة غلط.",
       "k.pf_import_schema": "الكود ده معمول بنسخة تانية من اللانشر (schema {v}).",
       "k.pf_import_incomplete": "الكود ده مش بيقول أنهي إصدار أو لودر.",
+      "k.pf_what": "<b>{mcv}</b> · {ld} · <b>{ram}</b> · {opts} · <b>{n}</b> مود",
+      "k.pf_what_none": "مفيش تحسينات مفعّلة",
+      "k.pf_t_g1gc": "G1GC",
+      "k.pf_t_precompile": "تجهيز مسبق",
+      "k.pf_t_ram": "تفريغ الرام",
+      "k.pf_t_chunks": "قطع متعددة المسارات",
       "k.pf_import_name": "بروفايل مستورد",
       "k.pf_import_summary": "{n} مود، {mcv} {ld}",
       "k.pf_import_unknown": "مفيش بروفايل على الجهاز ده مطابق للكود.",
@@ -2723,6 +2735,24 @@ window.ApexErrorText = function (e, fallback) {
     }
     var code = document.getElementById("pack-code");
     if (code) code.value = packCode(p);
+
+    // he should know what he is handing someone before he hands it over
+    var what = document.getElementById("pack-what");
+    if (what) {
+      var on = [];
+      if (p.toggles.g1gc) on.push(T("k.pf_t_g1gc", "G1GC"));
+      if (p.toggles.precompile) on.push(T("k.pf_t_precompile", "pre-compile"));
+      if (p.toggles.autoFreeRam) on.push(T("k.pf_t_ram", "auto-free RAM"));
+      if (p.toggles.multiThreadedChunks) on.push(T("k.pf_t_chunks", "multi-threaded chunks"));
+      var modCount = (p.mods || []).length;
+      what.innerHTML = fill(T("k.pf_what", "<b>{mcv}</b> · {ld} · <b>{ram}</b> · {opts} · <b>{n}</b> mod(s)"), {
+        mcv: p.versionId,
+        ld: p.loader.charAt(0).toUpperCase() + p.loader.slice(1),
+        ram: gb(p.memoryMb),
+        opts: on.length ? on.join(", ") : T("k.pf_what_none", "no optimizer toggles"),
+        n: modCount
+      });
+    }
   }
 
   document.addEventListener("apex:route", function (ev) {
@@ -2745,6 +2775,11 @@ window.ApexErrorText = function (e, fallback) {
       q.toggles[t.getAttribute("data-opt")] = !!t.checked;
       saveProfiles(); syncProfileControls();
     }
+  });
+
+  document.addEventListener("focusin", function (ev) {
+    var t = ev.target;
+    if (t && t.id === "pack-code" && t.select) t.select();
   });
 
   document.addEventListener("change", function (ev) {
