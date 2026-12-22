@@ -1196,15 +1196,13 @@
 
   var savedLang = null;
   try { savedLang = localStorage.getItem("apex.lang"); } catch (e) {}
-  // First run follows the operating system: an Arabic Windows opens in Arabic, an
-  // English one in English. A fixed default decides the first screen for somebody
-  // who has not chosen anything yet, and the player's own pick wins from then on.
+  // English first, whatever the operating system is set to. An Arabic Windows used to
+  // open in Arabic on first run; he asked for English on the first screen, with Arabic
+  // still one click away in Settings, so the saved pick is the only thing that decides
+  // it now.
   var nav = "";
   try { nav = (navigator.languages && navigator.languages[0]) || navigator.language || ""; } catch (e) {}
-  // the decision itself is a pure function in lang.js, tested with the locales this
-  // machine cannot produce (scripts/test-lang.js)
-  var wanted = window.ApexLang ? window.ApexLang.languageForLocale(nav, savedLang)
-    : (savedLang === "ar" || savedLang === "en" ? savedLang : (/^ar([-_]|$)/i.test(nav) ? "ar" : "en"));
+  var wanted = savedLang === "ar" || savedLang === "en" ? savedLang : "en";
   if (/[?&]lang=ar\b/.test(window.location.search)) wanted = "ar";
   else if (/[?&]lang=en\b/.test(window.location.search)) wanted = "en";
   try { console.log('[apex-lang] navigator=' + nav + ' saved=' + savedLang + ' -> ' + wanted); } catch (e) {}
