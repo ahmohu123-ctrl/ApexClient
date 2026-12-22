@@ -1779,6 +1779,56 @@ window.ApexErrorText = function (e, fallback) {
   }
   window.ApexApplyBackground = applyBackground;
 
+  // Electron has no window.prompt - it throws "prompt() is not supported" - so any
+  // control that used it did nothing at all. This asks the same question with the
+  // launcher's own dialog and resolves with the text, or null when cancelled.
+  function askText(opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var back = document.createElement("div");
+      back.className = "dialog-backdrop";
+      back.innerHTML =
+        '<div class="dialog" role="dialog" aria-modal="true">' +
+          '<h2 class="dialog-title"></h2>' +
+          '<p class="dialog-note"></p>' +
+          '<label class="dialog-label" for="ask-input"></label>' +
+          '<input class="search" id="ask-input" type="text" autocomplete="off" spellcheck="false">' +
+          '<div class="dialog-actions">' +
+            '<button class="btn btn-quiet" type="button" data-ask="cancel"></button>' +
+            '<button class="btn btn-primary" type="button" data-ask="ok"></button>' +
+          '</div>' +
+        '</div>';
+      back.querySelector(".dialog-title").textContent = opts.title || "";
+      var noteEl = back.querySelector(".dialog-note");
+      if (opts.note) noteEl.textContent = opts.note; else noteEl.remove();
+      back.querySelector(".dialog-label").textContent = opts.label || "";
+      var input = back.querySelector("input");
+      input.value = opts.value || "";
+      back.querySelector('[data-ask="cancel"]').textContent = opts.cancelText || "Cancel";
+      back.querySelector('[data-ask="ok"]').textContent = opts.okText || "Save";
+      var done = false;
+      function finish(v) {
+        if (done) return;
+        done = true;
+        document.removeEventListener("keydown", onKey, true);
+        back.remove();
+        resolve(v);
+      }
+      function onKey(e) {
+        if (e.key === "Escape") { e.preventDefault(); finish(null); }
+        else if (e.key === "Enter") { e.preventDefault(); finish(input.value); }
+      }
+      back.querySelector('[data-ask="cancel"]').addEventListener("click", function () { finish(null); });
+      back.querySelector('[data-ask="ok"]').addEventListener("click", function () { finish(input.value); });
+      back.addEventListener("click", function (e) { if (e.target === back) finish(null); });
+      document.addEventListener("keydown", onKey, true);
+      document.body.appendChild(back);
+      setTimeout(function () { input.focus(); input.select(); }, 30);
+    });
+  }
+  window.ApexAskText = askText;
+
+
   var bgBtn = document.getElementById("change-background");
   if (bgBtn) {
     if (!window.apexDesktop || !window.apexDesktop.background) bgBtn.hidden = true;
@@ -3973,7 +4023,14 @@ window.ApexErrorText = function (e, fallback) {
     var setBtn = document.getElementById("ms-set-client-id");
     if (setBtn) {
       setBtn.addEventListener("click", function () {
-        var id = window.prompt(T("k.ms_id_prompt", "Azure application (client) id for Microsoft sign-in (leave empty to clear):"), "");
+        // this block lives in its own closure, so the helper is reached on window
+        (window.ApexAskText || function () { return Promise.resolve(null); })({
+          title: T("k.ms_id_title", "Microsoft sign-in"),
+          note: T("k.ms_id_prompt", "Azure application (client) id for Microsoft sign-in (leave empty to clear):"),
+          label: T("k.ms_id_label", "Application (client) id"),
+          okText: T("k.save", "Save"),
+          cancelText: T("k.cancel", "Cancel")
+        }).then(function (id) {
         if (id === null) return;                 // cancelled
         desktop.auth.setClientId(String(id).trim()).then(function (res) {
           if (res && res.ok) {
@@ -3993,6 +4050,7 @@ window.ApexErrorText = function (e, fallback) {
           }
         }).catch(function (err) {
           note.textContent = window.ApexErrorText(err, T("k.ms_id_save_failed", "Could not save the client id."));
+        });
         });
       });
     }
