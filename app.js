@@ -169,7 +169,7 @@
       "k.checking_pc": "Checking what is on this PC...",
       "k.install_new_version": "Install New Version",
 
-      "perf.label": "Performance mods", "perf.install": "Install missing", "k.pick_profile_first": "pick a profile first", "k.status_ready_mods": "Ready to play ({on} of {n} mods loaded)", "k.mods_folder_unreadable": "could not read the mods folder", "k.install_failed": "The install did not finish. Try again.", "k.toggle_failed": "That mod could not be switched.", "k.java_unusable": "That file is not a usable Java.", "k.detected": "Detected", "k.java_reset": "Java detection reset.",
+      "perf.label": "Performance mods", "perf.install": "Install missing", "k.pick_profile_first": "pick a profile first", "k.status_ready_mods": "Ready to play ({on} of {n} mods loaded)", "k.mods_folder_unreadable": "could not read the mods folder", "k.install_failed": "The install did not finish. Try again.", "k.toggle_failed": "That mod could not be switched.", "k.multi_copy": "{n} copies of this mod are in the folder: {v}", "k.disable_older": "Disable the older copy", "k.older_disabled": "The older copy is off. The newest one is still on.", "k.java_unusable": "That file is not a usable Java.", "k.detected": "Detected", "k.java_reset": "Java detection reset.",
       "opt.run": "Optimize", "upd.all": "Update all mods",
       "prof.export": "Export profile", "prof.import": "Import profile",
       "k.versions_match": "versions match",
@@ -642,7 +642,7 @@
       "k.checking_pc": "بنتأكد إيه الموجود على الجهاز...",
       "k.install_new_version": "تثبيت إصدار جديد",
 
-      "perf.label": "مودات الأداء", "k.pick_profile_first": "اختر بروفايل أولًا", "k.status_ready_mods": "جاهز للعب ({on} من {n} مود محمّل)", "k.mods_folder_unreadable": "تعذّرت قراءة مجلد المودات", "k.install_failed": "التثبيت لم يكتمل. جرّب مرة أخرى.", "k.toggle_failed": "تعذّر تشغيل هذا المود أو إيقافه.", "k.java_unusable": "هذا الملف ليس Java صالحًا.", "k.detected": "تم الكشف", "k.java_reset": "تمت إعادة كشف Java.", "perf.install": "تثبيت الناقص",
+      "perf.label": "مودات الأداء", "k.pick_profile_first": "اختر بروفايل أولًا", "k.status_ready_mods": "جاهز للعب ({on} من {n} مود محمّل)", "k.mods_folder_unreadable": "تعذّرت قراءة مجلد المودات", "k.install_failed": "التثبيت لم يكتمل. جرّب مرة أخرى.", "k.toggle_failed": "تعذّر تشغيل هذا المود أو إيقافه.", "k.multi_copy": "فيه {n} نسخ من المود ده في الفولدر: {v}", "k.disable_older": "اقفل النسخة القديمة", "k.older_disabled": "النسخة القديمة اتقفلت، والجديدة لسه شغالة.", "k.java_unusable": "هذا الملف ليس Java صالحًا.", "k.detected": "تم الكشف", "k.java_reset": "تمت إعادة كشف Java.", "perf.install": "تثبيت الناقص",
       "opt.run": "تحسين الإعدادات", "upd.all": "تحديث كل المودات",
       "prof.export": "تصدير بروفايل", "prof.import": "استيراد بروفايل",
       "k.versions_match": "إصدار مطابق",
@@ -2534,12 +2534,19 @@ window.ApexErrorText = function (e, fallback) {
         var thumb = m.icon
           ? '<img class="mc-thumb" src="' + m.icon + '" alt="" referrerpolicy="no-referrer">'
           : '<span class="mc-thumb mc-thumb-empty" style="background:' + tile + ';color:#eaf7ef;font:700 26px/1 var(--ui-font)" aria-hidden="true">' + initial + '</span>';
-        return '<article class="mc" data-state="' + (m.enabled ? "on" : "off") + '" data-file="' + m.file + '">' +
+        var dupLine = "";
+        if (m.count > 1) {
+          var vers = (m.versions || []).map(function (v) { return "v" + (v.version || "?") + (v.enabled ? "" : " " + T("k.disabled", "DISABLED")); }).join(" · ");
+          dupLine = '<p class="mc-dup" style="grid-column:1/-1;color:#e0b050;font:400 11px/1.3 var(--ui-font)">' +
+            T("k.multi_copy", "{n} copies of this mod are in the folder: {v}") .replace("{n}", m.count).replace("{v}", vers) + '</p>' +
+            (m.duplicate ? '<button class="btn btn-quiet mc-fixolder" type="button" data-key="' + m.key + '">' + T("k.disable_older", "Disable the older copy") + '</button>' : '');
+        }
+        return '<article class="mc" data-state="' + (m.enabled ? "on" : "off") + '" data-file="' + (m.files && m.files[0] ? m.files[0] : "") + '" data-key="' + m.key + '">' +
           thumb +
           '<h3 class="mc-title">' + m.name + '</h3>' +
           '<p class="mc-meta">' + (m.version || "") + '</p>' +
           '<p class="mc-author">' + (m.id || "") + '</p>' +
-          '<p class="mc-desc">' + m.file + '</p>' +
+          '<p class="mc-desc">' + ((m.files && m.files.length) ? m.files.join(", ") : "") + '</p>' + dupLine +
           '<span class="mc-state">' + (m.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED")) + '</span>' +
           '<button class="sw ' + (m.enabled ? "is-on" : "") + '" type="button" aria-label="' + T("k.toggle_label", "Toggle") + '"><i></i></button>' +
           '</article>';
@@ -3515,7 +3522,8 @@ window.ApexErrorText = function (e, fallback) {
     if (sw) {
       e.preventDefault();
       var card = sw.closest(".mc");
-      window.apexDesktop.mods.toggle({ gameVersion: currentVersion(), profileId: profileId(), file: card.getAttribute("data-file") })
+      var wantOn = card.getAttribute("data-state") !== "on";
+      window.apexDesktop.mods.toggleMod({ gameVersion: currentVersion(), profileId: profileId(), key: card.getAttribute("data-key"), enabled: wantOn })
         .then(function (res) {
           if (res.ok) {
             // the card shows what the folder says now: the launcher renames the jar
@@ -3524,7 +3532,7 @@ window.ApexErrorText = function (e, fallback) {
             card.setAttribute("data-state", res.enabled ? "on" : "off");
             sw.classList.toggle("is-on", !!res.enabled);
             card.querySelector(".mc-state").textContent = res.enabled ? T("k.enabled", "ENABLED") : T("k.disabled", "DISABLED");
-            card.setAttribute("data-file", res.file);
+            card.setAttribute("data-file", (res.files && res.files[0]) || "");
             card.setAttribute("data-dir", res.dir || "");
           } else if (window.ApexEngine && window.ApexEngine.toast) {
             window.ApexEngine.toast(res && res.error ? window.ApexErrorText(res.error, T("k.toggle_failed", "That mod could not be switched.")) : T("k.toggle_failed", "That mod could not be switched."));
@@ -3534,6 +3542,26 @@ window.ApexErrorText = function (e, fallback) {
           if (window.ApexEngine && window.ApexEngine.toast) {
             window.ApexEngine.toast(window.ApexErrorText(err, T("k.toggle_failed", "That mod could not be switched.")));
           }
+        });
+      return;
+    }
+    var fix = e.target.closest && e.target.closest(".mc-fixolder");
+    if (fix) {
+      e.preventDefault();
+      var key = fix.getAttribute("data-key");
+      fix.disabled = true;
+      window.apexDesktop.mods.disableOlder({ gameVersion: currentVersion(), profileId: profileId(), key: key })
+        .then(function (res) {
+          if (res && res.ok) {
+            if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(T("k.older_disabled", "The older copy is off. The newest one is still on."));
+            if (typeof loadMods === "function") loadMods(true);
+          } else {
+            fix.disabled = false;
+            if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(window.ApexErrorText(res && res.error, T("k.toggle_failed", "That mod could not be switched.")));
+          }
+        }).catch(function (err) {
+          fix.disabled = false;
+          if (window.ApexEngine && window.ApexEngine.toast) window.ApexEngine.toast(window.ApexErrorText(err, T("k.toggle_failed", "That mod could not be switched.")));
         });
       return;
     }

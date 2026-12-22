@@ -1110,6 +1110,28 @@ app.whenReady().then(async () => {
       return { ok: true, mods: await mods.list(opts.gameVersion, opts.profileId) };
     } catch (err) { return { ok: false, error: err.message, mods: [] }; }
   });
+  handle('mods:toggle-mod', async (_e, opts) => {
+    logLine('INFO ', 'mods toggle-mod: key=' + (opts && opts.key) + ' -> enabled=' + (opts && opts.enabled) + ' profile=' + (opts && opts.profileId));
+    try {
+      const out = await mods.toggleMod(opts.gameVersion, opts.key, opts.profileId, !!opts.enabled);
+      logLine('INFO ', 'mods toggle-mod: ' + out.key + ' now enabled=' + out.enabled + ' files=' + (out.files || []).join(','));
+      return { ok: true, ...out };
+    } catch (err) {
+      logLine('ERROR', 'mods toggle-mod failed: ' + (opts && opts.key) + ': ' + err.message);
+      return { ok: false, error: err.message };
+    }
+  });
+  handle('mods:disable-older', async (_e, opts) => {
+    logLine('INFO ', 'mods disable-older: key=' + (opts && opts.key) + ' profile=' + (opts && opts.profileId));
+    try {
+      const out = await mods.disableOlder(opts.gameVersion, opts.key, opts.profileId);
+      logLine('INFO ', 'mods disable-older: kept=' + (out.kept || []).join(',') + ' disabled=' + (out.disabled || []).join(','));
+      return { ok: true, ...out };
+    } catch (err) {
+      logLine('ERROR', 'mods disable-older failed: ' + (opts && opts.key) + ': ' + err.message);
+      return { ok: false, error: err.message };
+    }
+  });
   handle('mods:toggle', async (_e, opts) => {
     // Every toggle says what it did to the folder, because a switch that moves
     // nothing is the one failure the player cannot describe beyond "it does not work".

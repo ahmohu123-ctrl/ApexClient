@@ -160,6 +160,26 @@ function versionFromName(file) {
   return m ? m[1] : null;
 }
 
+// Versions are compared piece by piece, numerically where both pieces are numbers,
+// so 8.2.0 beats 6.0.1 and 0.8.15 sits below 8.2.0.
+function compareVersions(a, b) {
+  const pa = String(a).split(/[.+-]/).map((x) => x.trim());
+  const pb = String(b).split(/[.+-]/).map((x) => x.trim());
+  const n = Math.max(pa.length, pb.length);
+  for (let i = 0; i < n; i += 1) {
+    const x = pa[i] || '0';
+    const y = pb[i] || '0';
+    const nx = Number(x);
+    const ny = Number(y);
+    if (!Number.isNaN(nx) && !Number.isNaN(ny)) {
+      if (nx !== ny) return nx < ny ? -1 : 1;
+    } else if (x !== y) {
+      return x < y ? -1 : 1;
+    }
+  }
+  return 0;
+}
+
 class Mods {
   constructor(opts) {
     this.baseDir = opts.baseDir;
@@ -596,7 +616,94 @@ class Mods {
     };
     await Promise.all(Array.from({ length: 6 }, worker));
     out.sort((a, b) => a.name.localeCompare(b.name));
-    return out;
+    // One row per mod, not one per file. Two jars of the same mod is not a display
+    // problem: whichever loads, the other can break it, and the player blames the
+    // mod. The id comes from the jar's own metadata, never from the filename.
+    const groups = new Map();
+    for (const item of out) {
+      const key = String(item.id || item.name || item.file).toLowerCase();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    const rows = [];
+    for (const [key, items] of groups) {
+      items.sort((a, b) => compareVersions(String(b.version || ''), String(a.version || '')));
+      const newest = items[0];
+      const enabledFiles = items.filter((i) => i.enabled);
+      rows.push({
+        key,
+        name: newest.name,
+        id: newest.id,
+        version: newest.version,
+        enabled: enabledFiles.length > 0,
+        icon: newest.icon,
+        size: items.reduce((sum, i) => sum + (i.size || 0), 0),
+        count: items.length,
+        files: items.map((i) => i.file),
+        versions: items.map((i) => ({ version: i.version, file: i.file, enabled: i.enabled })),
+        // more than one enabled copy is the state that can break a game
+        duplicate: enabledFiles.length > 1,
+        mixed: enabledFiles.length > 0 && enabledFiles.length < items.length
+      });
+    }
+    rows.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    return rows;
+  }
+
+  /** Every jar in the folder that belongs to one mod, whatever its filename says. */
+  async filesForMod(gameVersion, modKey, profileId) {
+    const rows = await this.list(gameVersion, profileId);
+    const want = String(modKey || '').toLowerCase();
+    const row = rows.find((r) => String(r.key) === want || String(r.id || '').toLowerCase() === want);
+    if (!row) throw new Error('NotFound: no mod called ' + modKey + ' is in the folder');
+    return row;
+  }
+
+  /**
+   * A toggle acts on the mod, not on one file: pressing it off means the mod is
+   * off, however many jars it has. The answer is read back from the folder.
+   */
+  async toggleMod(gameVersion, modKey, profileId, enabled) {
+    const dir = this.modsDir(gameVersion, profileId);
+    const row = await this.filesForMod(gameVersion, modKey, profileId);
+    const moved = [];
+    const failed = [];
+    for (const file of row.files) {
+      const from = path.join(dir, file);
+      const isOff = /\.disabled$/i.test(file);
+      if (enabled === !isOff) continue;                 // already where it should be
+      const to = enabled ? from.replace(/\.disabled$/i, '') : from + '.disabled';
+      try {
+        await fsp.rename(from, to);
+        moved.push(path.basename(to));
+      } catch (e) {
+        const code = e && (e.code === 'EPERM' || e.code === 'EBUSY' || e.code === 'EACCES') ? 'Locked' : 'RenameFailed';
+        failed.push(code + ': ' + file + ' (' + ((e && e.message) || e) + ')');
+      }
+    }
+    const after = await this.filesForMod(gameVersion, modKey, profileId).catch(() => null);
+    if (failed.length) throw new Error(failed.join(' / '));
+    return { key: row.key, enabled: after ? after.enabled : false, files: after ? after.files : [], moved };
+  }
+
+  /**
+   * Keep the newest jar enabled and disable the older copies. Nothing is deleted:
+   * a disabled jar is one rename away from coming back, a deleted one is gone.
+   */
+  async disableOlder(gameVersion, modKey, profileId) {
+    const dir = this.modsDir(gameVersion, profileId);
+    const row = await this.filesForMod(gameVersion, modKey, profileId);
+    const enabled = row.versions.filter((v) => v.enabled);
+    if (enabled.length < 2) return { key: row.key, disabled: [], kept: enabled.map((v) => v.file) };
+    const disabled = [];
+    for (const v of enabled.slice(1)) {
+      const from = path.join(dir, v.file);
+      const to = from + '.disabled';
+      try { await fsp.rename(from, to); disabled.push(path.basename(to)); }
+      catch (e) { throw new Error('RenameFailed: ' + v.file + ' (' + ((e && e.message) || e) + ')'); }
+    }
+    const after = await this.filesForMod(gameVersion, modKey, profileId);
+    return { key: row.key, disabled, kept: after.versions.filter((v) => v.enabled).map((v) => v.file) };
   }
 
   // A toggle is an operation on the mods folder and nothing else: the jar is moved
