@@ -12,7 +12,10 @@ const path = require('path');
 const https = require('https');
 const { spawn } = require('child_process');
 
-const REPO = 'ahmohu123-ctrl/ApexClient';
+// The installers live in ApexLauncher (v2.2.1-v2.2.3), and its own release link has
+// always been ApexLauncher/releases/latest. Pointing the check at ApexClient, which
+// has no releases, made self-update find nothing at all.
+const REPO = 'ahmohu123-ctrl/ApexLauncher';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
 function numeric(version) {
