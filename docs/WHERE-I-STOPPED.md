@@ -45,6 +45,23 @@ a frame showing v1.7.26 on the plate - do that first next run.
 3. "FPS: 3" is English on an Arabic screen - add the "FPS: " prefix to the table.
 None of the three is changed yet: each needs a frame to prove it.
 
+## Frame sweep so far (pass 7 + 18 + 9)
+- Title screen: clean after the fixes. Zero misses.
+- Pause screen: clean. Zero misses. Seven rows, all Arabic.
+- Settings screen: clean. Zero misses. Labels no longer cut before translation, FPS counted
+  as a counted noun, mod rows fit their version line, header and mod list both v1.7.26.
+- Servers screen (empty state): clean. Zero misses. The empty state is a sentence
+  ("مفيش سيرفرات محفوظة لسه، ضيف واحد من اللعب الجماعي وهيبان هنا."), not a blank.
+- Downloads screen: the capture landed MID-LOAD (the "بيجهّز المود" bar), so the screen's
+  own content was not seen. Two suspects in ApexDownloadScreen to check on a settled frame:
+  * line ~294: the label is centred with this.font.width(label) - the Latin, unshaped width
+    of an Arabic string - so the centring is wrong even though the label is translated.
+  * line ~296: the note "You will be back in your world in a moment" is truncated BEFORE it
+    is translated, the same class the footer buttons had.
+- Update screen: not captured yet.
+- The vanilla move/jump hint override (assets/minecraft/lang/ar_sa.json) is verified in the
+  jar only; the toast shows once per profile and Main agreed not to spend a profile on it.
+
 ## Next, in order
 1. The Latin-metrics sweep, as a class, screen by screen: pause, servers, downloads, update,
    settings, in Arabic at 1440x900, each frame tied to a build. Only the title screen had
