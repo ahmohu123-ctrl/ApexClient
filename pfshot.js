@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const puppeteer = require('puppeteer-core');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const proc = spawn('/tmp/ac-push/node_modules/.bin/electron', ['.', '--remote-debugging-port=9224', '--no-sandbox', '--user-data-dir=/tmp/apex-pf-ud2'],
+  const proc = spawn('/tmp/ac-push/node_modules/.bin/electron', ['.', '--remote-debugging-port=9224', '--no-sandbox', '--user-data-dir=/tmp/apex-pf-ud3'],
     { cwd: '/tmp/ac-push', env: Object.assign({}, process.env, { DISPLAY: ':99' }), stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; proc.stdout.on('data', d => log += d); proc.stderr.on('data', d => log += d);
   let b = null;

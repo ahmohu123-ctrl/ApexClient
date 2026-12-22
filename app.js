@@ -41,20 +41,19 @@
       "v.profiles.opt_precompile": "Pre-compile Shaders & Chunks",
       "v.profiles.opt_ram": "Auto-Free Background RAM on game launch",
       "v.profiles.opt_chunks": "Multi-Threaded Chunk Loading",
-      "v.profiles.bench": "Benchmark",
-      "v.profiles.bench_value": "Estimated FPS boost: +28%",
       "k.pf_active": "(Active)",
       "k.pf_pvp": "PvP & Speed Run",
-      "k.pf_pvp_sub": "144 FPS optimized, minimal HUD, 16 mods",
+      "k.pf_pvp_sub": "Low render distance, particles off, minimal HUD",
       "k.pf_survival": "Survival & Shaders",
-      "k.pf_survival_sub": "High visual quality, Iris shaders, 32 mods",
+      "k.pf_survival_sub": "High render distance, Iris shaders, full HUD",
       "k.pf_minigames": "Minigames / SkyWars",
-      "k.pf_minigames_sub": "Custom keystrokes & ping tracker",
+      "k.pf_minigames_sub": "Custom keystrokes and ping tracker, default graphics",
 
       "v.profiles.save_launch": "SAVE & LAUNCH GAME",
       "k.pf_ram_ok": "Optimal allocation - {gb} allocated.",
       "k.pf_ram_low": "Too little - the game will stutter and may not start.",
       "k.pf_ram_high": "More than this rarely helps and can slow the rest of the machine.",
+      "k.pf_ram_over_machine": "More than this machine has ({total}) - the game may not start.",
       "k.pf_copied": "Code copied.",
       "k.pf_copy_failed": "Could not copy - select the code and copy it.",
       "k.pf_share_copied": "Sharing is not available here, so the code was copied instead.",
@@ -431,20 +430,19 @@
       "v.profiles.opt_precompile": "تجهيز الشيدرز والقطع مقدماً",
       "v.profiles.opt_ram": "تفريغ رام الخلفية عند تشغيل اللعبة",
       "v.profiles.opt_chunks": "تحميل القطع على أكتر من مسار",
-      "v.profiles.bench": "القياس",
-      "v.profiles.bench_value": "التحسين المتوقع في الإطارات: +٢٨٪",
       "k.pf_active": "(النشط)",
       "k.pf_pvp": "قتال وسرعة",
-      "k.pf_pvp_sub": "محسّن على ١٤٤ إطار، شاشة بسيطة، ١٦ مود",
+      "k.pf_pvp_sub": "مدى رؤية قريب، الجزيئات مقفولة، شاشة بسيطة",
       "k.pf_survival": "بقاء وشيدرز",
-      "k.pf_survival_sub": "جودة بصرية عالية، شيدرز Iris، ٣٢ مود",
+      "k.pf_survival_sub": "مدى رؤية بعيد، شيدرز Iris، شاشة كاملة",
       "k.pf_minigames": "ميني جيمز / سكاي وارز",
-      "k.pf_minigames_sub": "كيبورد مخصص وتتبع البينج",
+      "k.pf_minigames_sub": "كيبورد مخصص وتتبع البينج، جرافيكس عادي",
 
       "v.profiles.save_launch": "احفظ وافتح اللعبة",
       "k.pf_ram_ok": "توزيع مثالي - {gb} مخصصة.",
       "k.pf_ram_low": "قليلة أوي - اللعبة هتقطع وممكن ما تفتحش.",
       "k.pf_ram_high": "أكتر من كده نادراً ما يفيد وممكن يبطّأ الجهاز.",
+      "k.pf_ram_over_machine": "أكتر من اللي الجهاز عنده ({total}) - اللعبة ممكن ما تفتحش.",
       "k.pf_copied": "الكود اتنسخ.",
       "k.pf_copy_failed": "ما قدرتش أنسخ - علّم على الكود وانسخه.",
       "k.pf_share_copied": "المشاركة مش متاحة هنا، فالكود اتنسخ بدالها.",
@@ -2484,11 +2482,11 @@ window.ApexErrorText = function (e, fallback) {
   // hands a friend a different setup than the one that was shared.
   var PROFILES_KEY = "apex.profiles.v1";
   var DEFAULT_PROFILES = [
-    { id: "pvp", name: "PvP & Speed Run", nameKey: "k.pf_pvp", summary: "144 FPS optimized, minimal HUD, 16 mods", summaryKey: "k.pf_pvp_sub", art: "assets/card-art.jpg", memoryMb: 6144,
+    { id: "pvp", name: "PvP & Speed Run", nameKey: "k.pf_pvp", summary: "Low render distance, particles off, minimal HUD", summaryKey: "k.pf_pvp_sub", art: "assets/card-art.jpg", memoryMb: 6144,
       versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: true, autoFreeRam: true, multiThreadedChunks: true } },
-    { id: "survival", name: "Survival & Shaders", nameKey: "k.pf_survival", summary: "High visual quality, Iris shaders, 32 mods", summaryKey: "k.pf_survival_sub", art: "assets/d1.jpg", memoryMb: 8192,
+    { id: "survival", name: "Survival & Shaders", nameKey: "k.pf_survival", summary: "High render distance, Iris shaders, full HUD", summaryKey: "k.pf_survival_sub", art: "assets/d1.jpg", memoryMb: 8192,
       versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: false, autoFreeRam: true, multiThreadedChunks: true } },
-    { id: "minigames", name: "Minigames / SkyWars", nameKey: "k.pf_minigames", summary: "Custom keystrokes & ping tracker", summaryKey: "k.pf_minigames_sub", art: "assets/d2.jpg", memoryMb: 4096,
+    { id: "minigames", name: "Minigames / SkyWars", nameKey: "k.pf_minigames", summary: "Custom keystrokes and ping tracker, default graphics", summaryKey: "k.pf_minigames_sub", art: "assets/d2.jpg", memoryMb: 4096,
       versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: false, autoFreeRam: true, multiThreadedChunks: false } }
   ];
 
@@ -2587,6 +2585,10 @@ window.ApexErrorText = function (e, fallback) {
 
   function ramVerdict(mb) {
     var g = mb / 1024;
+    var total = window.__apexTotalMb || 0;
+    if (total && mb > total) {
+      return { text: fill(T("k.pf_ram_over_machine", "More than this machine has ({total}) - the game may not start."), { total: gb(total) }), bad: true };
+    }
     if (g < 2) return { text: T("k.pf_ram_low", "Too little - the game will stutter and may not start."), bad: true };
     if (g > 8) return { text: T("k.pf_ram_high", "More than this rarely helps and can slow the rest of the machine."), bad: true };
     return { text: fill(T("k.pf_ram_ok", "Optimal allocation - {gb} allocated."), { gb: gb(mb) }), bad: false };
@@ -2606,8 +2608,23 @@ window.ApexErrorText = function (e, fallback) {
       verdict.style.background = v.bad ? "rgba(224,85,77,0.10)" : "";
       verdict.style.borderColor = v.bad ? "rgba(224,85,77,0.30)" : "";
     }
+    // the machine's own total, from the main process, or nothing at all: a figure
+    // derived from the slider would be a number about his machine that nothing
+    // measured
     var total = document.getElementById("ram-total");
-    if (total) total.innerHTML = gb(Math.max(8192, p.memoryMb * 2)) + "<small>" + T("v.profiles.total_ram", "TOTAL SYSTEM RAM") + "</small>";
+    var realTotal = window.__apexTotalMb || 0;
+    if (total) {
+      total.innerHTML = realTotal
+        ? gb(realTotal) + "<small>" + T("v.profiles.total_ram", "TOTAL SYSTEM RAM") + "</small>"
+        : "";
+    }
+    var sliderEl = document.getElementById("ram-slider");
+    if (sliderEl) {
+      // the ceiling covers the machine and the profile: a profile saved at 8 GB on
+      // a bigger machine must not be silently clamped to 2 GB on a smaller one, and
+      // the verdict below is what tells him it is too much here
+      sliderEl.max = String(Math.max(realTotal || 0, p.memoryMb, 8192));
+    }
     var boxes = document.querySelectorAll("#optimizer-toggles input[data-opt]");
     for (var i = 0; i < boxes.length; i++) {
       var key = boxes[i].getAttribute("data-opt");

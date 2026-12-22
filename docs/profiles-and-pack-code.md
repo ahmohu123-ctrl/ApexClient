@@ -23,7 +23,6 @@ that was shared.
     Caution >8 GB, Insufficient <2 GB
   - an allocation verdict line ("Optimal Allocation - 6.0 GB allocated.")
   - **Toggle Options**, four switches in a two-by-two grid
-  - **Benchmark**: "Estimated FPS Boost: +28%" with a sparkline
 - Footer: the profile dropdown with the version and loader
   ("PvP & Speed Run (1.21.4 Fabric)") and **SAVE & LAUNCH GAME**
 
@@ -62,6 +61,14 @@ the reason, not silently ignored - the same rule as everything else in the app.
 - Import: fills the profile fields and the toggles, then says exactly what it will
   add before anything is installed. An import never installs silently.
 - Unknown or newer `schema` is refused with the reason, not half-applied.
+
+## No unmeasured number goes on this screen
+The mockup carried "Estimated FPS Boost: +28%" and a profile summary reading
+"144 FPS optimized". Neither ships. There is no benchmark strip, and a profile
+summary says what the profile sets - render distance, particles, HUD, shaders -
+so he can judge the speed himself. The "total system RAM" figure is the machine's
+own value from the main process, and is omitted when that value is unavailable.
+The only numbers on this screen are ones something measured.
 
 ## What is not in a pack code
 Account, UUID, token, skin, worlds, screenshots, launcher settings outside the
