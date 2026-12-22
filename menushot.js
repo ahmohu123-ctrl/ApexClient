@@ -101,6 +101,9 @@ const T0 = Date.now();
   await sleep(1500);
   mark('WORLD=' + inWorld);
   if (process.env.APEX_PAUSESHOT === 'pause') {
+    // the rows fade in one after another; a frame grabbed the instant the screen opens
+    // shows the last row still empty
+    await new Promise((r) => setTimeout(r, 2000));
     try { execFileSync('scrot', ['-o', '/downloads/apex-pause.png'], { env: ENV99 }); } catch (e) {}
   }
   mark('PAUSE_DONE');
