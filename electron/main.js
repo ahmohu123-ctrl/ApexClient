@@ -149,6 +149,9 @@ async function runLaunch(opts) {
       accessToken: creds.accessToken || '0',
       userType: creds.userType || 'legacy',
       server: opts.server || null,
+      // a world to open straight away: the same argument the automatic relaunch
+      // passes, so a launch and a relaunch run through one code path
+      quickPlayWorld: opts.quickPlayWorld || null,
       profile: opts.profile || null,
       fullscreen: (typeof opts.fullscreen === 'boolean') ? opts.fullscreen : null
     });
