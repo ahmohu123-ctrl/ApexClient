@@ -27,6 +27,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(3500);
     await p.evaluate(() => document.getElementById('nav-servers').click());
     await sleep(4000);
+    out[lang + '_dom'] = await p.evaluate(() => {
+      var notes = Array.from(document.querySelectorAll('#server-note')).map((n) => n.textContent);
+      var anyNote = Array.from(document.querySelectorAll('.panel-note')).map((n) => n.textContent);
+      return { rows: document.querySelectorAll('#server-list .row').length, notes: notes, anyNote: anyNote };
+    });
     out[lang] = await p.evaluate(() => Array.from(document.querySelectorAll('#server-list .row')).map((r) => ({
       name: r.querySelector('.row-name').textContent,
       meta: r.querySelector('.row-meta').textContent

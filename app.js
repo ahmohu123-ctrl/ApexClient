@@ -3102,6 +3102,10 @@ window.ApexErrorText = function (e, fallback) {
     }
   })();
 
+
+  // Arabic counts its own way: one, a dual, then the plural for three to ten, then back
+  // to the singular. A numeral stuck on the front of a plural is not how anyone writes
+  // it, so the word carries the count wherever there is a word for it.
   function ramVerdict(mb) {
     var g = mb / 1024;
     var total = window.__apexTotalMb || 0;
@@ -3964,6 +3968,19 @@ window.ApexErrorText = function (e, fallback) {
     })();
 
     document.addEventListener("apex:language", function () { if (typeof paintServers === "function") paintServers(); });
+    function savedServersText(n) {
+      var ar = document.documentElement.lang === "ar";
+      if (ar) {
+        if (n === 1) return "سيرفر واحد محفوظ على الجهاز ده.";
+        if (n === 2) return "سيرفرين محفوظين على الجهاز ده.";
+        if (n <= 10) return fill("{n} سيرفرات محفوظة على الجهاز ده.", { n: n });
+        return fill("{n} سيرفر محفوظ على الجهاز ده.", { n: n });
+      }
+      if (n === 1) return "1 server saved on this PC.";
+      return fill("{n} servers saved on this PC.", { n: n });
+    }
+
+
     var paintServers = function () {
       var list = readServers();
       serverList.innerHTML = "";
@@ -4016,8 +4033,10 @@ window.ApexErrorText = function (e, fallback) {
         note.className = "panel-note";
         serverList.parentNode.insertBefore(note, serverList.nextSibling);
       }
-      note.textContent = list.length
-        ? fill(T(list.length === 1 ? "v.servers.saved_one" : "v.servers.saved_many", list.length === 1 ? "1 server saved on this PC." : "{n} servers saved on this PC."), { n: list.length })
+      // count what is actually on the list, not what a cache said: the two disagreed
+      // once and the note read "no servers saved" under two saved rows
+      var shown = serverList.children.length;
+      note.textContent = shown ? savedServersText(shown)
         : T("v.servers.empty", "No servers saved yet. Add one with its address (for example mc.hypixel.net).");
     };
 
