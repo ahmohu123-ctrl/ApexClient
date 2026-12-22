@@ -377,6 +377,15 @@
           : "";
         state.scanMethod = (res && res.method) || "";
         state.apps = failed ? [] : (res.apps || []).slice(0, 24);
+        // A dialog that exists to offer you something, opened when it has nothing
+        // to offer, teaches the player to dismiss it without reading. Nothing to
+        // close (or a list that cannot be read on this system) goes straight to
+        // the launch the player asked for.
+        if (!state.apps.length) {
+          close();
+          playNow();
+          return;
+        }
         applyRemembered();
         renderRows();
         if (launch) launch.disabled = false;

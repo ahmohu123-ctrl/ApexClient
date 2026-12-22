@@ -1196,7 +1196,15 @@
 
   var savedLang = null;
   try { savedLang = localStorage.getItem("apex.lang"); } catch (e) {}
-  var wanted = savedLang === "ar" || savedLang === "en" ? savedLang : (/[?&]lang=ar\b/.test(window.location.search) ? "ar" : "en");
+  // First run follows the operating system: an Arabic Windows opens in Arabic, an
+  // English one in English. A fixed default decides the first screen for somebody
+  // who has not chosen anything yet, and the player's own pick wins from then on.
+  var osLang = "en";
+  try {
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || "en";
+    osLang = /^ar\b/i.test(nav) ? "ar" : "en";
+  } catch (e) {}
+  var wanted = savedLang === "ar" || savedLang === "en" ? savedLang : (/[?&]lang=ar\b/.test(window.location.search) ? "ar" : (/[?&]lang=en\b/.test(window.location.search) ? "en" : osLang));
   applyLanguage(wanted);
   // the launcher could not take its own port, so nothing it stores this session
   // will be there next time: say it on screen, in the interface language, rather
