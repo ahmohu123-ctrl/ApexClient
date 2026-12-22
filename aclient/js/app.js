@@ -126,7 +126,7 @@
     sheet(I.t('settings'),
       '<div class="opt-row"><div><b>' + I.t('language') + '</b></div>' +
       '<button class="btn-ghost" data-a="lang">' + (I.get() === 'en' ? '\u0627\u0644\u0639\u0631\u0628\u064a\u0629' : 'English') + '</button></div>' +
-      '<div class="opt-row"><div><b>' + I.t('memory') + '</b><span>' + mem + ' MB / ' + total + ' MB</span></div>' +
+      '<div class="opt-row"><div><b>' + I.t('memory') + '</b><span>' + I.t('memGame') + ' ' + mem + ' MB \u00b7 ' + I.t('memPc') + ' ' + total + ' MB</span></div>' +
       '<button class="btn-ghost" data-a="mem">' + I.t('edit') + '</button></div>' +
       '<div class="opt-row"><div><b>Java</b><span>' + (jv.path || I.t('automatic')) + '</span></div>' +
       '<button class="btn-ghost" data-a="java">' + I.t('change') + '</button></div>' +
@@ -235,6 +235,17 @@
         });
         break;
       case 'logs': P.openLog(); break;
+      case 'scanApps':
+        toast(I.t('loading'));
+        P.focus().then(function () { render(); toast(I.t('scan')); });
+        break;
+      case 'closeApp':
+        P.closeApp(v).then(function () { render(); });
+        break;
+      case 'optimizeProfile':
+        toast(I.t('loading'));
+        P.optimizeProfile().then(function (r) { toast(r && r.ok === false ? I.t('previewOnly') : I.t('tuneDone')); });
+        break;
       case 'updateCheck':
         P.checkUpdate().then(function (r) { toast(r && r.available ? I.t('updateReady') : I.t('updateNone')); });
         break;

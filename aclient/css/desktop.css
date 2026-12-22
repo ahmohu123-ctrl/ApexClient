@@ -47,7 +47,10 @@
   .view > * { flex: 0 0 auto; }
   /* the tiles take the height that is left, so the space under them is filled
      with the art instead of nothing */
-  .view .tiles { flex: 1 1 auto; min-height: 178px; }
+  .view .tiles { flex: 1 1 auto; min-height: 178px; margin-bottom: 0; }
+  .view .quick { margin-bottom: 0; }
+  .view { padding-bottom: 0; }
+  .opt-row .btn-ghost { white-space: nowrap; flex: 0 0 auto; }
   .tiles, .tile { min-width: 0; }
 
   /* the tab bar becomes a rail: same buttons, read top to bottom */
@@ -181,7 +184,7 @@
    without this, "0.5 GB / 1.9 GB" renders as "GB / 1.9 GB 0.5". */
 /* Values keep their own direction inside an Arabic line: without this,
    "0.5 GB / 1.9 GB" renders as "GB / 1.9 GB 0.5" and "1.4 GB" as "GB 1.4". */
-.stat b, .gauge b, .gauge-top b, .gauge-foot .delta, .mb-text b, .mc-meta,
+.stat b, .gauge b, .gauge-top b, .gauge-foot .delta b, .mb-text b, .mc-meta,
 .sechead .tag, .chip, .play small, .opt-row span, .row-card .muted {
   direction: ltr; unicode-bidi: isolate;
 }

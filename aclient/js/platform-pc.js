@@ -276,7 +276,18 @@
     skins: function () { return D.background.get(); },
     pickSkin: function () { return D.background.pick().then(function (r) { fire(); return r; }); },
     resetSkin: function () { return D.background.reset().then(function (r) { fire(); return r; }); },
-    focus: function () { return D.focus.scan(); },
+    focus: function () {
+      return D.focus.scan().then(function (r) { cache.focus = r; fire(); return r; });
+    },
+    focusList: function () { return (cache.focus && (cache.focus.procs || cache.focus.apps)) || []; },
+    closeApp: function (pid) {
+      return D.focus.close({ pid: pid }).then(function (r) { return D.focus.scan().then(function (s) { cache.focus = s; fire(); return r; }); });
+    },
+    optimizeProfile: function () {
+      var p = profile();
+      if (!p) return Promise.resolve({ ok: false });
+      return D.mods.optimize({ gameVersion: p.version, loader: p.loader, profileId: p.id }).then(function (r) { fire(); return r; });
+    },
     checkUpdate: function () { return D.update.check(); },
     backupNow: function () {
       var p = profile();

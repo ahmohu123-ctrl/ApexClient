@@ -62,7 +62,7 @@
       bar: null,
       html:
         '<section class="welcome card">' +
-        '<h1>' + esc(T('welcome')) + ', <span>' + esc(st.name) + '</span>!</h1>' +
+        '<h1>' + esc(T('welcome')) + '\u060c <bdi>' + esc(st.name) + '</bdi>!</h1>' +
         '<p class="muted">' + esc(T('lastPlayed')) + ': <b>' + esc(ago(info.lastPlayed)) + '</b></p>' +
         '<p class="muted">' + esc(T('currentInstance')) + ': <b>' + esc(name) + '</b></p>' +
         '</section>' +
@@ -240,20 +240,33 @@
     if (PC) {
       var perf = P.perf ? P.perf() : null;
       var perfOn = !!(perf && (perf.installed || (perf.mods && perf.mods.length)));
+      var procs = (P.focusList ? P.focusList() : []) || [];
+      var rows = procs.slice(0, 6).map(function (pr) {
+        var name = pr.name || pr.app || pr.pid;
+        return '<div class="row-card"><div><b>' + esc(name) + '</b><span class="muted small">' +
+          esc((pr.cpu != null ? pr.cpu + '% CPU' : '') + (pr.memMb ? ' \u00b7 ' + Math.round(pr.memMb) + ' MB' : '')) +
+          '</span></div><button class="btn-ghost" data-a="closeApp" data-v="' + esc(String(pr.pid || name)) + '">' +
+          esc(T('close')) + '</button></div>';
+      }).join('');
       return {
-        crumbs: [T('home'), T('qaOpt')],
+        crumbs: [T('home'), 'Apex Optimizer'],
         html:
-          '<div class="phead"><div><h1>' + esc(T('qaOpt')) + '</h1><p class="sub">' + esc(T('ramUsed') + ' \u00b7 ' + T('allocate')) + '</p></div></div>' +
+          '<div class="phead"><div><h1>Apex Optimizer</h1><p class="sub">' + esc(T('optSub')) + '</p></div></div>' +
           '<div class="gauge card"><div class="gauge-top"><span class="muted">' + esc(T('freeRam')) + '</span><b>' + gb(f) + '</b></div>' +
           '<div class="mb-track big"><div class="mb-fill" style="width:' + memPct(info) + '%"></div></div>' +
           '<div class="gauge-foot"><span class="muted small">' + gb(t) + ' ' + esc(T('total')) + '</span>' +
-          '<span class="delta">' + esc(T('allocate') + ': ' + gb(info.memoryMb || 0)) + '</span></div></div>' +
+          '<span class="delta"><span class="muted">' + esc(T('allocate')) + ':</span> ' + esc(gb(info.memoryMb || 0)) + '</span></div></div>' +
           '<div class="stats">' + statCards(info) + '</div>' +
+          '<div class="sechead"><b>' + esc(T('bgApps')) + '</b><button class="btn-ghost" data-a="scanApps">' + esc(T('scan')) + '</button></div>' +
+          (rows || '<div class="note">' + esc(T('scanFirst')) + '</div>') +
           '<div class="row-card"><div><b>' + esc(T('perfMods')) + '</b><span class="muted small">Sodium \u00b7 Iris \u00b7 Lithium</span></div>' +
           '<button class="btn-ghost" data-a="perfInstall">' + esc(perfOn ? T('perfInstalled') : T('installPerf')) + '</button></div>' +
+          '<div class="row-card"><div><b>' + esc(T('tuneInstance')) + '</b><span class="muted small">' + esc(T('tuneSub')) + '</span></div>' +
+          '<button class="btn-ghost" data-a="optimizeProfile">' + esc(T('tune')) + '</button></div>' +
+          '<div class="row-card"><div><b>' + esc(T('allocate')) + '</b><span class="muted small">' + (info.memoryMb || 0) + ' MB</span></div>' +
+          '<button class="btn-ghost" data-a="mem">' + esc(T('edit')) + '</button></div>' +
           '<div class="row-card"><div><b>Java</b><span class="muted small">' + esc(info.java || T('automatic')) + '</span></div>' +
-          '<button class="btn-ghost" data-a="java">' + esc(T('change')) + '</button></div>' +
-          '<div class="note">' + esc(T('perfInstalled') + ': ' + (perfOn ? T('on') : T('off'))) + '</div>',
+          '<button class="btn-ghost" data-a="java">' + esc(T('change')) + '</button></div>',
         bar: null
       };
     }
