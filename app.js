@@ -497,6 +497,7 @@
       "v.profiles.title": "بروفايلات اللعب والأكواد القابلة للمشاركة",
       "v.profiles.sub": "إعداد لكل طريقة بتلعب بيها، وكود تشاركه.",
       "v.profiles.active": "البروفايل النشط",
+      "v.profiles.no_game_profile": "مفيش بروفايل لعب لسه، فمفيش حاجة أعملها نسخة احتياطية.",
       "v.profiles.share": "شارك الحزمة / كود البروفايل",
       "v.profiles.share_title": "شارك إعدادك مع أصحابك!",
       "v.profiles.copy": "انسخ الكود",
@@ -2661,7 +2662,7 @@ window.ApexErrorText = function (e, fallback) {
   // and the pack code carries exactly that list, because a code that drops a field
   // hands a friend a different setup than the one that was shared.
   var PROFILES_KEY = "apex.profiles.v1";
-  var DEFAULT_PROFILES = [
+  var DEFAULT_PROFILES_RAW = [
     { id: "pvp", name: "PvP & Speed Run", nameKey: "k.pf_pvp", summary: "Low render distance, particles off, minimal HUD", summaryKey: "k.pf_pvp_sub", art: "assets/card-art.jpg", memoryMb: 6144,
       versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: true, autoFreeRam: true, multiThreadedChunks: true } },
     { id: "survival", name: "Survival & Shaders", nameKey: "k.pf_survival", summary: "High render distance, Iris shaders, full HUD", summaryKey: "k.pf_survival_sub", art: "assets/d1.jpg", memoryMb: 8192,
@@ -2669,6 +2670,19 @@ window.ApexErrorText = function (e, fallback) {
     { id: "minigames", name: "Minigames / SkyWars", nameKey: "k.pf_minigames", summary: "Custom keystrokes and ping tracker, default graphics", summaryKey: "k.pf_minigames_sub", art: "assets/d2.jpg", memoryMb: 4096,
       versionId: "1.21.11", loader: "fabric", toggles: { g1gc: true, precompile: false, autoFreeRam: true, multiThreadedChunks: false } }
   ];
+  var DEFAULT_PROFILES = DEFAULT_PROFILES_RAW.map(function (p) {
+    return Object.assign({}, p, { memoryMb: clampMemoryForMachine(p.memoryMb) });
+  });
+
+  // A profile that asks for more memory than the machine has greets a new player
+  // with a red warning about their own computer. The defaults are sized for a big
+  // desktop; on a small machine they are clamped to what it can actually give.
+  function clampMemoryForMachine(mb) {
+    var total = Number(window.__apexTotalMb) || 0;
+    if (!total) return mb;
+    var ceiling = Math.max(1024, Math.floor(total * 0.6));
+    return mb > total ? ceiling : mb;
+  }
 
   function loadProfiles() {
     try {
