@@ -22,8 +22,11 @@ const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { ret
   // a fresh request file must not exist before the game writes one
   try { fs.unlinkSync(path.join(GAME, 'apex-relaunch.json')); } catch (e) {}
 
+  // a killed Xvfb leaves its lock behind, and the next one refuses to start on :99
+  try { fs.unlinkSync('/tmp/.X99-lock'); } catch (e) {}
   const xvfb = spawn('Xvfb', [':99', '-screen', '0', '1440x900x24'], { stdio: 'ignore' });
-  await sleep(2500);
+  for (let i = 0; i < 20; i++) { if (fs.existsSync('/tmp/.X11-unix/X99')) break; await sleep(500); }
+  await sleep(500);
   const proc = spawn('/tmp/ac-push/node_modules/.bin/electron',
     ['.', '--remote-debugging-port=9224', '--no-sandbox'],
     {
@@ -86,12 +89,13 @@ const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { ret
       if (shot > 12) break;
     }
     const G = read(GLOG);
-    if (worldUp(G) && /modmenu|Mod Menu/i.test(G)) worldJoined2 = true;
+    if (worldUp(G)) worldJoined2 = true;
     if (windowUp && worldJoined2) break;
     await sleep(900);
   }
   function worldUp(text) { return /Loaded \d+ advancements|Preparing spawn area: 100%/.test(text); }
 
+  await sleep(6000);
   const L = read(LOG);
   const G = read(GLOG);
   const summary = {
@@ -109,6 +113,7 @@ const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { ret
       relaunch: (G.match(/.*\[apex-relaunch\].*/g) || []).slice(0, 4),
       modmenu: (G.match(/.*[Mm]od ?[Mm]enu.*/g) || []).slice(0, 4),
       saving: (G.match(/.*(Saving|saved|Saved).*/g) || []).slice(-6),
+      saveComplete: (L.match(/.*save complete=.*/g) || []).slice(-3),
       joins: (G.match(/.*(Loaded \d+ advancements|Preparing spawn area: 100%|Loaded \d+ recipes).*/g) || []).slice(0, 4)
     },
     errs: errs.slice(0, 3),

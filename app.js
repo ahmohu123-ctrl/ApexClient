@@ -309,6 +309,7 @@
       "k.veil_ready": "Getting the mod ready",
       "k.veil_copying": "Copying the mod",
       "k.veil_starting": "Starting the game",
+      "k.veil_closing": "Closing the game",
       "k.veil_loading": "Loading your world",
       "k.veil_failed_title": "The game did not open",
       "k.veil_failed": "The mod is installed. Open the game again from Play.",
@@ -727,6 +728,7 @@
       "k.veil_ready": "بنجهّز المود",
       "k.veil_copying": "بننسخ المود",
       "k.veil_starting": "بنشغّل اللعبة",
+      "k.veil_closing": "بنقفل اللعبة",
       "k.veil_loading": "بنحمّل عالمك",
       "k.veil_failed_title": "اللعبة ما فتحتش",
       "k.veil_failed": "المود اتركب. افتح اللعبة تاني من زر اللعب.",
@@ -2492,13 +2494,17 @@ window.ApexErrorText = function (e, fallback) {
     title: function () { return document.getElementById("apex-veil-title"); },
     fill: function () { return document.getElementById("apex-veil-fill"); },
     step: function () { return document.getElementById("apex-veil-step"); },
-    show: function () {
+    // the headline names what is happening right now: "Downloading mod" while a mod
+    // is being downloaded, and "Getting the mod ready" once the game is on its way
+    // back. A screen that says "downloading" while the game reopens is lying.
+    show: function (key, fallback, stepKey, stepFallback) {
       var el = this.el();
       if (!el) return;
       el.hidden = false;
       el.classList.remove("is-done", "is-failed", "is-waiting");
-      var t = this.title(); if (t) t.textContent = T("k.veil_title", "Downloading mod");
-      this.at(6, "k.veil_ready", "Getting the mod ready", false);
+      var t = this.title();
+      if (t) t.textContent = T(key || "k.veil_title", fallback || "Downloading mod");
+      this.at(6, stepKey || "k.veil_ready", stepFallback || "Getting the mod ready", false);
     },
     // takes a translation key, never a finished sentence: a literal here is how an
     // English line ends up under an Arabic headline, and he is strict about that
@@ -2992,7 +2998,12 @@ window.ApexErrorText = function (e, fallback) {
 
   window.apexDesktop.onProgress(function (p) {
     if (!p || p.phase !== "relaunch") return;
-    if (p.step === "preparing") veil.show();
+    if (p.step === "preparing") {
+      // a relaunch is not a download: the jar is already on disk and the game is
+      // being reopened, so the headline says that instead
+      if (p.phase === "relaunch") veil.show("k.veil_ready", "Getting the mod ready", "k.veil_closing", "Closing the game");
+      else veil.show("k.veil_title", "Downloading mod");
+    }
     else if (p.step === "starting") veil.at(38, "k.veil_starting", "Starting the game", false);
     else if (p.step === "loading") veil.at(74, "k.veil_loading", "Loading your world", true);
     else if (p.step === "ready") veil.done();
