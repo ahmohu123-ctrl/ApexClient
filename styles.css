@@ -2059,24 +2059,28 @@ html[dir="rtl"] .focus-ram { text-align: left; }
   background-position: center;
   transform: translate3d(0, 0, 0);
   will-change: transform;
+  opacity: var(--pack-opacity, 1);
 }
 .hero.is-still::before { animation: none; }
+/* A pack tints the picture he picked; it does not replace it. The washes are
+   translucent on purpose: the picture has to read through them, and only the colour
+   and the slow drift differ between packs. */
 .hero[data-pack="green"]::before {
-  background: radial-gradient(60% 60% at 30% 30%, rgba(63, 174, 74, 0.55), transparent 70%),
-              radial-gradient(50% 50% at 75% 70%, rgba(20, 80, 40, 0.75), transparent 70%),
-              linear-gradient(135deg, #0d1a12 0%, #14261a 100%);
+  background:
+    radial-gradient(60% 60% at 30% 30%, rgba(63, 174, 74, 0.84), transparent 70%),
+    radial-gradient(50% 50% at 75% 70%, rgba(16, 90, 40, 0.76), transparent 70%);
   animation: pack-drift 38s ease-in-out infinite alternate;
 }
 .hero[data-pack="ember"]::before {
-  background: radial-gradient(55% 55% at 70% 25%, rgba(214, 106, 40, 0.55), transparent 70%),
-              radial-gradient(60% 60% at 25% 80%, rgba(120, 30, 20, 0.75), transparent 70%),
-              linear-gradient(135deg, #1a0f0c 0%, #2a1410 100%);
+  background:
+    radial-gradient(55% 55% at 70% 25%, rgba(226, 116, 40, 0.84), transparent 70%),
+    radial-gradient(60% 60% at 25% 80%, rgba(140, 34, 22, 0.80), transparent 70%);
   animation: pack-drift 44s ease-in-out infinite alternate;
 }
 .hero[data-pack="sea"]::before {
-  background: radial-gradient(60% 60% at 25% 30%, rgba(0, 180, 200, 0.40), transparent 70%),
-              radial-gradient(55% 55% at 80% 75%, rgba(0, 70, 110, 0.80), transparent 70%),
-              linear-gradient(135deg, #04141c 0%, #062430 100%);
+  background:
+    radial-gradient(60% 60% at 25% 30%, rgba(0, 200, 220, 0.68), transparent 70%),
+    radial-gradient(55% 55% at 80% 75%, rgba(0, 80, 130, 0.84), transparent 70%);
   animation: pack-drift 52s ease-in-out infinite alternate;
 }
 @keyframes pack-drift {
